@@ -41,12 +41,23 @@ void main() {
       'Library/CloudStorage',
     ];
 
+    // The one place in the container of another program, in full: the cache
+    // of compiled models that the photo analysis of macOS keeps, which holds
+    // no photos and no documents. macOS may ask the owner before the app
+    // reads it. Whatever else points into a protected folder still fails.
+    const allowedInProtected = {
+      'photo-analysis':
+          'Library/Containers/com.apple.mediaanalysisd/Data/Library/Caches'
+          '/com.apple.mediaanalysisd/com.apple.e5rt.e5bundlecache',
+    };
+
     test('every path stays inside home, below a cache place, and never in '
         'a protected folder', () {
       for (final entry in volumeCatalog) {
         final paths = [
           ...entry.paths,
           if (entry.patternParent case final parent?) '$parent/x.ShipIt',
+          if (entry.nested case final nested?) nested.root,
         ];
         if (entry.isDocker) {
           expect(paths, isEmpty, reason: 'docker is numbers only');
@@ -73,6 +84,7 @@ void main() {
             contains(segments.first),
             reason: '${entry.id}: $path begins outside every cache place',
           );
+          if (path == allowedInProtected[entry.id]) continue;
           for (final bad in protected) {
             expect(
               path == bad || path.startsWith('$bad/'),
@@ -81,6 +93,88 @@ void main() {
             );
           }
         }
+      }
+    });
+
+    test('the one protected place belongs to the entry that names it, and '
+        'only what was left unfinished there', () {
+      for (final entry in volumeCatalog) {
+        final nested = entry.nested;
+        expect(
+          nested?.root,
+          allowedInProtected[entry.id],
+          reason: '${entry.id}: only this entry may look below a fixed folder',
+        );
+        if (nested == null) continue;
+        expect(entry.group, VolumeGroup.clearNow);
+        expect(entry.paths, isEmpty, reason: 'never the folder as a whole');
+        expect(entry.patternParent, isNull);
+        expect(entry.perChild, isFalse);
+        expect(
+          nested.quietFor,
+          greaterThanOrEqualTo(const Duration(minutes: 5)),
+        );
+        // Every step is a whole name, never a piece of one or a way out.
+        expect(
+          nested.steps,
+          hasLength('/'.allMatches(nested.shown).length + 1),
+        );
+        for (final step in nested.steps) {
+          expect(step, startsWith('^'));
+          expect(step, endsWith(r'$'));
+          for (final name in ['', '.', '..', 'a/b', '../x', 'a\nb', '*']) {
+            expect(
+              RegExp(step).hasMatch(name),
+              isFalse,
+              reason: '$step: $name',
+            );
+          }
+        }
+      }
+
+      final steps = [
+        for (final step in entryOf('photo-analysis')!.nested!.steps)
+          RegExp(step),
+      ];
+      final hash = 'A1B2C3D4' * 8;
+      for (final build in ['24D70', '23H124', '24A335', '25A5279m']) {
+        expect(steps[0].hasMatch(build), isTrue, reason: build);
+      }
+      for (final build in ['24D70 ', 'Caches', '24d70', '.24D70', hash]) {
+        expect(steps[0].hasMatch(build), isFalse, reason: build);
+      }
+      expect(steps[1].hasMatch(hash), isTrue);
+      expect(steps[1].hasMatch(hash.toLowerCase()), isTrue);
+      for (final folder in [
+        '${hash}0',
+        hash.substring(1),
+        'G${hash.substring(1)}',
+      ]) {
+        expect(steps[1].hasMatch(folder), isFalse, reason: folder);
+      }
+      for (final copy in ['$hash.tmp.1.bundle', '$hash.tmp.90210.bundle']) {
+        expect(steps[2].hasMatch(copy), isTrue, reason: copy);
+      }
+      for (final kept in [
+        // The finished model, and the file beside it.
+        '$hash.bundle',
+        'model.milhash',
+        // Near misses.
+        '$hash.tmp.bundle',
+        '$hash.tmp..bundle',
+        '$hash.tmp.1.bundle.bak',
+        '$hash.tmp.1.bundle ',
+        '$hash.tmp.1.bundle\n',
+        '$hash.tmp.1x.bundle',
+        '$hash.tmp.-1.bundle',
+        '$hash.TMP.1.bundle',
+        '${hash.substring(1)}.tmp.1.bundle',
+        'x$hash.tmp.1.bundle',
+        '.tmp.1.bundle',
+        '$hash.tmp.1',
+        hash,
+      ]) {
+        expect(steps[2].hasMatch(kept), isFalse, reason: kept);
       }
     });
 
@@ -107,6 +201,14 @@ void main() {
         );
         expect(VolumeStrings.place(entry), isNotEmpty);
       }
+      // The place says which folders go, not the whole cache.
+      expect(
+        VolumeStrings.place(entryOf('photo-analysis')!),
+        allOf(
+          startsWith('~/Library/Containers/com.apple.mediaanalysisd/'),
+          endsWith('/com.apple.e5rt.e5bundlecache/*/*/*.tmp.*.bundle'),
+        ),
+      );
     });
 
     test(
@@ -293,6 +395,7 @@ n/Users/x/.gradle/caches
         'pnpm': 20000000, // below the threshold
         'claude-vm': 6200000000,
       },
+      unreadable: {'photo-analysis'},
       docker: const DockerUsage(
         unusedImages: 7600000000,
         danglingImages: 900000000,
@@ -309,14 +412,31 @@ n/Users/x/.gradle/caches
       expect(read.diskTotal, sample().diskTotal);
       expect(read.diskFree, sample().diskFree);
       expect(read.bytes, sample().bytes);
+      expect(read.unreadable, sample().unreadable);
       expect(read.docker!.toJson(), sample().docker!.toJson());
+    });
+
+    test('a file from before folders could be unreadable is still read', () {
+      final json = sample().toJson()..remove('unreadable');
+      final read = VolumeMeasurement.fromJson(
+        jsonDecode(jsonEncode(json)) as Map<String, dynamic>,
+      );
+      expect(read.unreadable, isEmpty);
+      expect(read.bytes, sample().bytes);
+      // And one that has nothing unreadable does not mention it.
+      expect(
+        (sample()..unreadable.clear()).toJson().containsKey('unreadable'),
+        isFalse,
+      );
     });
 
     test('an id of another version is dropped, not kept around', () {
       final json = sample().toJson();
       (json['entries'] as Map<String, dynamic>)['of-the-future'] = 12345;
+      json['unreadable'] = ['of-the-future', 'photo-analysis', 7];
       final read = VolumeMeasurement.fromJson(json);
       expect(read.bytes.containsKey('of-the-future'), isFalse);
+      expect(read.unreadable, {'photo-analysis'});
     });
 
     test('clearable counts only what the buttons could free', () {
@@ -325,10 +445,44 @@ n/Users/x/.gradle/caches
     });
 
     test('rows come largest first and small things stay away', () {
-      final shown = sample().shown(VolumeGroup.clearNow);
+      final shown = (sample()..unreadable.clear()).shown(VolumeGroup.clearNow);
       expect([for (final entry in shown) entry.id], ['go-build', 'gradle']);
       final review = sample().shown(VolumeGroup.reviewFirst);
       expect([for (final entry in review) entry.id], ['docker', 'claude-vm']);
+    });
+
+    test('what could not be read has a row without a size, before the '
+        'others', () {
+      final measurement = sample();
+      final shown = measurement.shown(VolumeGroup.clearNow);
+      expect(
+        [for (final entry in shown) entry.id],
+        ['photo-analysis', 'go-build', 'gradle'],
+        reason: 'nobody knows its size, so it may be the largest',
+      );
+      expect(measurement.sizeOf(shown.first), 0);
+      expect(measurement.isUnreadable(shown.first), isTrue);
+      expect(
+        measurement.clearableBytes,
+        21400000000 + 9800000000,
+        reason: 'nothing is promised for it',
+      );
+      expect(
+        VolumeStrings.rowLabel('photo-analysis', 0, isUnreadable: true),
+        'Bản sao dở dang của phân tích ảnh macOS, macOS không cho đọc',
+      );
+      // Once it could be read it is a row like any other, by its size.
+      measurement
+        ..unreadable.clear()
+        ..bytes['photo-analysis'] = 12000000000;
+      expect(
+        [for (final entry in measurement.shown(VolumeGroup.clearNow)) entry.id],
+        ['go-build', 'photo-analysis', 'gradle'],
+      );
+      expect(
+        measurement.clearableBytes,
+        21400000000 + 12000000000 + 9800000000,
+      );
     });
 
     test('the row of Docker counts what the tab can clear, never volumes', () {

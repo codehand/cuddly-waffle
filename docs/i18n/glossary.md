@@ -91,6 +91,8 @@ also the word for the volumes of Docker.
 | container | container | コンテナ | контейнер | Docker |
 | volume (của Docker) | volume | ボリューム | том | Docker |
 | build | build | ビルド | сборка, собрать | |
+| phân tích ảnh của macOS | macOS photo analysis | macOSの写真解析 | анализ фото в macOS | `mediaanalysisd`, which macOS itself gives no name |
+| bản sao dở dang | unfinished copy | 未完成のコピー | незавершённая копия | What photo analysis leaves in its cache. A finished one is a model: model, モデル, модель |
 
 ## Never translated
 

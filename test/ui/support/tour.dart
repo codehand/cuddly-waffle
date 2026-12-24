@@ -774,9 +774,11 @@ Future<void> _pumpVolume(
   WidgetTester tester,
   Size size, {
   DockerState? docker,
+  void Function(VolumeMeasurement measurement)? change,
 }) async {
   final measurement = sampleMeasurement();
   if (docker != null) measurement.docker = docker.usage;
+  change?.call(measurement);
   VolumeService.useForTesting(storedService(measurement, docker: docker));
   BackgroundTabs.current = BackgroundTab.volume;
   await pumpInWindow(
@@ -851,6 +853,24 @@ final Map<String, TourStop> _volumeStops = {
       await _pumpVolume(tester, size, docker: docker);
       await _openRow(tester, 'Docker');
     },
+  // The copies of photo analysis are not in the sample: on most Macs there
+  // are none worth a row.
+  'storage, photo analysis': (tester, size) async {
+    await _pumpVolume(
+      tester,
+      size,
+      change: (measurement) => measurement.bytes[_photoAnalysis] = 48000000000,
+    );
+    await _openRow(tester, _vietnameseNames[_photoAnalysis]!);
+  },
+  'storage, photo analysis not readable': (tester, size) async {
+    await _pumpVolume(
+      tester,
+      size,
+      change: (measurement) => measurement.unreadable.add(_photoAnalysis),
+    );
+    await _openRow(tester, _vietnameseNames[_photoAnalysis]!);
+  },
   'storage, first measuring': (tester, size) => _pumpVolumeView(
     tester,
     size,
@@ -896,8 +916,11 @@ const Map<String, String> _vietnameseNames = {
   'playwright': 'Trình duyệt của Playwright',
   'simulators': 'Máy ảo iOS của Xcode',
   'codebase-memory': 'Chỉ mục của codebase-memory',
+  _photoAnalysis: 'Bản sao dở dang của phân tích ảnh macOS',
   VolumeEntry.dockerId: 'Docker',
 };
+
+const String _photoAnalysis = 'photo-analysis';
 
 // --- The dialog that clears -------------------------------------------------------
 
@@ -951,6 +974,7 @@ final Map<String, TourStop> _clearDialogStops = () {
   final folder = FolderSubject(entryOf('go-build')!, 21400000000);
   final npx = FolderSubject(entryOf('npx')!, 4100000000);
   final gradle = FolderSubject(entryOf('gradle')!, 9800000000);
+  final copies = FolderSubject(entryOf(_photoAnalysis)!, 48000000000);
   final image = ImageSubject(sampleDocker.images[1]);
   final single = ImageSubject(sampleDocker.images.first);
   final docker = DockerPruneSubject(sampleDocker.usage);
@@ -1025,6 +1049,22 @@ final Map<String, TourStop> _clearDialogStops = () {
     'Gradle, both stay': _clearDialog(
       gradle,
       refused(ClearTrouble.gradleStays, usedBy: ['Gradle', 'Kotlin']),
+    ),
+    'photo analysis, every copy in use': _clearDialog(
+      copies,
+      _run(ClearPhase.inUse),
+    ),
+    'photo analysis, one copy kept': _clearDialog(
+      copies,
+      _run(ClearPhase.done, files: 5210, freed: 47900000000, skipped: 1),
+    ),
+    'photo analysis, copies kept': _clearDialog(
+      copies,
+      _run(ClearPhase.done, files: 5210, freed: 47800000000, skipped: 3),
+    ),
+    'photo analysis, not readable': _clearDialog(
+      copies,
+      refused(ClearTrouble.unreadable),
     ),
     'clear Docker?': _clearDialog(docker),
     'clear only images?': _clearDialog(

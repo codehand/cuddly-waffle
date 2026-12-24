@@ -115,6 +115,7 @@ class StatFacts {
     required this.ownerUid,
     required this.size,
     required this.allocatedBytes,
+    required this.changedAt,
   });
 
   final int device;
@@ -128,6 +129,10 @@ class StatFacts {
   /// what the file really takes up, which for sparse or cloned files is less
   /// than [size].
   final int allocatedBytes;
+
+  /// When it last changed, in seconds since 1970: the later of the time its
+  /// content was written and the time its name, mode or links were.
+  final int changedAt;
 
   static const int _formatMask = 0xF000; // S_IFMT
   static const int _directory = 0x4000; // S_IFDIR
@@ -165,6 +170,7 @@ StatFacts? lstatPath(String path) {
       ownerUid: raw.uid,
       size: raw.size,
       allocatedBytes: raw.blocks * 512,
+      changedAt: raw.mtimeSec > raw.ctimeSec ? raw.mtimeSec : raw.ctimeSec,
     );
   } finally {
     calloc.free(buffer);

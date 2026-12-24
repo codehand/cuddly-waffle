@@ -1179,6 +1179,12 @@ class Translations$volume$vi {
 	/// vi: '{name}, {size}'
 	String rowLabel({required Object name, required Object size}) => '${name}, ${size}';
 
+	/// vi: 'macOS không cho đọc'
+	String get unreadable => 'macOS không cho đọc';
+
+	/// vi: 'macOS không cho brainrot đọc thư mục này vì nó thuộc về một chương trình khác, nên chưa biết ở đây có bao nhiêu. Nếu macOS hỏi có cho brainrot truy cập dữ liệu của app khác không, hãy cho phép rồi bấm "{button}".'
+	String unreadableMeaning({required Object button}) => 'macOS không cho brainrot đọc thư mục này vì nó thuộc về một chương trình khác, nên chưa biết ở đây có bao nhiêu. Nếu macOS hỏi có cho brainrot truy cập dữ liệu của app khác không, hãy cho phép rồi bấm "${button}".';
+
 	Map<String, String> get entryName => {
 		'go-build': 'Bộ nhớ đệm build của Go',
 		'go-mod': 'Kho module Go đã tải',
@@ -1200,6 +1206,7 @@ class Translations$volume$vi {
 		'codex-runtimes': 'Runtime của Codex',
 		'codebase-memory': 'Chỉ mục của codebase-memory',
 		'playwright': 'Trình duyệt của Playwright',
+		'photo-analysis': 'Bản sao dở dang của phân tích ảnh macOS',
 		'simulators': 'Máy ảo iOS của Xcode',
 		'docker': 'Docker',
 	};
@@ -1224,6 +1231,7 @@ class Translations$volume$vi {
 		'codex-runtimes': 'runtime của Codex',
 		'codebase-memory': 'chỉ mục của codebase-memory',
 		'playwright': 'trình duyệt của Playwright',
+		'photo-analysis': 'bản sao dở dang của phân tích ảnh macOS',
 		'simulators': 'máy ảo iOS của Xcode',
 		'docker': 'Docker',
 	};
@@ -1248,6 +1256,7 @@ class Translations$volume$vi {
 		'codex-runtimes': 'Là runtime các công cụ đã tải; chúng tải lại khi cần đến.',
 		'codebase-memory': 'Là chỉ mục mã nguồn của công cụ codebase-memory; xoá thì nó phải lập chỉ mục lại từ đầu.',
 		'playwright': 'Xoá an toàn, nhưng trước lần chạy test sau bạn phải chạy "npx playwright install" để tải lại trình duyệt.',
+		'photo-analysis': 'Chỉ xoá những bản sao model mà phần phân tích ảnh của macOS tạo dở rồi bỏ lại; trong đó không có ảnh hay tài liệu nào. Model đã hoàn tất được giữ nguyên, và bản sao nào đang được dùng hoặc vừa được ghi thì để lại.',
 		'simulators': 'Là các máy ảo iOS cùng dữ liệu trong đó. Xoá máy không dùng trong Xcode; lệnh "xcrun simctl delete unavailable" chỉ xoá những máy mà bản Xcode này không còn hỗ trợ.',
 		'docker': 'Image đã xoá thì phải build hay pull lại khi cần.',
 	};
@@ -1435,6 +1444,12 @@ class Translations$volume$vi {
 	/// vi: 'Thư mục không còn đúng như mong đợi, nên chưa dọn gì cả.'
 	String get unsafePath => 'Thư mục không còn đúng như mong đợi, nên chưa dọn gì cả.';
 
+	/// vi: 'macOS không cho đọc thư mục này, nên chưa dọn gì cả.'
+	String get unreadableNow => 'macOS không cho đọc thư mục này, nên chưa dọn gì cả.';
+
+	/// vi: 'Chưa dọn: các bản sao này đang được dùng hoặc vừa được ghi. Thử lại sau ít phút.'
+	String get copiesBusy => 'Chưa dọn: các bản sao này đang được dùng hoặc vừa được ghi. Thử lại sau ít phút.';
+
 	/// vi: '(other) {Đang dọn… đã xoá {count} mục, {size}.}'
 	String clearing({required num n, required Object count, required Object size}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('vi'))(n,
 		other: 'Đang dọn… đã xoá ${count} mục, ${size}.',
@@ -1472,6 +1487,11 @@ class Translations$volume$vi {
 	/// vi: '(other) {Giữ lại {count} gói vì {programs} đang dùng.}'
 	String skippedInUse({required num n, required Object count, required Object programs}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('vi'))(n,
 		other: 'Giữ lại ${count} gói vì ${programs} đang dùng.',
+	);
+
+	/// vi: '(other) {Giữ lại {count} bản sao đang được dùng hoặc vừa được ghi.}'
+	String copiesKept({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('vi'))(n,
+		other: 'Giữ lại ${count} bản sao đang được dùng hoặc vừa được ghi.',
 	);
 }
 

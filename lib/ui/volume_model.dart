@@ -30,6 +30,7 @@ class VolumeEntry {
     this.patternParent,
     this.patternSuffix,
     this.perChild = false,
+    this.nested,
   });
 
   /// Fixed id; clearing is asked for by this id and nothing else.
@@ -52,6 +53,11 @@ class VolumeEntry {
   /// subfolders no running process uses are cleared, each as a whole.
   final bool perChild;
 
+  /// Only folders with a certain shape of name belong to the entry, some
+  /// steps below one fixed folder; see [NestedPattern]. Everything else in
+  /// that folder stays.
+  final NestedPattern? nested;
+
   /// The Docker entry has no path: its numbers come from the Docker socket,
   /// and its images are cleared through it.
   static const String dockerId = 'docker';
@@ -60,6 +66,34 @@ class VolumeEntry {
 
   /// Gradle's cache: the only one whose holders this app offers to stop.
   static const String gradleId = 'gradle';
+}
+
+/// Folders that belong to an entry by the shape of their names, a fixed
+/// number of steps below one fixed folder. Only the filesystem says which
+/// exist. Every step is verified like a fixed path before anything is read or
+/// cleared, and whatever has another shape of name is never touched.
+class NestedPattern {
+  const NestedPattern({
+    required this.root,
+    required this.steps,
+    required this.shown,
+    required this.quietFor,
+  });
+
+  /// The fixed folder, relative to the home folder.
+  final String root;
+
+  /// One pattern for the names at every step below [root]. What matches the
+  /// last one is cleared as a whole; the steps before it are only walked.
+  final List<String> steps;
+
+  /// The steps as the interface shows them after [root].
+  final String shown;
+
+  /// How long a folder must have stood unchanged before it is cleared. The
+  /// program that writes here runs on and off, and what it is still writing
+  /// has to stay.
+  final Duration quietFor;
 }
 
 /// Every place the tab knows, in two groups. The view orders by size; this
@@ -141,6 +175,26 @@ const List<VolumeEntry> volumeCatalog = [
     group: VolumeGroup.clearNow,
     paths: ['Library/Caches/ms-playwright'],
   ),
+  // The photo analysis of macOS (mediaanalysisd) compiles its models into a
+  // cache in its own container and never removes a copy it did not finish:
+  // <macOS build>/<hash>/<hash>.tmp.<number>.bundle. Only those belong to the
+  // entry. The finished <hash>.bundle beside them is in use and stays.
+  VolumeEntry(
+    id: 'photo-analysis',
+    group: VolumeGroup.clearNow,
+    nested: NestedPattern(
+      root:
+          'Library/Containers/com.apple.mediaanalysisd/Data/Library/Caches'
+          '/com.apple.mediaanalysisd/com.apple.e5rt.e5bundlecache',
+      steps: [
+        r'^[0-9]{2}[A-Z][0-9]{1,5}[a-z]?$',
+        r'^[0-9A-Fa-f]{64}$',
+        r'^[0-9A-Fa-f]{64}\.tmp\.[0-9]+\.bundle$',
+      ],
+      shown: '*/*/*.tmp.*.bundle',
+      quietFor: Duration(minutes: 10),
+    ),
+  ),
 
   // Cần bạn xem trước: data, settings, or installed again only by hand.
   VolumeEntry(
@@ -190,8 +244,10 @@ class VolumeMeasurement {
     this.diskTotal = 0,
     this.diskFree = 0,
     Map<String, int>? bytes,
+    Set<String>? unreadable,
     this.docker,
-  }) : bytes = bytes ?? {};
+  }) : bytes = bytes ?? {},
+       unreadable = unreadable ?? {};
 
   /// Throws on a damaged file; the caller treats that as never measured.
   factory VolumeMeasurement.fromJson(Map<String, dynamic> json) =>
@@ -205,6 +261,10 @@ class VolumeMeasurement {
           for (final MapEntry(:key, :value)
               in (json['entries'] as Map<String, dynamic>).entries)
             if (value is int && entryOf(key) != null) key: value,
+        },
+        unreadable: {
+          for (final id in json['unreadable'] as List<dynamic>? ?? const [])
+            if (id is String && entryOf(id) != null) id,
         },
         docker: json['docker'] == null
             ? null
@@ -221,6 +281,11 @@ class VolumeMeasurement {
   /// Allocated bytes per entry id, hard links counted once. An entry whose
   /// folders do not exist has no key.
   final Map<String, int> bytes;
+
+  /// The ids of entries whose folder is there but may not be read: macOS
+  /// keeps the container of another program closed until the owner allows
+  /// it. Such an entry has no size, and its row says why.
+  final Set<String> unreadable;
 
   DockerUsage? docker;
 
@@ -251,13 +316,20 @@ class VolumeMeasurement {
     return math.max(size, docker?.unusedVolumes ?? 0);
   }
 
+  /// Whether the folder of [entry] could not be read when it was measured.
+  bool isUnreadable(VolumeEntry entry) => unreadable.contains(entry.id);
+
   /// The rows of one group, largest first, leaving out what does not exist
-  /// or is smaller than [shownThreshold].
+  /// or is smaller than [shownThreshold]. What could not be read comes
+  /// before them: nobody knows its size, and it may be the largest.
   List<VolumeEntry> shown(VolumeGroup group) =>
       [
         for (final entry in volumeCatalog)
-          if (entry.group == group && _weightOf(entry) >= shownThreshold) entry,
+          if (entry.group == group &&
+              (isUnreadable(entry) || _weightOf(entry) >= shownThreshold))
+            entry,
       ]..sort((a, b) {
+        if (isUnreadable(a) != isUnreadable(b)) return isUnreadable(a) ? -1 : 1;
         final byWeight = _weightOf(b).compareTo(_weightOf(a));
         return byWeight != 0 ? byWeight : a.id.compareTo(b.id);
       });
@@ -267,6 +339,7 @@ class VolumeMeasurement {
     'diskTotal': diskTotal,
     'diskFree': diskFree,
     'entries': bytes,
+    if (unreadable.isNotEmpty) 'unreadable': unreadable.toList()..sort(),
     if (docker case final docker?) 'docker': docker.toJson(),
   };
 }
@@ -413,6 +486,10 @@ enum ClearTrouble {
 
   /// What is in use could not be read, so nothing was touched.
   checkFailed,
+
+  /// macOS does not let this app read the folder, which lies in the
+  /// container of another program. Nothing was touched.
+  unreadable,
 
   /// Docker stopped answering or failed while it was deleting; what became
   /// of it is unknown.

@@ -304,6 +304,9 @@ class VolumeService extends ChangeNotifier {
             } else {
               measurement.bytes.remove(id);
             }
+            answer.unreadable
+                ? measurement.unreadable.add(id)
+                : measurement.unreadable.remove(id);
           }
           if (_fullRound && _queue.isEmpty && _active.isEmpty) {
             _fullRound = false;
@@ -319,22 +322,28 @@ class VolumeService extends ChangeNotifier {
     }
   }
 
-  /// The size of [entry], with null bytes when none of its folders exists.
+  /// The size of [entry], with null bytes when none of its folders exists
+  /// or macOS does not let them be read, which [unreadable] tells apart.
   /// The answer itself is null when measuring failed or was called off.
-  Future<({int? bytes})?> _measureEntry(
+  Future<({int? bytes, bool unreadable})?> _measureEntry(
     VolumeEntry entry,
     int generation,
   ) async {
-    if (_sizer case final sizer?) return (bytes: await sizer(entry));
+    if (_sizer case final sizer?) {
+      return (bytes: await sizer(entry), unreadable: false);
+    }
     final home = _home!;
     final relatives = _resolveRelatives(entry);
-    if (relatives.isEmpty) return (bytes: null);
+    if (relatives.isEmpty && entry.nested == null) {
+      return (bytes: null, unreadable: false);
+    }
     final port = ReceivePort();
     try {
       final isolate = await Isolate.spawn(measureIsolate, (
         port.sendPort,
         home,
         relatives,
+        entry.nested,
       ), onExit: port.sendPort);
       if (generation != _generation) {
         // The tab was left while the isolate was being born; nobody else
@@ -346,7 +355,9 @@ class VolumeService extends ChangeNotifier {
       final answer = await port.first;
       _isolates.remove(entry.id);
       // Null is only the notice that the isolate ended without an answer.
-      return answer is List ? (bytes: answer[0] as int?) : null;
+      return answer is List
+          ? (bytes: answer[0] as int?, unreadable: answer[1] as bool)
+          : null;
     } catch (e) {
       debugPrint('Measuring ${entry.id} failed: $e');
       return null;
@@ -358,7 +369,8 @@ class VolumeService extends ChangeNotifier {
   /// The folders of [entry] as relative paths: the fixed ones that exist,
   /// and for an entry with a pattern the matching children of its fixed
   /// parent. Every one of them is verified again before anything reads or
-  /// clears it.
+  /// clears it. The folders of a [NestedPattern] are not among them:
+  /// [findNested] looks for those, and never on this thread.
   List<String> _resolveRelatives(VolumeEntry entry) {
     final home = _home!;
     final relatives = [
@@ -665,6 +677,28 @@ class VolumeService extends ChangeNotifier {
         }
         roots.add((relative: relative, removeRoot: false));
       }
+      // The copies that photo analysis left behind: each is cleared whole,
+      // and only when nothing uses it and nothing wrote to it for a while.
+      final nested = entry.nested;
+      final changedAt = <String, int>{};
+      int? quietBefore;
+      if (nested != null) {
+        final search = await _searchInIsolate(home, nested);
+        if (search.unreadable) {
+          run._refuse(ClearTrouble.unreadable);
+          return;
+        }
+        if (search.unsafe) {
+          run._refuse(ClearTrouble.unsafePath);
+          return;
+        }
+        for (final folder in search.found) {
+          roots.add((relative: folder.relative, removeRoot: true));
+          changedAt[folder.relative] = folder.changedAt;
+        }
+        quietBefore =
+            _now().subtract(nested.quietFor).millisecondsSinceEpoch ~/ 1000;
+      }
       if (entry.perChild) {
         // ~/.npm/_npx holds independent subfolders; each is cleared whole,
         // and only when no running process uses it or was started from it.
@@ -702,13 +736,18 @@ class VolumeService extends ChangeNotifier {
         run._refuse(ClearTrouble.checkFailed);
         return;
       }
-      final services = {
-        for (final pid in {
-          for (final file in allOpen) file.pid,
-          for (final process in all) process.pid,
-        })
-          if (isServiceOfMacOS(_executable(pid))) pid,
-      };
+      // Services of macOS look at the files of every app and need none of
+      // them. In its own cache one of them is the writer, so there it counts
+      // like any other program.
+      final services = nested != null
+          ? const <int>{}
+          : {
+              for (final pid in {
+                for (final file in allOpen) file.pid,
+                for (final process in all) process.pid,
+              })
+                if (isServiceOfMacOS(_executable(pid))) pid,
+            };
       final open = [
         for (final file in allOpen)
           if (!services.contains(file.pid)) file,
@@ -717,19 +756,42 @@ class VolumeService extends ChangeNotifier {
         for (final process in all)
           if (!services.contains(process.pid)) process,
       ];
+      // There may be hundreds of copies. Asking about each one goes through
+      // what is open in their folder, not through every open file of the Mac.
+      var openThere = open;
+      var startedThere = processes;
+      if (nested != null) {
+        final there = {
+          for (final spelling in {home, ?_homeAsGiven})
+            ...pidsStartedFrom(processes, '$spelling/${nested.root}'),
+        };
+        openThere = [
+          for (final file in open)
+            if (isWithin('$home/${nested.root}', file.path)) file,
+        ];
+        startedThere = [
+          for (final process in processes)
+            if (there.contains(process.pid)) process,
+        ];
+      }
+      // One entry is cleared as a whole or not at all, except where its
+      // folders are independent of each other: there those in use stay.
+      final isPerFolder = entry.perChild || nested != null;
       final cleared = <({String relative, bool removeRoot})>[];
       final holders = <int>{};
       for (final root in roots) {
         final pids = {
-          ...pidsUsing(open, '$home/${root.relative}'),
+          ...pidsUsing(openThere, '$home/${root.relative}'),
           for (final spelling in {home, ?_homeAsGiven})
-            ...pidsStartedFrom(processes, '$spelling/${root.relative}'),
+            ...pidsStartedFrom(startedThere, '$spelling/${root.relative}'),
         };
-        if (pids.isEmpty) cleared.add(root);
+        final isJustWritten =
+            quietBefore != null && changedAt[root.relative]! > quietBefore;
+        if (pids.isEmpty && !isJustWritten) cleared.add(root);
         holders.addAll(pids);
       }
       run.usedBy = namesOf(holders, open);
-      if (cleared.isEmpty || (holders.isNotEmpty && !entry.perChild)) {
+      if (cleared.isEmpty || (holders.isNotEmpty && !isPerFolder)) {
         if (entry.id != VolumeEntry.gradleId) {
           run._refuse(ClearTrouble.inUse);
         } else if (await _isGradleStopped(
@@ -754,7 +816,12 @@ class VolumeService extends ChangeNotifier {
       final before = await _readDisk();
       run._startDeleting();
 
-      final stopped = await _deleteInIsolate(home, cleared, run);
+      final stopped = await _deleteInIsolate(
+        home,
+        cleared,
+        run,
+        quietBefore: quietBefore,
+      );
 
       final after = await _readDisk();
       int? freed;
@@ -818,12 +885,14 @@ class VolumeService extends ChangeNotifier {
   }
 
   /// Runs the deletion off the main thread, feeding progress back and
-  /// passing a stop wish on. Returns whether it was stopped.
+  /// passing a stop wish on. Returns whether it was stopped. With
+  /// [quietBefore], a folder that changed after that second stays.
   Future<bool> _deleteInIsolate(
     String home,
     List<({String relative, bool removeRoot})> roots,
-    ClearRun run,
-  ) async {
+    ClearRun run, {
+    int? quietBefore,
+  }) async {
     final port = ReceivePort();
     final done = Completer<bool>();
     Isolate? isolate;
@@ -866,6 +935,7 @@ class VolumeService extends ChangeNotifier {
         port.sendPort,
         home,
         roots,
+        quietBefore,
       ), onExit: port.sendPort);
       return await done.future;
     } catch (e) {
@@ -1026,8 +1096,9 @@ class ClearRun extends ChangeNotifier {
   int leftBehind = 0;
   Set<String> leftReasons = {};
 
-  /// Subfolders of a per-child entry that stayed because something uses
-  /// them.
+  /// Folders of an entry with independent folders that stayed: packages of
+  /// npx that something uses, and copies of photo analysis that something
+  /// uses or that were written a moment ago.
   int skippedInUse = 0;
 
   /// The names that an image has lost already. When the deleting broke off
@@ -1111,11 +1182,152 @@ String? verifyRoot(String home, String relative) {
   return null;
 }
 
-/// Measures the folders of an entry in an isolate. Answers with `[bytes]`,
-/// or `[null]` when none of the folders can be measured.
-void measureIsolate((SendPort, String home, List<String> relatives) request) {
-  final (answer, home, relatives) = request;
-  answer.send([atLowPriority(() => _allocatedBytes(home, relatives))]);
+/// What [findNested] saw below the fixed folder of a [NestedPattern]:
+/// the folders that belong to the entry, as paths relative to home, each with
+/// the second it last changed. [unreadable] means the fixed folder is there
+/// but may not be read, [unsafe] that a link, another owner or another volume
+/// stands where a folder of the user was expected.
+typedef NestedSearch = ({
+  List<({String relative, int changedAt})> found,
+  bool unreadable,
+  bool unsafe,
+});
+
+/// Looks for the folders of [nested] under [home]. The fixed folder and
+/// every step below it are verified like a fixed path, no link is followed,
+/// and nothing is changed. A folder that does not exist is an empty answer.
+///
+/// The first look into the container of another program may wait until the
+/// owner has answered a question of macOS, so this belongs in an isolate.
+NestedSearch findNested(String home, NestedPattern nested) {
+  NestedSearch answer({bool unreadable = false, bool unsafe = false}) =>
+      (found: const [], unreadable: unreadable, unsafe: unsafe);
+  final root = '$home/${nested.root}';
+  switch (verifyRoot(home, nested.root)) {
+    case null:
+      break;
+    case 'missing':
+      // Not there, or not even lstat was allowed on the way: listing it
+      // tells the two apart.
+      return answer(unreadable: _refusesListing(root));
+    default:
+      return answer(unsafe: true);
+  }
+  final homeFacts = lstatPath(home);
+  if (homeFacts == null) return answer();
+  final uid = currentUid();
+  var isUnsafe = false;
+  var folders = [nested.root];
+  for (final (index, step) in nested.steps.indexed) {
+    final name = RegExp(step);
+    final below = <String>[];
+    for (final folder in folders) {
+      final List<FileSystemEntity> children;
+      try {
+        children = Directory('$home/$folder').listSync(followLinks: false);
+      } on FileSystemException catch (error) {
+        if (index == 0 && _isRefusal(error)) return answer(unreadable: true);
+        continue; // Gone meanwhile, or closed further down: nothing there.
+      }
+      for (final child in children) {
+        final childName = child.path.substring(child.path.lastIndexOf('/') + 1);
+        if (!name.hasMatch(childName)) continue;
+        final facts = lstatPath(child.path);
+        if (facts == null) continue; // Gone meanwhile.
+        if (facts.isLink ||
+            facts.isDirectory &&
+                (facts.device != homeFacts.device || facts.ownerUid != uid)) {
+          // Never followed and never counted, and no clearing goes on
+          // beside it.
+          isUnsafe = true;
+          continue;
+        }
+        // A file of that name is nothing this entry knows.
+        if (facts.isDirectory) below.add('$folder/$childName');
+      }
+    }
+    folders = below;
+  }
+  return (
+    found: [
+      for (final folder in folders..sort())
+        if (lastChangeUnder('$home/$folder') case final changedAt?)
+          (relative: folder, changedAt: changedAt),
+    ],
+    unreadable: false,
+    unsafe: isUnsafe,
+  );
+}
+
+/// [findNested] off the main thread, for a clearing. Up here, so that
+/// nothing but the two arguments travels to the isolate.
+Future<NestedSearch> _searchInIsolate(String home, NestedPattern nested) =>
+    Isolate.run(() => findNested(home, nested));
+
+/// Whether the folder [path] is there but may not be listed.
+bool _refusesListing(String path) {
+  try {
+    Directory(path).listSync(followLinks: false);
+    return false;
+  } on FileSystemException catch (error) {
+    return _isRefusal(error);
+  }
+}
+
+/// "Operation not permitted", as macOS answers for the container of another
+/// program, or "Permission denied".
+bool _isRefusal(FileSystemException error) =>
+    error.osError?.errorCode == 1 || error.osError?.errorCode == 13;
+
+/// When the folder [root] or anything in it last changed, in seconds since
+/// 1970; null when it is gone. No link is followed and no other volume
+/// entered. A folder that cannot be listed counts by its own times.
+int? lastChangeUnder(String root) {
+  final facts = lstatPath(root);
+  if (facts == null) return null;
+  var latest = facts.changedAt;
+  final stack = <String>[root];
+  while (stack.isNotEmpty) {
+    final dir = stack.removeLast();
+    List<FileSystemEntity> children;
+    try {
+      children = Directory(dir).listSync(followLinks: false);
+    } catch (_) {
+      continue;
+    }
+    for (final child in children) {
+      final childFacts = lstatPath(child.path);
+      if (childFacts == null) continue;
+      if (childFacts.changedAt > latest) latest = childFacts.changedAt;
+      if (childFacts.isDirectory && childFacts.device == facts.device) {
+        stack.add(child.path);
+      }
+    }
+  }
+  return latest;
+}
+
+/// Measures the folders of an entry in an isolate: [relatives], or what
+/// [findNested] finds for [nested]. Answers with `[bytes, unreadable]`; the
+/// bytes are null when none of the folders can be measured.
+void measureIsolate(
+  (SendPort, String home, List<String> relatives, NestedPattern? nested)
+  request,
+) {
+  final (answer, home, relatives, nested) = request;
+  answer.send(
+    atLowPriority(() {
+      if (nested == null) return [_allocatedBytes(home, relatives), false];
+      final search = findNested(home, nested);
+      if (search.unreadable) return [null, true];
+      return [
+        _allocatedBytes(home, [
+          for (final folder in search.found) folder.relative,
+        ]),
+        false,
+      ];
+    }),
+  );
 }
 
 /// Allocated blocks, each hard link once, never following a link, never
@@ -1162,11 +1374,19 @@ int? _allocatedBytes(String home, List<String> relatives) {
 /// themselves only where [removeRoot] says the folder is itself a child of
 /// the entry, as with npx packages. Links are removed as links, other
 /// volumes left alone, errors counted and passed by. Listens for 'stop'.
+///
+/// With [quietBefore], a folder that changed after that second is left
+/// alone: somebody is writing to it again.
 Future<void> clearIsolate(
-  (SendPort, String home, List<({String relative, bool removeRoot})> roots)
+  (
+    SendPort,
+    String home,
+    List<({String relative, bool removeRoot})> roots,
+    int? quietBefore,
+  )
   request,
 ) async {
-  final (progress, home, roots) = request;
+  final (progress, home, roots, quietBefore) = request;
   final control = ReceivePort();
   progress.send({'port': control.sendPort});
   var stop = false;
@@ -1189,6 +1409,15 @@ Future<void> clearIsolate(
     final path = '$home/${root.relative}';
     final facts = lstatPath(path);
     if (facts == null) continue; // Gone between the check and here.
+    if (quietBefore != null) {
+      final changedAt = lastChangeUnder(path);
+      if (changedAt == null) continue;
+      if (changedAt > quietBefore) {
+        state.left++;
+        state.reasons.add('busy');
+        continue;
+      }
+    }
     await state.deleteContents(path, facts);
     if (root.removeRoot && !stop) {
       state.deleteDirectory(path, facts);

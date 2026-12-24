@@ -73,9 +73,19 @@ abstract final class VolumeStrings {
       t.volume.openInFinderLabel(name: nameInSentence(id));
 
   /// What a screen reader says of one row.
-  static String rowLabel(String id, int bytes) => bytes > 0
+  static String rowLabel(String id, int bytes, {bool isUnreadable = false}) =>
+      isUnreadable
+      ? t.volume.rowLabel(name: name(id), size: unreadable)
+      : bytes > 0
       ? t.volume.rowLabel(name: name(id), size: size(bytes))
       : name(id);
+
+  /// Where the size would stand, for a folder that macOS keeps closed.
+  static String get unreadable => t.volume.unreadable;
+
+  /// Why there is no size, and what the owner can do about it.
+  static String get unreadableMeaning =>
+      t.volume.unreadableMeaning(button: remeasure);
 
   /// The name of an entry: what it is, not where it lies.
   static String name(String id) => t.volume.entryName[id] ?? id;
@@ -95,6 +105,7 @@ abstract final class VolumeStrings {
       for (final path in entry.paths) '~/$path',
       if (entry.patternParent != null)
         '~/${entry.patternParent}/*${entry.patternSuffix}',
+      if (entry.nested case final nested?) '~/${nested.root}/${nested.shown}',
     ]);
   }
 
@@ -276,6 +287,13 @@ abstract final class VolumeStrings {
 
   static String get checkFailed => t.volume.checkFailed;
   static String get unsafePath => t.volume.unsafePath;
+  static String get unreadableNow => t.volume.unreadableNow;
+
+  // The copies photo analysis leaves behind: nobody can close macOS, so
+  // these say when to try again instead of what to close.
+  static String get copiesBusy => t.volume.copiesBusy;
+  static String copiesKept(int copies) =>
+      t.volume.copiesKept(n: copies, count: UiStrings.number(copies));
 
   static String clearing(int files, int bytes) => t.volume.clearing(
     n: files,

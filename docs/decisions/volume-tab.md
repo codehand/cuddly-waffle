@@ -19,14 +19,16 @@ groups, measured with lstat and cleared only through many checks.
   the home folder, hard-coded in the catalog. No path ever comes from
   the interface, a stored file or the output of a tool. Clearing is
   asked for by entry id. (Images of Docker have no path here; they go by
-  the names that Docker itself gives them, see below.) Two runtime expansions exist, both bounded and
+  the names that Docker itself gives them, see below.) Three runtime expansions exist, all bounded and
   re-verified like fixed paths: the children of `~/Library/Caches`
-  ending in `.ShipIt` (one leftover folder per Electron app), and the
-  subfolders of `~/.npm/_npx`, which are independent of each other. A
+  ending in `.ShipIt` (one leftover folder per Electron app), the
+  subfolders of `~/.npm/_npx`, which are independent of each other, and
+  the unfinished copies in the cache of photo analysis, see below. A
   test walks the whole catalog and fails on any path that is home
   itself, directly under home, outside the known cache places, or
   anywhere near the folders macOS protects — also so that measuring can
-  never trigger a permission prompt.
+  never trigger a permission prompt. The cache of photo analysis is the
+  one exception, and the test names it in full.
 - **Two groups.** "Dọn được ngay" is made again by the tool when needed;
   every row has its "Dọn" button. "Cần bạn xem trước" holds data,
   settings or things reinstalled only by hand (virtual machines,
@@ -109,6 +111,36 @@ groups, measured with lstat and cleared only through many checks.
     whatever uses the cache then is refused as always.
   - If anything else holds the cache as well, the dialog names it and
     offers nothing: stopping Gradle would not be enough.
+- **The cache of photo analysis** is the only entry that is not about a
+  developer tool, and the only one in the container of another program.
+  `mediaanalysisd` compiles its models into
+  `~/Library/Containers/com.apple.mediaanalysisd/Data/Library/Caches/com.apple.mediaanalysisd/com.apple.e5rt.e5bundlecache`,
+  as `<macOS build>/<hash>/<hash>.bundle`, and never removes a copy it
+  did not finish, `<hash>.tmp.<number>.bundle`. On one Mac these grew by
+  10 GB a day (issue #3).
+  - *Which.* Only folders with exactly that shape of name, exactly three
+    steps below the fixed folder, each step a real folder of the user on
+    the same volume. A finished model, the `model.milhash` beside it and
+    every other name are never read or touched. A link at any of these
+    names refuses the whole entry, like a link in the place of a cache. A
+    copy goes as a whole; the folder it lay in stays, also when empty.
+  - *In use.* Each copy for itself, as with `_npx`: one that a program has
+    open stays, the others go. Here the services of macOS count, because
+    one of them is the writer. A copy also stays when anything in it
+    changed in the last ten minutes, by the later of the times its
+    content and its entry were written. `mediaanalysisd` runs on and off
+    all day and need not hold a file open between two writes. The isolate
+    looks at the times again right before it deletes. The dialog says how
+    many copies stayed and to try again later, never to close a program:
+    nobody can close this one.
+  - *Not allowed.* From macOS 14 on, the first look into the container of
+    another program may ask the owner, or just fail with "Operation not
+    permitted". So the copies are looked for in the isolate, where a
+    question that waits for its answer holds up nothing. A refusal is not
+    a missing folder: the row then says that macOS did not allow it, has
+    no size and no button, and stands first, because nobody knows how
+    large it is. The app never opens a folder for itself that was closed
+    to it.
 - **The home folder is a constructor parameter.** The app passes
   `$HOME`; every test builds a temporary home and the real clearing code
   runs against it. Under `FLUTTER_TEST` the shared service refuses to
@@ -133,7 +165,8 @@ groups, measured with lstat and cleared only through many checks.
   close it; for the MCP servers that run from `_npx`, `lsof` alone finds
   nothing. For `_npx` the environment is read as well, since a server may
   overwrite its command line but its PATH still names the package.
-  macOS's own services do not count: Notification Center holds a file of
+  macOS's own services do not count, except in the cache of photo
+  analysis: Notification Center holds a file of
   Playwright's browser open for good, and nobody can close it. They are
   known by their executable under /System/Library or /usr/libexec, asked
   from the kernel (`proc_pidpath`), because lsof and `ps -o comm=` repeat
@@ -213,6 +246,15 @@ groups, measured with lstat and cleared only through many checks.
   counts as a build, and the button does not appear until it is gone.
 - A cache the catalog does not know is not shown. New entries are one
   catalog line, two strings and a test run.
+- Opening the tab can bring up a question of macOS now, because the cache
+  of photo analysis lies in another program's container. Whoever says no
+  sees a row that says so, and nothing else changes.
+- A copy that `mediaanalysisd` began more than ten minutes ago and will
+  still write to, without having a file open in it, is deleted under it.
+  The price is that macOS compiles that model once more.
+- The shape of the names is the one of macOS 15.3. If a later macOS names
+  its unfinished copies differently, the row stays away and nothing is
+  cleared.
 - The page builds afresh on every visit (staysAlive is false), so the
   chosen tab lives in `BackgroundTabs.current` for as long as the app
   runs, like a zoom level.

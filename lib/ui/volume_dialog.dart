@@ -29,6 +29,10 @@ sealed class ClearSubject {
   String running(ClearRun run);
   String done(ClearRun run);
 
+  /// What stayed because something uses it, said under the result.
+  String kept(ClearRun run) =>
+      VolumeStrings.skippedInUse(run.skippedInUse, run.usedBy);
+
   /// How far it is, from 0 to 1; null while nobody knows.
   double? progress(ClearRun run) => null;
 }
@@ -52,10 +56,17 @@ class FolderSubject extends ClearSubject {
   @override
   String inUse(ClearRun run) => run.canStopGradle
       ? VolumeStrings.gradleIdle
+      : entry.nested != null
+      ? VolumeStrings.copiesBusy
       : VolumeStrings.inUse(run.usedBy);
+  @override
+  String kept(ClearRun run) => entry.nested != null
+      ? VolumeStrings.copiesKept(run.skippedInUse)
+      : super.kept(run);
   @override
   String refused(ClearRun run) => switch (run.trouble) {
     ClearTrouble.checkFailed => VolumeStrings.checkFailed,
+    ClearTrouble.unreadable => VolumeStrings.unreadableNow,
     ClearTrouble.gradleBuilding => VolumeStrings.gradleBuilding,
     ClearTrouble.gradleStays => VolumeStrings.gradleStays(run.usedBy),
     _ => VolumeStrings.unsafePath,
@@ -348,10 +359,7 @@ class ClearDialogContent extends StatelessWidget {
       ),
       if (run.skippedInUse > 0) ...[
         const SizedBox(height: 6),
-        Text(
-          VolumeStrings.skippedInUse(run.skippedInUse, run.usedBy),
-          style: UiText.muted,
-        ),
+        Text(subject.kept(run), style: UiText.muted),
       ],
       if (run.leftBehind > 0) ...[
         const SizedBox(height: 6),
