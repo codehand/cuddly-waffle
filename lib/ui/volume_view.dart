@@ -1,0 +1,648 @@
+import 'package:flutter/material.dart';
+import '../services/volume_service.dart';
+import 'background_strings.dart';
+import 'background_view.dart';
+import 'controls.dart';
+import 'docker_images.dart';
+import 'docker_model.dart';
+import 'headline.dart';
+import 'tabular_text.dart';
+import 'ui_strings.dart';
+import 'ui_theme.dart';
+import 'volume_dialog.dart';
+import 'volume_model.dart';
+import 'volume_rows.dart';
+import 'volume_strings.dart';
+
+/// The two halves of the "Chạy ngầm" place.
+enum BackgroundTab { running, volume }
+
+/// The place with its two tabs: the background list as it always was, and
+/// "Volume". The chosen tab is kept while the app runs, although the place
+/// itself is built afresh on every visit.
+class BackgroundTabs extends StatefulWidget {
+  const BackgroundTabs({super.key});
+
+  /// The tab that is open, surviving the place like a zoom level.
+  static BackgroundTab current = BackgroundTab.running;
+
+  @override
+  State<BackgroundTabs> createState() => _BackgroundTabsState();
+}
+
+class _BackgroundTabsState extends State<BackgroundTabs> {
+  /// Whether content is hidden above the visible part. A line then shows
+  /// where it goes under the tabs, which stay where they are.
+  bool _isScrolled = false;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(24, 14, 24, 12),
+        child: SegmentedControl<BackgroundTab>(
+          semanticLabel: VolumeStrings.tabsLabel,
+          options: {
+            BackgroundTab.running: BackgroundStrings.place,
+            BackgroundTab.volume: VolumeStrings.tab,
+          },
+          selected: BackgroundTabs.current,
+          onSelected: (tab) => setState(() {
+            if (tab != BackgroundTabs.current) _isScrolled = false;
+            BackgroundTabs.current = tab;
+          }),
+        ),
+      ),
+      ColoredBox(
+        color: _isScrolled ? UiColors.line : Colors.transparent,
+        child: const SizedBox(width: double.infinity, height: 1),
+      ),
+      Expanded(
+        child: NotificationListener<Notification>(
+          onNotification: _onNotification,
+          child: switch (BackgroundTabs.current) {
+            BackgroundTab.running => const BackgroundPlace(),
+            BackgroundTab.volume => const VolumePlace(),
+          },
+        ),
+      ),
+    ],
+  );
+
+  bool _onNotification(Notification notification) {
+    final metrics = switch (notification) {
+      ScrollNotification(:final metrics) => metrics,
+      // The content became shorter or longer, as when a group is folded.
+      ScrollMetricsNotification(:final metrics) => metrics,
+      _ => null,
+    };
+    if (metrics != null && metrics.axis == Axis.vertical) {
+      final isScrolled = metrics.pixels > 0;
+      if (isScrolled != _isScrolled) setState(() => _isScrolled = isScrolled);
+    }
+    return false;
+  }
+}
+
+/// What the "Volume" view shows. [VolumePlace] reads it off the service;
+/// tests build it directly.
+class VolumeViewData {
+  const VolumeViewData({
+    required this.measurement,
+    this.measuring = const {},
+    this.available = true,
+    this.clearingEnabled = true,
+    this.clearingBusy = false,
+    this.docker,
+  });
+
+  /// Null before anything was ever measured or loaded.
+  final VolumeMeasurement? measurement;
+
+  /// Entry ids being measured right now.
+  final Set<String> measuring;
+
+  /// False when this build knows no home folder and cannot measure at all.
+  final bool available;
+
+  /// False on a build that may only look; the clear buttons stay away.
+  final bool clearingEnabled;
+
+  /// True while a clearing runs, so no second one can start.
+  final bool clearingBusy;
+
+  /// What Docker answered since the tab was opened. The numbers of the
+  /// [measurement] may be older, and without an answer there is nothing to
+  /// press.
+  final DockerState? docker;
+
+  /// Whether a clearing may begin right now.
+  bool get mayClear => clearingEnabled && !clearingBusy;
+
+  bool get isMeasuring => measuring.isNotEmpty;
+
+  /// Nothing measured yet: the first measuring is still under way.
+  bool get isFirstMeasuring =>
+      measurement == null || measurement!.at == null && isMeasuring;
+}
+
+/// The place: wires [VolumeService] to the view, starts the measuring when
+/// the tab opens and stops it when the tab is left.
+class VolumePlace extends StatefulWidget {
+  const VolumePlace({super.key});
+
+  @override
+  State<VolumePlace> createState() => _VolumePlaceState();
+}
+
+class _VolumePlaceState extends State<VolumePlace> {
+  final VolumeService _service = VolumeService.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _service.openTab();
+  }
+
+  @override
+  void dispose() {
+    _service.closeTab();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _service,
+    builder: (context, _) => VolumeView(
+      data: VolumeViewData(
+        measurement: _service.measurement,
+        measuring: _service.measuring,
+        available: _service.available,
+        clearingEnabled: _service.clearingEnabled,
+        clearingBusy: !(_service.clearing?.isFinished ?? true),
+        docker: _service.docker,
+      ),
+      onRemeasure: _service.remeasure,
+      onClear: (subject) =>
+          showClearDialog(context, service: _service, subject: subject),
+      onReveal: (id) => _service.revealInFinder(id),
+    ),
+  );
+}
+
+/// The tab itself: how much could be cleared, the disk as one bar, and the
+/// known places in two groups, largest first.
+class VolumeView extends StatefulWidget {
+  const VolumeView({
+    super.key,
+    required this.data,
+    this.onRemeasure,
+    this.onClear,
+    this.onReveal,
+  });
+
+  final VolumeViewData data;
+  final VoidCallback? onRemeasure;
+  final void Function(ClearSubject subject)? onClear;
+  final void Function(String id)? onReveal;
+
+  /// Rows shown of a group before "Xem thêm", so both groups start above
+  /// the fold of a 1000x700 window.
+  static const int rowsBeforeMore = 4;
+
+  @override
+  State<VolumeView> createState() => _VolumeViewState();
+}
+
+class _VolumeViewState extends State<VolumeView> {
+  /// Id of the opened row.
+  String? _open;
+
+  final Set<VolumeGroup> _showAll = {};
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 5, 24, 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: double.infinity),
+        child: _content(isNarrow: constraints.maxWidth < 620),
+      ),
+    ),
+  );
+
+  Widget _content({required bool isNarrow}) {
+    final data = widget.data;
+    final measurement = data.measurement;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(VolumeStrings.tab, style: UiText.eyebrow),
+        const SizedBox(height: 6),
+        Headline(
+          !data.available
+              ? VolumeStrings.unavailable
+              : data.isFirstMeasuring || measurement == null
+              ? VolumeStrings.firstMeasuring
+              : VolumeStrings.headline(measurement.clearableBytes),
+          fontSize: isNarrow ? 22 : 27,
+        ),
+        if (data.available && measurement != null) ...[
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 540),
+                  child: Text(
+                    UiStrings.sentences([
+                      VolumeStrings.approximateMeaning,
+                      if (data.isMeasuring)
+                        VolumeStrings.measuringNow
+                      else if (measurement.at case final at?)
+                        VolumeStrings.measuredWhen(at),
+                    ]),
+                    style: UiText.muted,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 18),
+              UiButton.ghost(
+                VolumeStrings.remeasure,
+                onPressed: data.isMeasuring ? null : widget.onRemeasure,
+              ),
+            ],
+          ),
+          if (measurement.diskTotal > 0) ...[
+            const SizedBox(height: 16),
+            _DiskBar(measurement: measurement),
+          ],
+          for (final group in VolumeGroup.values) ...[
+            const SizedBox(height: 20),
+            ..._group(group, measurement),
+          ],
+        ],
+      ],
+    );
+  }
+
+  List<Widget> _group(VolumeGroup group, VolumeMeasurement measurement) {
+    final rows = measurement.shown(group);
+    final showAll = _showAll.contains(group);
+    final buttonWidth = _buttonWidth(group);
+    final shown = showAll
+        ? rows
+        : rows.take(VolumeView.rowsBeforeMore).toList();
+    final more = rows.skip(VolumeView.rowsBeforeMore).toList();
+    final measuringHere = widget.data.measuring
+        .where(
+          (id) =>
+              entryOf(id)?.group == group &&
+              !rows.any((entry) => entry.id == id),
+        )
+        .isNotEmpty;
+    return [
+      Semantics(
+        header: true,
+        child: Text(VolumeStrings.groupTitle(group), style: UiText.title),
+      ),
+      const SizedBox(height: 2),
+      Text(VolumeStrings.groupMeaning(group), style: UiText.small),
+      const SizedBox(height: 8),
+      if (rows.isEmpty && !measuringHere)
+        Text(VolumeStrings.emptyGroup, style: UiText.muted)
+      else
+        Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: UiColors.surface,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Column(
+            children: [
+              for (final (index, entry) in shown.indexed) ...[
+                _EntryRow(
+                  key: ValueKey(entry.id),
+                  entry: entry,
+                  bytes: measurement.sizeOf(entry),
+                  isFirst: index == 0,
+                  isOpen: _open == entry.id,
+                  onToggle: () => setState(() {
+                    _open = _open == entry.id ? null : entry.id;
+                  }),
+                  button: _button(entry, measurement),
+                  buttonWidth: buttonWidth,
+                ),
+                if (_open == entry.id)
+                  _EntryDetail(
+                    entry: entry,
+                    docker: entry.isDocker ? measurement.docker : null,
+                    images: _images(entry),
+                  ),
+              ],
+              if (more.isNotEmpty)
+                MoreLine(
+                  label: VolumeStrings.showMore(
+                    more.length,
+                    more.fold(
+                      0,
+                      (sum, entry) => sum + measurement.sizeOf(entry),
+                    ),
+                  ),
+                  showAll: showAll,
+                  onToggle: () => setState(() {
+                    showAll ? _showAll.remove(group) : _showAll.add(group);
+                  }),
+                ),
+              if (measuringHere)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: rows.isEmpty
+                      ? null
+                      : const BoxDecoration(
+                          border: Border(top: BorderSide(color: UiColors.line)),
+                        ),
+                  child: Text(VolumeStrings.measuringNow, style: UiText.small),
+                ),
+            ],
+          ),
+        ),
+    ];
+  }
+
+  /// The single images under the opened Docker row, each with its button.
+  Widget? _images(VolumeEntry entry) {
+    final data = widget.data;
+    final docker = data.docker;
+    if (!entry.isDocker || docker == null) return null;
+    if (docker.images.isEmpty && docker.smallImages == 0) return null;
+    return DockerImages(
+      docker: docker,
+      onDelete: data.mayClear
+          ? (image) => widget.onClear?.call(ImageSubject(image))
+          : null,
+    );
+  }
+
+  /// Room for the widest button of the group, so that the sizes of all its rows
+  /// end at the same edge.
+  double _buttonWidth(VolumeGroup group) {
+    final docker = widget.data.docker?.usage;
+    return switch (group) {
+      VolumeGroup.clearNow => columnWidth(
+        52,
+        [VolumeStrings.clearButton],
+        UiText.medium,
+        extra: _besideLabel,
+      ),
+      VolumeGroup.reviewFirst => columnWidth(
+        128,
+        [
+          VolumeStrings.openInFinder,
+          if (docker != null && docker.prunable > 0)
+            VolumeStrings.dockerPruneButton(docker),
+        ],
+        UiText.medium,
+        extra: _besideLabel,
+      ),
+    };
+  }
+
+  /// The padding of a [UiButton].
+  static const double _besideLabel = 26;
+
+  /// The button at the end of a row. Clearing is offered on the row itself,
+  /// greyed out while another clearing runs or this build may not clear.
+  /// Docker has none while there is nothing for it to do.
+  Widget? _button(VolumeEntry entry, VolumeMeasurement measurement) {
+    final data = widget.data;
+    if (entry.isDocker) {
+      final usage = data.docker?.usage;
+      if (usage == null || usage.prunable == 0) return null;
+      return UiButton.ghost(
+        VolumeStrings.dockerPruneButton(usage),
+        semanticLabel: VolumeStrings.dockerPruneButtonLabel(usage),
+        onPressed: data.mayClear
+            ? () => widget.onClear?.call(DockerPruneSubject(usage))
+            : null,
+      );
+    }
+    return switch (entry.group) {
+      VolumeGroup.clearNow => UiButton.ghost(
+        VolumeStrings.clearButton,
+        semanticLabel: VolumeStrings.clearButtonLabel(entry.id),
+        onPressed: data.mayClear
+            ? () => widget.onClear?.call(
+                FolderSubject(entry, measurement.sizeOf(entry)),
+              )
+            : null,
+      ),
+      VolumeGroup.reviewFirst => UiButton.ghost(
+        VolumeStrings.openInFinder,
+        semanticLabel: VolumeStrings.openInFinderLabel(entry.id),
+        onPressed: () => widget.onReveal?.call(entry.id),
+      ),
+    };
+  }
+}
+
+/// The disk as one bar: used, clearable, free, with their numbers beneath.
+class _DiskBar extends StatelessWidget {
+  const _DiskBar({required this.measurement});
+
+  final VolumeMeasurement measurement;
+
+  @override
+  Widget build(BuildContext context) {
+    final clearable = measurement.clearableBytes;
+    final used = measurement.diskUsed;
+    final usedBeside = (used - clearable).clamp(0, used);
+    final free = measurement.diskFree;
+    final total = measurement.diskTotal;
+    Widget piece(int bytes, Color color) => Expanded(
+      flex: ((bytes / total) * 1000).round().clamp(1, 1000),
+      child: ColoredBox(color: color),
+    );
+    Widget legend(Color color, String label) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 9,
+          height: 9,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(label, style: UiText.small),
+      ],
+    );
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: VolumeStrings.diskBarLabel(
+        used: used,
+        clearable: clearable,
+        free: free,
+      ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 620),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(5),
+              child: SizedBox(
+                height: 10,
+                child: Row(
+                  // Stretched, or the colours would size themselves to
+                  // nothing.
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    piece(usedBeside, UiColors.ink),
+                    piece(clearable, UiColors.work),
+                    piece(free, UiColors.track),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 7),
+            Wrap(
+              spacing: 16,
+              runSpacing: 4,
+              children: [
+                legend(UiColors.ink, VolumeStrings.diskUsed(used)),
+                legend(UiColors.work, VolumeStrings.diskClearable(clearable)),
+                legend(UiColors.track, VolumeStrings.diskFree(free)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One known place: its name, its size, and its button.
+class _EntryRow extends StatelessWidget {
+  const _EntryRow({
+    super.key,
+    required this.entry,
+    required this.bytes,
+    required this.isFirst,
+    required this.isOpen,
+    required this.onToggle,
+    required this.button,
+    required this.buttonWidth,
+  });
+
+  final VolumeEntry entry;
+
+  /// 0 when there is nothing to clear here; the row then shows no size.
+  final int bytes;
+  final bool isFirst;
+  final bool isOpen;
+  final VoidCallback onToggle;
+  final Widget? button;
+
+  /// Of every row of the group, whatever stands in this one.
+  final double buttonWidth;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: isFirst
+        ? null
+        : const BoxDecoration(
+            border: Border(top: BorderSide(color: UiColors.line)),
+          ),
+    // The button lies on the row instead of beside it, so that the whole row
+    // answers the pointer.
+    child: Stack(
+      children: [
+        TextButton(
+          onPressed: onToggle,
+          // High enough that the buttons of neighbouring rows do not touch.
+          style: volumeRowStyle(
+            EdgeInsets.fromLTRB(12, 13, buttonWidth + 26, 13),
+          ),
+          child: Semantics(
+            label: VolumeStrings.rowLabel(entry.id, bytes),
+            expanded: isOpen,
+            excludeSemantics: true,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          VolumeStrings.name(entry.id),
+                          style: UiText.semibold,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        isOpen ? Icons.expand_less : Icons.expand_more,
+                        size: 14,
+                        color: UiColors.muted,
+                      ),
+                    ],
+                  ),
+                ),
+                if (bytes > 0) ...[
+                  const SizedBox(width: 10),
+                  TabularText(
+                    VolumeStrings.size(bytes),
+                    style: UiText.semibold,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        if (button case final button?)
+          Positioned(
+            top: 0,
+            right: 8,
+            bottom: 0,
+            child: Center(widthFactor: 1, child: button),
+          ),
+      ],
+    ),
+  );
+}
+
+/// The opened row: where it lies and what happens once it is gone.
+class _EntryDetail extends StatelessWidget {
+  const _EntryDetail({
+    required this.entry,
+    required this.docker,
+    required this.images,
+  });
+
+  final VolumeEntry entry;
+  final DockerUsage? docker;
+
+  /// The images of the Docker row, while Docker answers.
+  final Widget? images;
+
+  @override
+  Widget build(BuildContext context) {
+    final docker = this.docker;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+      color: UiColors.background,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 3,
+        children: [
+          Text(VolumeStrings.place(entry), style: UiText.small),
+          for (final text in [
+            if (docker != null) ...[
+              ?VolumeStrings.dockerSummary(docker),
+              if (docker.prunable > 0) VolumeStrings.dockerPruneMeaning(docker),
+            ],
+            if (docker == null || docker.clearable > 0)
+              VolumeStrings.consequence(entry.id),
+            if (docker != null && docker.volumeCount > 0)
+              VolumeStrings.dockerVolumes(docker),
+          ])
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 620),
+              child: Text(text, style: UiText.body),
+            ),
+          ?images,
+        ],
+      ),
+    );
+  }
+}

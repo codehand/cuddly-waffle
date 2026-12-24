@@ -1,0 +1,691 @@
+# English. The source is vi.i18n.yaml, which also explains the keys; the
+# terms and the tone are in docs/i18n/glossary.md.
+
+ui:
+  day: Day
+  week: Week
+  month: Month
+  rules: Apps and rules
+  focus: Focus
+  zoomLabel: View
+
+  group:
+    work: Work
+    distracting: Distracting
+    other: Other
+
+  focusType:
+    work: Work
+    study: Study
+    creative: Creative
+    general: Focus
+    pomodoro: Pomodoro
+    deepWork: Deep work
+    meeting: Meeting
+    activeBreak: Break
+
+  healthScore: Health score
+  appsUsed: Apps used
+  wholeDay: The whole day
+  pickBlock: Click a block on the strip for details.
+  changeGroup: Change group
+  setLimit: Set a limit
+  showLess: Show less
+  showMore(plural):
+    one: Show {count} more app, {time}
+    other: Show {count} more apps, {time}
+  moreApps(plural):
+    one: And {count} more app, {time}
+    other: And {count} more apps, {time}
+  changeGroupOf: Change the group of {app}, now {group}
+  appTooltip: "{app}: {time}, {group}"
+
+  daySentence: You spent <work>{work}</work> on work, out of <total>{total}</total> on your Mac.
+  daySentenceWithoutWork: You've spent <total>{total}</total> on your Mac, none of it on work yet.
+  emptyDaySentence: Nothing has been recorded yet today.
+  emptyDayBody: The strip fills up as you use your Mac.
+
+  permissionSentence: Your time on this Mac can't be recorded yet.
+  permissionTitle: Your time isn't being recorded
+  permissionReason: "macOS doesn't let this app see which app you have open. To turn recording on, open {systemSettings}, choose {privacyAndSecurity}, then:"
+  permissionStepDeviceControl: Under {deviceControl}, turn on brainrot.
+  permissionStepAutomation: Under {automation}, let brainrot control System Events.
+
+  away: Away
+  span: "{start} to {end}"
+  block: "{group}: {span}"
+  session: "{type} session: {span}"
+  sessionWithScore: "{type} session: {span}, score {score}"
+  plannedSession: "Coming up: {type}, {span}"
+  stripLabel(plural):
+    one: Day strip, {count} block
+    other: Day strip, {count} blocks
+
+  blockTitle: "{group}, {time}"
+  blockTimes: "{span}, {time} on your Mac."
+  blockSession: "Focus session: {type}."
+  blockSessionWithScore: "Focus session: {type}, score {score}."
+
+  understood: Got it
+  newAchievement: New achievement
+  timeInApp: "{time} in {app}"
+  focusStreak(plural):
+    one: "{count} focus session so far today."
+    other: "{count} focus sessions in a row today."
+
+  achievement:
+    focusStarter: "A good start: 5 focus sessions."
+    focusMaster: "Focus master: 10 sessions."
+    deepWorker: "Deep work: 2 hours of focus today."
+    focusLegend: "Legendary: 20 or more sessions in a row."
+
+  reminderMessage(map):
+    subtle_time_check: Keep going, or stop here?
+    subtle_breath: Pause for a moment and take a deep breath.
+    gentle_focus_reminder: What did you open this app for?
+    gentle_time_awareness: Keep going, or take a short break?
+    mindful_intention: Before you go on, what do you want to get done?
+    mindful_check_in: How do you feel? Is this helping you?
+    reflective_purpose: What would you be glad to have finished today?
+    reflective_values: Is this really what you want to spend your time on?
+  reminderSuggestions(map):
+    gentle_focus_reminder:
+      - Just a quick look
+      - 5 minutes
+      - One specific task
+    gentle_time_awareness:
+      - 10 more minutes
+      - A short break
+      - Switch to something else
+    mindful_intention:
+      - Learn something new
+      - Talk to someone
+      - Have a bit of fun
+      - Look up one specific thing
+    mindful_check_in:
+      - All good, keep going
+      - Time for a break
+      - Switch to something more useful
+    reflective_purpose:
+      - Work on something of your own
+      - Call a friend
+      - Learn something new
+      - Take care of yourself
+    reflective_values:
+      - Yes, this matters
+      - Maybe, but keep an eye on it
+      - No, do something else
+
+format:
+  underOneMinute: less than a minute
+  hours(plural):
+    one: "{count}\_hour"
+    other: "{count}\_hours"
+  minutes(plural):
+    one: "{count}\_minute"
+    other: "{count}\_minutes"
+  seconds(plural):
+    one: "{count}\_second"
+    other: "{count}\_seconds"
+  hoursAndMinutes: "{hours} {minutes}"
+  minutesAndSeconds: "{minutes} {seconds}"
+  shortUnderOneMinute: "<1m"
+  shortMinutes: "{minutes}m"
+  shortHours: "{hours}h"
+  shortHoursAndMinutes: "{hours}h\_{minutes}m"
+  hourOfDay: "{hour}:00"
+  datePattern: EEEE, MMMM d
+  datePatternWithYear: EEEE, MMMM d, y
+  monthPattern: MMMM y
+  shortWeekdays:
+    - Mon
+    - Tue
+    - Wed
+    - Thu
+    - Fri
+    - Sat
+    - Sun
+  listComma: ", "
+  listAnd: " and "
+  sentenceSpace: " "
+
+  gigabytes: "{number} GB"
+  megabytes: "{number} MB"
+  kilobytes: "{number} KB"
+  bytes: "{number} B"
+
+macos:
+  systemSettings: System Settings
+  privacyAndSecurity: Privacy & Security
+  deviceControl: Device Control and Data Access
+  automation: Automation
+  notifications: Notifications
+  trash: Trash
+
+background:
+  place: Background
+  headline(plural):
+    zero: No apps are running in the background.
+    one: <total>{count} app</total> is running in the background.
+    other: <total>{count} apps</total> are running in the background.
+  reading: Reading the list of apps.
+  unavailable: Background apps can't be listed on this Mac.
+  cpuMeaning: CPU time is how long the processor really worked for an app, added up over all cores, so even an app you leave alone can use hours of it.
+  sinceWhen: Today's numbers start at {time}, when this app began measuring.
+  macOSLeftOut(plural):
+    one: "{count} process of macOS itself is left out."
+    other: "{count} processes of macOS itself are left out."
+  approximateMeaning: Memory marked ≈ is an estimate.
+
+  sortLabel: Sort by
+  sort:
+    cpu: CPU
+    memory: Memory
+    background: Background
+  columnApp: App
+  columnBackground: Background
+  columnCpu: CPU today
+  columnMemory: Memory
+
+  notOpenedToday: Not opened today
+  onlyHelpers: Helpers only
+  runsAsSystem: runs as root
+  toolsRow: Other tools and services
+  processCount(plural):
+    one: "{count} process"
+    other: "{count} processes"
+
+  factBackground: "{time} in the background today"
+  factCpu: CPU {time}
+  factMemory: memory {memory}
+
+  dayLine(plural):
+    one: "{count} background app, {app} {memory}"
+    other: "{count} background apps, {app} {memory}"
+  pastDayLine(plural):
+    one: "That day: {count} background app, {app} {memory}"
+    other: "That day: {count} background apps, {app} {memory}"
+
+focus:
+  chooserEyebrow: Focus
+  chooserHeadline: Start a focus session.
+  sessionKindLabel: Kind of session
+  freeLength: Custom
+  lengthLabel: Length
+  shorter: 5 minutes shorter
+  longer: 5 minutes longer
+  distractingAppsTitle: Counts as a distraction
+  modeChosen: Chosen apps
+  modeAllOthers: All other apps
+  modeChosenHint: The apps you choose count as a distraction.
+  modeAllOthersHint: Every app except the ones you choose counts as a distraction.
+  noBlocking: No app is blocked. Opening a distracting one only lowers the score.
+  noAppsChosen: No app is chosen, so the session won't get a score.
+  noAppsToOffer: There are no recorded apps to choose from yet.
+  start: Start
+  planForLater: Plan…
+  kindWithLength: "{type} · {length}"
+  startLabel: Start {type}, {length}
+  sessionStripLabel(plural):
+    one: Strip of the focus session, {count} distraction
+    other: Strip of the focus session, {count} distractions
+  appCounts: "{app}, counts as a distraction"
+  appDoesNotCount: "{app}, doesn't count as a distraction"
+
+  runningEyebrow: "{type}, {length}"
+  remaining: Time left
+  remainingInApp: Time left · You're in <app>{app}</app>
+  pausedNow: Paused
+  pause: Pause
+  resume: Resume
+  end: End
+  noDistractionsYet: No distractions so far.
+  notTracked: Distractions aren't tracked in this session.
+  distractionLine(plural):
+    one: "{count} distraction, {time} in total: {apps}"
+    other: "{count} distractions, {time} in total: {apps}"
+  countsAsDistraction: "Counts as a distraction: {apps}"
+  allExceptAllowed: "Counts as a distraction: every app except {apps}"
+  pausedFor: Paused for {time}.
+  machineSlept: Your Mac slept for {time}; that time doesn't count.
+  minuteAxis: "{minutes} min"
+  remainingLabel: "{time} left"
+
+  headerRunning: Focus · {clock}
+  headerPaused: Paused
+  headerRunningLabel: A focus session is running, {time} left. Open the session.
+
+  resultEyebrow: Session finished
+  resultHeadline: You focused for <work>{time}</work>.
+  resultScore: "Score: {score}"
+  resultNoScore: "No score: distractions weren't tracked."
+  resultNoDistractions: No distractions.
+  endedEarly: The session ended before reaching its goal.
+  endedBySleep: Your Mac slept too long, so the session ended at {time}.
+  reachedTarget: You reached your goal of {length}.
+  backToDay: Back to Day
+  newSession: New session
+
+  finishedTitle: "Session finished: {type}"
+  finishedBody: You focused for {time}.
+  finishedBodyWithScore: You focused for {time}, score {score}.
+  stoppedTitle: "Session stopped: {type}"
+
+  upcomingToday: "Coming up: <type>{type}</type> at {time}, {length}"
+  upcomingTomorrow: "Coming up: <type>{type}</type> tomorrow at {time}, {length}"
+  today: Today
+  tomorrow: Tomorrow
+  edit: Edit
+  delete: Delete
+  save: Save
+  cancel: Cancel
+  planTitle: Plan a focus session
+  planTimeLabel: Starts at
+  earlier15: 15 minutes earlier
+  later15: 15 minutes later
+  timeFieldLabel: Start time, for example 16:00
+  timeInvalid: This isn't a valid time.
+  timeInPast: This time has passed.
+  planSaved: Planned.
+  planToday: "{type} at {time}, {length}"
+  planTomorrow: "{type} tomorrow at {time}, {length}"
+  editOf: Edit {plan}
+  deleteOf: Delete {plan}
+
+  planDueTitle: "Time for your session: {type}"
+  planDueBody: Open Focus to start it, or do nothing and the plan disappears.
+  planDueBanner: "Time for your session: {type} ({time})."
+  startPlanned: Start {type}
+  skipPlanned: Skip
+
+history:
+  previousDay: Previous day
+  nextDay: Next day
+  today: Today
+  previousMonth: Previous month
+  nextMonth: Next month
+  thisMonth: This month
+
+  yesterday:
+    workAndTotal: Yesterday you spent <work>{work}</work> on work, out of <total>{total}</total> on your Mac.
+    noWorkButTotal: Yesterday you spent <total>{total}</total> on your Mac, none of it on work.
+    work: Yesterday you spent <work>{work}</work> on work.
+    noWork: Yesterday you spent no time on work.
+    total: Yesterday you spent <total>{total}</total> on your Mac.
+  thatDay:
+    workAndTotal: That day you spent <work>{work}</work> on work, out of <total>{total}</total> on your Mac.
+    noWorkButTotal: That day you spent <total>{total}</total> on your Mac, none of it on work.
+    work: That day you spent <work>{work}</work> on work.
+    noWork: That day you spent no time on work.
+    total: That day you spent <total>{total}</total> on your Mac.
+  onlyScoreLeft: Only the health score is left for this day.
+  nothingKnown: There is no data for this day.
+
+  storedTitle: What is still stored
+  storedReason(plural):
+    one: The details of each app are kept for {count} day. After that, only the totals and the health score remain.
+    other: The details of each app are kept for {count} days. After that, only the totals and the health score remain.
+  workUnknown: How long you worked that day isn't known.
+  screenTime: On your Mac
+
+  lastSevenDays: Last 7 days
+  workColumn: Work
+  scoreColumn: Score
+  noDetails: Only totals are left
+  averageScore: Average score
+  weekRow: "{weekday} {day}"
+  weekPeak: You work most from <work>{start}:00 to {end}:00</work>, {share}% of the week's work.
+  weekWork: You worked <work>{work}</work>.
+  weekNoWork: No time spent on work yet.
+  weekEmpty: Nothing has been recorded yet.
+
+  monthWork(plural):
+    one: <work>{work}</work> of work over {count} day with data.
+    other: <work>{work}</work> of work over {count} days with data.
+  monthWorkOfSomeDays(plural):
+    one: <work>{work}</work> of work over {count} day.
+    other: <work>{work}</work> of work over {count} days.
+  monthAverageScore: Your average health score is <total>{score}</total>.
+  thisMonthEmpty: Nothing has been recorded yet this month.
+  monthEmpty: There is no data for this month.
+  score: Score {score}
+  olderDays(plural):
+    one: Strips are kept for {count} day; after that, only the work time and the health score remain.
+    other: Strips are kept for {count} days; after that, only the work time and the health score remain.
+  daysWithoutWorkTime(plural):
+    one: The work time of {count} day isn't known.
+    other: The work time of {count} days isn't known.
+
+  factNoWork: No time spent on work
+  factWork: Work {time}
+  factTotal: On your Mac {time}
+  factScore: Health score {score}
+  factNothing: No data
+
+input:
+  opens(plural):
+    one: Opened {count} time
+    other: Opened {count} times
+  keyPresses(plural):
+    one: "{count}\_key"
+    other: "{count}\_keys"
+  mouseClicks(plural):
+    one: "{count}\_mouse click"
+    other: "{count}\_mouse clicks"
+  typingTime: "typing\_{time}"
+  mouseTime: "mouse\_{time}"
+  noData: no keyboard or mouse data
+  appOpens(plural):
+    one: Apps opened {count} time
+    other: Apps opened {count} times
+  dayTimes: Typing {typing} · mouse {mouse}
+  shortOpens(plural):
+    one: "{count}\_open"
+    other: "{count}\_opens"
+  shortMouseClicks(plural):
+    one: "{count}\_click"
+    other: "{count}\_clicks"
+  shortTypingTime: "typing\_{time}"
+  shortMouseTime: "mouse\_{time}"
+  asSentence: "{facts}."
+
+  privacyLabel: Keyboard and mouse
+  privacyValue: Only counted
+  privacyMeaning: The app counts key presses and clicks. It never records which keys you press.
+
+menuBar:
+  open: Open brainrot
+  quit: Quit
+  start25: Focus for 25 minutes
+  openApp: Open app
+  working: "Work: {time}"
+  nothingYet: No time spent on work yet
+  pause: Pause
+  resume: Resume
+  end: End
+  remaining: "{clock} left"
+  pausedRemaining: Paused, {clock} left
+  itemLabel: brainrot, work {time}
+  runningItemLabel: "{type}, {remaining}"
+  stripLabelEmpty: Today's strip, no data yet
+  stripLabel: "Today's strip: work {work}, on your Mac {total}"
+
+  limitNearTitle: Time is almost up for {app}
+  limitNearBody: You have {time} left of today's limit.
+  limitOverTitle: Time is up for {app}
+  limitReachedBody: You have used up today's limit.
+  limitOverBody: "{time} over today's limit."
+  notificationsOffTitle: Notifications are off
+  notificationsOffBody: Turn them on in {systemSettings} › {notifications} › brainrot to get reminders while the window is hidden.
+
+rules:
+  title: One row per app. Set everything here.
+  searchHint: Find an app
+  columnApp: App
+  columnGroup: Group
+  columnLimit: Limit per day
+  columnReminder: Remind after
+  columnToday: Today
+  none: None
+  emptyTable: No apps recorded yet. The table fills up as you use your Mac.
+  noMatches: No app matches.
+  showMoreApps(plural):
+    one: Show {count} more app
+    other: Show {count} more apps
+  groupOf: Group of {app}
+  limitOf: Limit per day for {app}
+  reminderOf: Reminder for {app}
+  cellLabel: "{what}: {value}"
+  todayOf: "{app} today: {time}"
+
+  workHoursOnly: Only during work hours
+  workHoursMeaning: Reminds you from 9:00 to 17:00, Monday to Friday.
+  reminderAfter: "{time}"
+  reminderInWorkHours: "{time} · work hours"
+
+  tracking: Tracking
+  trackingOn: "On"
+  trackingOff: Paused
+  idleLabel: Count as away after
+  keepLabel: Data is kept for
+  keepValue(plural):
+    one: "{count} day"
+    other: "{count} days"
+  keepMeaning: Older details are deleted; totals and scores stay.
+
+  language: Language
+  languageOfMac: Same as Mac
+
+  notifications: Notifications
+  notificationsOn: "On"
+  notificationsOff: "Off"
+  notificationsNotAsked: Not on yet
+  notificationsMeaning: For reminders while the window is hidden.
+  allowNotifications: Turn on notifications
+  openSystemSettings: Open {systemSettings}
+
+  deleteAll: Delete all data
+  deleteTitle: Delete all data?
+  deleteWhat: "This deletes everything that was recorded: your time on this Mac, key press and mouse click counts, background app figures, the health score of each day, past and planned focus sessions, focus streaks, usage patterns, and the history of reminders and limit warnings. This can't be undone."
+  deleteKept: "What you've set up stays: app groups, limits, reminders, and settings."
+  delete: Delete
+  cancel: Cancel
+
+volume:
+  tab: Storage
+  tabsLabel: Parts of this page
+  headline: You can clear about <total>{size}</total>.
+  firstMeasuring: Measuring how much can be cleared.
+  unavailable: Storage can't be measured on this Mac.
+  approximateMeaning: "The numbers are estimates: files shared through hard links or APFS clones free up less when they are deleted."
+  measuredWhen: Measured at {time}.
+  measuringNow: Measuring…
+  remeasure: Measure again
+
+  diskUsed: "{size} used"
+  diskClearable: "{size} of it can be cleared"
+  diskFree: "{size} free"
+  diskBarLabel: "Disk: {used}, {clearable}, {free}"
+
+  groupTitle:
+    clearNow: Can be cleared now
+    reviewFirst: Check before deleting
+  groupMeaning:
+    clearNow: Comes back by itself when needed; only the next build or download takes longer.
+    reviewFirst: Holds data, or things you would have to install again by hand; check first, then clean up in its own app.
+  emptyGroup: Nothing worth mentioning.
+  showMore(plural):
+    one: Show {count} more item, {size}
+    other: Show {count} more items, {size}
+  showLess: Show less
+
+  clearButton: Clear
+  openInFinder: Open in Finder
+  clearButtonLabel: Clear {name}
+  clearQuestion: Clear {name}?
+  openInFinderLabel: Open {name} in Finder
+  rowLabel: "{name}, {size}"
+
+  entryName(map):
+    go-build: Go build cache
+    go-mod: Downloaded Go modules
+    gradle: Gradle cache
+    npm-cache: npm cache
+    npx: Packages run with npx
+    uv: uv cache
+    bun: Bun cache
+    updaters: Leftover app updates
+    homebrew: Homebrew cache
+    goimports: goimports cache
+    electron: Electron cache
+    electron-builder: electron-builder cache
+    pip: pip cache
+    pnpm: pnpm cache
+    xcode-derived: Xcode build cache
+    claude-vm: Virtual machine of the Claude app
+    android-avd: Android emulators
+    codex-runtimes: Codex runtimes
+    codebase-memory: codebase-memory index
+    playwright: Playwright browsers
+    simulators: Xcode iOS simulators
+    docker: Docker
+  entryObject(map):
+    go-build: the Go build cache
+    go-mod: the downloaded Go modules
+    gradle: the Gradle cache
+    npm-cache: the npm cache
+    npx: the packages run with npx
+    uv: the uv cache
+    bun: the Bun cache
+    updaters: the leftover app updates
+    homebrew: the Homebrew cache
+    goimports: the goimports cache
+    electron: the Electron cache
+    electron-builder: the electron-builder cache
+    pip: the pip cache
+    pnpm: the pnpm cache
+    xcode-derived: the Xcode build cache
+    claude-vm: the virtual machine of the Claude app
+    android-avd: the Android emulators
+    codex-runtimes: the Codex runtimes
+    codebase-memory: the codebase-memory index
+    playwright: the Playwright browsers
+    simulators: the Xcode iOS simulators
+    docker: Docker
+  consequence(map):
+    go-build: Go builds everything from scratch; the next build takes longer.
+    go-mod: Go downloads the modules again when it needs them; for private ones you need access.
+    gradle: Gradle downloads and rebuilds what it needs.
+    npm-cache: npm downloads packages again when it needs them.
+    npx: npx downloads the packages again the next time you run them. Packages in use are kept.
+    uv: uv downloads packages again when it needs them.
+    bun: Bun downloads packages again when it needs them.
+    updaters: An app that is waiting to update downloads its update again.
+    homebrew: Homebrew downloads files again when it needs them.
+    goimports: goimports rebuilds its cache when it runs.
+    electron: Electron is downloaded again when you build an app with it.
+    electron-builder: electron-builder downloads its files again when it packages an app.
+    pip: pip downloads packages again when it needs them.
+    pnpm: pnpm downloads packages again when it needs them.
+    xcode-derived: Xcode builds everything from scratch.
+    claude-vm: This is the virtual machine the Claude app uses; the app would have to download it all again. Free up the space in the Claude app itself.
+    android-avd: These are the Android emulators and the data in them. To delete the ones you don't use, open Device Manager in Android Studio.
+    codex-runtimes: These are runtimes that tools have downloaded; the tools download them again when needed.
+    codebase-memory: This is the index of source code that codebase-memory has made; without it, the tool has to index everything again.
+    playwright: Safe to delete, but before the next test run you have to download the browsers again with “npx playwright install”.
+    simulators: These are the iOS simulators and the data in them. To delete the ones you don't use, open Xcode; “xcrun simctl delete unavailable” only deletes those that your Xcode no longer supports.
+    docker: A deleted image has to be built or pulled again when you need it.
+  dockerPlace: In OrbStack's virtual machine
+
+  dockerSummary: Unused images {images} · build cache {cache}
+  dockerVolumes(plural):
+    one: "{count} volume has no container right now and holds {size}. This app doesn't delete volumes, because they may hold real data, such as a project's database; a volume can only be deleted in OrbStack or with the docker command."
+    other: "{count} volumes have no container right now and hold {size}. This app doesn't delete volumes, because they may hold real data, such as a project's database; a volume can only be deleted in OrbStack or with the docker command."
+  dockerPruneButton: Clear {size}
+  dockerPruneButtonLabel: Clear {size} of Docker leftovers
+  dockerPruneLabel: Clear Docker leftovers
+  dockerPruneQuestion: Clear Docker leftovers?
+  dockerPruneMeaning:
+    images: “{button}” only deletes unused images without a name.
+    cache: “{button}” only deletes unused build cache.
+    both: “{button}” only deletes unused images without a name and unused build cache.
+  dockerConfirmBody:
+    images: Unused images without a name ({images}) will be deleted for good. This can't be undone. A deleted image has to be built or pulled again. Containers, images with a name, and volumes stay as they are.
+    cache: Unused build cache ({cache}) will be deleted for good. This can't be undone. Containers, images with a name, and volumes stay as they are.
+    both: Unused images without a name ({images}) and unused build cache ({cache}) will be deleted for good. This can't be undone. A deleted image has to be built or pulled again. Containers, images with a name, and volumes stay as they are.
+
+  images: Images with a name that no container uses
+  deleteImage: Delete
+  deleteImageLabel: Delete image {image}
+  imageWithoutTag: no tag
+  imageOtherNames(plural):
+    one: "{count} other name"
+    other: "{count} other names"
+  createdUnknown: created on an unknown date
+  createdToday: created today
+  createdYesterday: created yesterday
+  createdDaysAgo(plural):
+    one: created {count} day ago
+    other: created {count} days ago
+  createdMonthsAgo(plural):
+    one: created {count} month ago
+    other: created {count} months ago
+  createdYearsAgo(plural):
+    one: created more than {count} year ago
+    other: created more than {count} years ago
+  moreImages(plural):
+    one: Show {count} more image, {size}
+    other: Show {count} more images, {size}
+  smallImages(plural):
+    one: "{count} more image isn't in the list: deleting it would free up hardly any space, because its data is shared with other images or it is very small."
+    other: "{count} more images aren't in the list: deleting them one by one would free up hardly any space, because their data is shared with other images or they are very small."
+
+  imageDialogTitle: Delete image
+  imageDialogQuestion: Delete this image?
+  imageHasNames(plural):
+    one: The image has {count} name, and it will be deleted too.
+    other: These are {count} names of the same image. All of them will be deleted.
+  imageConfirmBody: About {size} that only this image holds will be deleted for good. This can't be undone. If you need the image, you will have to pull it again; one that was built on this Mac and never pushed has to be built again.
+  imageChecking: Checking whether a container uses this image…
+  imageDeleting: Deleting the image…
+  imageInUse(plural):
+    one: "Not deleted: this image is in use by the container {containers}."
+    other: "Not deleted: this image is in use by the containers {containers}."
+  imageChanged: This image has changed since you were asked, so it was left alone. The list has been refreshed.
+  imageRefused: Docker won't delete this image; another image or container may need it.
+  imageSilent: Docker isn't responding, so nothing was deleted. Try again later.
+  imageFailed: Docker stopped responding or reported an error while deleting, so it isn't clear whether the image is still there. The list has been refreshed.
+  imageNamesGone(plural):
+    one: Before that, the name {names} was removed.
+    other: Before that, the names {names} were removed.
+  imageDeletedUnknownSize: The image was deleted. Docker doesn't say how much space that freed up.
+  imageDeletedNothingFreed: "The image was deleted, but that freed up hardly any space: other images still use its data."
+  imageDeleted: The image was deleted. That freed up about {size}, according to Docker.
+
+  dockerClearing: Clearing Docker leftovers…
+  dockerFreed: Freed up about {size}, according to Docker.
+  dockerFailed: Docker stopped responding while clearing, so it isn't clear how much was cleared. Check in OrbStack, then measure again.
+
+  confirmBody: About {size} in {place} will be deleted for good. It doesn't go to the {trash}, and this can't be undone.
+  cancel: Cancel
+  confirmClear: Delete for good
+  checking: Checking whether anything is in use…
+  inUse(plural):
+    one: "Nothing was cleared: {programs} is using this. Close it, then try again."
+    other: "Nothing was cleared: {programs} are using this. Close them, then try again."
+  unnamedProgram: process {pid}
+  gradleIdle: Gradle is running in the background and holds on to this, but it isn't building anything. It starts again by itself for the next build.
+  later: Later
+  stopGradle: Stop Gradle and clear cache
+  gradleBuilding: Gradle is building, so nothing was cleared. Wait until the build is done, then try again.
+  gradleStopping: Stopping Gradle…
+  gradleStays(plural):
+    one: "{helpers} was asked to stop but is still running, so nothing was cleared. Try again in a few minutes."
+    other: "{helpers} were asked to stop but are still running, so nothing was cleared. Try again in a few minutes."
+  checkFailed: Couldn't check whether an app is using this, so nothing was cleared.
+  unsafePath: The folder isn't what the app expected, so nothing was cleared.
+  clearing(plural):
+    one: Clearing… {count} item deleted, {size}.
+    other: Clearing… {count} items deleted, {size}.
+  stop: Stop
+  close: Close
+  freed: Freed up {size}, measured by how much the free space grew.
+  clearedWithoutDf(plural):
+    one: "Done: {count} item deleted, {size}. How much the free space grew couldn't be measured this time."
+    other: "Done: {count} items deleted, {size}. How much the free space grew couldn't be measured this time."
+  stoppedAfter(plural):
+    one: Stopped after {count} item, {size}; the rest is still there.
+    other: Stopped after {count} items, {size}; the rest is still there.
+  stoppedBeforeAny: Stopped. Nothing was deleted.
+  leftBehind(plural):
+    one: "{count} item couldn't be deleted: {reasons}."
+    other: "{count} items couldn't be deleted: {reasons}."
+  leftReason:
+    permission: no permission
+    busy: in use
+    otherVolume: on another disk
+    unsafe: not as expected
+    unknown: another error
+  skippedInUse(plural):
+    one: "{count} package was kept because it is in use by {programs}."
+    other: "{count} packages were kept because they are in use by {programs}."

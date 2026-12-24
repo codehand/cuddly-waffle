@@ -1,0 +1,737 @@
+# Русский. The source is vi.i18n.yaml, which also explains the keys; the
+# terms and the tone are in docs/i18n/glossary.md.
+#
+# A plural needs one (1, 21), few (2, 22) and many (0, 5, 11, 25). A single
+# "other" is for words that never change. "\_" is the space that never breaks,
+# between a number and its unit.
+
+ui:
+  day: День
+  week: Неделя
+  month: Месяц
+  rules: Приложения и правила
+  focus: Фокус
+  zoomLabel: Вид
+
+  group:
+    work: Работа
+    distracting: Отвлекающее
+    other: Другое
+
+  focusType:
+    work: Работа
+    study: Учёба
+    creative: Творчество
+    general: Фокус
+    pomodoro: Помодоро
+    deepWork: Глубокая работа
+    meeting: Встреча
+    activeBreak: Перерыв
+
+  healthScore: Индекс здоровья
+  appsUsed: Приложения за день
+  wholeDay: Весь день
+  pickBlock: Нажмите отрезок на ленте, чтобы увидеть подробности.
+  changeGroup: Сменить группу
+  setLimit: Задать лимит
+  showLess: Свернуть
+  showMore(plural):
+    one: Ещё {count} приложение, {time}
+    few: Ещё {count} приложения, {time}
+    many: Ещё {count} приложений, {time}
+  moreApps(plural):
+    one: И ещё {count} приложение, {time}
+    few: И ещё {count} приложения, {time}
+    many: И ещё {count} приложений, {time}
+  changeGroupOf: "Сменить группу: {app}, сейчас «{group}»"
+  appTooltip: "{app}: {time}, {group}"
+
+  daySentence: За Mac вы провели <total>{total}</total>, из них <work>{work}</work> — за работой.
+  daySentenceWithoutWork: За Mac вы провели <total>{total}</total>, но пока не работали.
+  emptyDaySentence: Сегодня ещё ничего не записано.
+  emptyDayBody: Лента будет заполняться, пока вы пользуетесь Mac.
+
+  permissionSentence: Время за Mac пока не записывается.
+  permissionTitle: Время за Mac не записывается
+  permissionReason: "macOS не разрешает этому приложению видеть, какое приложение у вас открыто. Чтобы включить запись, откройте «{systemSettings}», выберите «{privacyAndSecurity}», а затем:"
+  permissionStepDeviceControl: В разделе «{deviceControl}» включите brainrot.
+  permissionStepAutomation: В разделе «{automation}» разрешите brainrot управлять System Events.
+
+  away: Не за Mac
+  span: "{start}–{end}"
+  block: "{group}: {span}"
+  session: "Сеанс «{type}»: {span}"
+  sessionWithScore: "Сеанс «{type}»: {span}, оценка {score}"
+  plannedSession: "План «{type}»: {span}"
+  stripLabel(plural):
+    one: Лента дня, {count} отрезок
+    few: Лента дня, {count} отрезка
+    many: Лента дня, {count} отрезков
+
+  blockTitle: "{group}, {time}"
+  blockTimes: "{span}, за Mac {time}."
+  blockSession: Был сеанс «{type}».
+  blockSessionWithScore: "Был сеанс «{type}», оценка\_{score}."
+
+  understood: Понятно
+  newAchievement: Новое достижение
+  timeInApp: "{time} в {app}"
+  focusStreak(plural):
+    one: Сегодня {count} сеанс фокуса подряд.
+    few: Сегодня {count} сеанса фокуса подряд.
+    many: Сегодня {count} сеансов фокуса подряд.
+
+  achievement:
+    focusStarter: "Хорошее начало: 5 сеансов фокуса."
+    focusMaster: "Мастер фокуса: 10 сеансов."
+    deepWorker: "Глубокая работа: сегодня 2 часа фокуса."
+    focusLegend: "Легенда: 20 сеансов подряд или больше."
+
+  reminderMessage(map):
+    subtle_time_check: Продолжить или остановиться здесь?
+    subtle_breath: Сделайте паузу и глубоко вдохните.
+    gentle_focus_reminder: Зачем вы открыли это приложение?
+    gentle_time_awareness: Продолжить или немного отдохнуть?
+    mindful_intention: "Прежде чем продолжить, подумайте: чего вы хотите добиться?"
+    mindful_check_in: Как вы себя чувствуете? Это занятие вам помогает?
+    reflective_purpose: Что нужно закончить сегодня, чтобы день удался?
+    reflective_values: Вы действительно хотите тратить время именно на это?
+  reminderSuggestions(map):
+    gentle_focus_reminder:
+      - Только взглянуть
+      - 5 минут
+      - Одно конкретное дело
+    gentle_time_awareness:
+      - Ещё 10 минут
+      - Немного отдохнуть
+      - Заняться другим
+    mindful_intention:
+      - Узнать что-то новое
+      - Поговорить с кем-нибудь
+      - Немного развлечься
+      - Найти конкретную информацию
+    mindful_check_in:
+      - Всё хорошо, продолжаю
+      - Пора отдохнуть
+      - Заняться чем-то более полезным
+    reflective_purpose:
+      - Заняться своим делом
+      - Позвонить другу
+      - Узнать что-то новое
+      - Позаботиться о себе
+    reflective_values:
+      - Да, это важно
+      - Возможно, но буду следить за временем
+      - Нет, займусь другим
+
+format:
+  # Abbreviated in sentences too: these have no cases, so they fit after every
+  # verb and preposition.
+  underOneMinute: меньше минуты
+  hours(plural):
+    other: "{count}\_ч"
+  minutes(plural):
+    other: "{count}\_мин"
+  seconds(plural):
+    other: "{count}\_с"
+  hoursAndMinutes: "{hours} {minutes}"
+  minutesAndSeconds: "{minutes} {seconds}"
+  shortUnderOneMinute: "<1м"
+  shortMinutes: "{minutes}м"
+  shortHours: "{hours}ч"
+  shortHoursAndMinutes: "{hours}ч\_{minutes}м"
+  hourOfDay: "{hour}:00"
+  datePattern: EEEE, d MMMM
+  datePatternWithYear: EEEE, d MMMM y 'г.'
+  monthPattern: LLLL y 'г.'
+  shortWeekdays:
+    - пн
+    - вт
+    - ср
+    - чт
+    - пт
+    - сб
+    - вс
+  listComma: ", "
+  listAnd: " и "
+  sentenceSpace: " "
+
+  gigabytes: "{number}\_ГБ"
+  megabytes: "{number}\_МБ"
+  kilobytes: "{number}\_КБ"
+  bytes: "{number}\_Б"
+
+macos:
+  systemSettings: Системные настройки
+  privacyAndSecurity: Конфиденциальность и безопасность
+  deviceControl: Управление устройством и доступ к данным
+  automation: Автоматизация
+  notifications: Уведомления
+  trash: Корзина
+
+background:
+  place: В фоне
+  headline(plural):
+    zero: В фоне нет работающих приложений.
+    one: В фоне работает <total>{count} приложение</total>.
+    few: В фоне работают <total>{count} приложения</total>.
+    many: В фоне работает <total>{count} приложений</total>.
+  reading: Список приложений загружается.
+  unavailable: Не удалось узнать, какие приложения работают в фоне на этом Mac.
+  cpuMeaning: Время ЦП — это время, когда процессор действительно работал на приложение, в сумме по всем ядрам. Поэтому даже приложение, которым вы не пользуетесь, может набрать часы времени ЦП.
+  sinceWhen: Данные за сегодня считаются с {time}, когда это приложение начало их собирать.
+  macOSLeftOut(plural):
+    one: Не учтён {count} процесс самой macOS.
+    few: Не учтены {count} процесса самой macOS.
+    many: Не учтено {count} процессов самой macOS.
+  approximateMeaning: Память со знаком ≈ указана приблизительно.
+
+  sortLabel: Сортировка
+  sort:
+    cpu: ЦП
+    memory: Память
+    background: В фоне
+  columnApp: Приложение
+  columnBackground: В фоне
+  columnCpu: ЦП сегодня
+  columnMemory: Память
+
+  notOpenedToday: Сегодня не открывалось
+  onlyHelpers: Только вспомогательные процессы
+  runsAsSystem: с правами системы
+  toolsRow: Другие инструменты и службы
+  processCount(plural):
+    one: "{count} процесс"
+    few: "{count} процесса"
+    many: "{count} процессов"
+
+  factBackground: сегодня в фоне {time}
+  factCpu: ЦП {time}
+  factMemory: память {memory}
+
+  dayLine(plural):
+    one: "{count} приложение в фоне, {app} {memory}"
+    few: "{count} приложения в фоне, {app} {memory}"
+    many: "{count} приложений в фоне, {app} {memory}"
+  pastDayLine(plural):
+    one: В тот день {count} приложение в фоне, {app} {memory}
+    few: В тот день {count} приложения в фоне, {app} {memory}
+    many: В тот день {count} приложений в фоне, {app} {memory}
+
+focus:
+  chooserEyebrow: Фокус
+  chooserHeadline: Начните сеанс фокуса.
+  sessionKindLabel: Вид сеанса
+  freeLength: Своё время
+  lengthLabel: Длительность
+  shorter: На 5 минут короче
+  longer: На 5 минут длиннее
+  distractingAppsTitle: Что считать отвлечением
+  modeChosen: Выбранные приложения
+  modeAllOthers: Все остальные
+  modeChosenHint: Отвлечением считаются выбранные приложения.
+  modeAllOthersHint: Отвлечением считаются все приложения, кроме выбранных.
+  noBlocking: Приложения не блокируются. Отвлекающее приложение только снижает оценку.
+  noAppsChosen: Приложения не выбраны, поэтому у сеанса не будет оценки.
+  noAppsToOffer: "Выбирать пока не из чего: приложения ещё не записаны."
+  start: Начать
+  planForLater: Запланировать…
+  kindWithLength: "{type} · {length}"
+  startLabel: "Начать: {type}, {length}"
+  sessionStripLabel(plural):
+    one: Лента сеанса фокуса, {count} отвлечение
+    few: Лента сеанса фокуса, {count} отвлечения
+    many: Лента сеанса фокуса, {count} отвлечений
+  appCounts: "{app}, считается отвлечением"
+  appDoesNotCount: "{app}, не считается отвлечением"
+
+  runningEyebrow: "{type}, {length}"
+  remaining: Осталось
+  remainingInApp: Осталось · Сейчас вы в <app>{app}</app>
+  pausedNow: Сеанс на паузе
+  pause: Пауза
+  resume: Продолжить
+  end: Завершить
+  noDistractionsYet: Отвлечений пока нет.
+  notTracked: В этом сеансе отвлечения не отслеживаются.
+  distractionLine(plural):
+    one: "{count} отвлечение, всего {time}: {apps}"
+    few: "{count} отвлечения, всего {time}: {apps}"
+    many: "{count} отвлечений, всего {time}: {apps}"
+  countsAsDistraction: "Считается отвлечением: {apps}"
+  allExceptAllowed: "Считается отвлечением: всё, кроме {apps}"
+  pausedFor: "Время на паузе: {time}."
+  machineSlept: Mac спал {time}; это время не считается.
+  minuteAxis: "{minutes}\_мин"
+  remainingLabel: Осталось {time}
+
+  headerRunning: Фокус · {clock}
+  headerPaused: На паузе
+  headerRunningLabel: Идёт сеанс фокуса, осталось {time}. Открыть сеанс.
+
+  resultEyebrow: Сеанс завершён
+  resultHeadline: Вы были сосредоточены <work>{time}</work>.
+  resultScore: "Оценка: {score}"
+  resultNoScore: "Без оценки: отвлечения не отслеживались."
+  resultNoDistractions: Отвлечений не было.
+  endedEarly: Сеанс завершён досрочно.
+  endedBySleep: Mac спал слишком долго, поэтому сеанс завершён в {time}.
+  reachedTarget: "Цель достигнута: {length}."
+  backToDay: К экрану «День»
+  newSession: Новый сеанс
+
+  finishedTitle: Сеанс «{type}» завершён
+  finishedBody: Вы были сосредоточены {time}.
+  finishedBodyWithScore: Вы были сосредоточены {time}, оценка {score}.
+  stoppedTitle: Сеанс «{type}» остановлен
+
+  upcomingToday: "План: <type>{type}</type> в\_{time}, {length}"
+  upcomingTomorrow: "План: <type>{type}</type> завтра в\_{time}, {length}"
+  today: Сегодня
+  tomorrow: Завтра
+  edit: Изменить
+  delete: Удалить
+  save: Сохранить
+  cancel: Отменить
+  planTitle: Запланировать сеанс фокуса
+  planTimeLabel: Начало
+  earlier15: На 15 минут раньше
+  later15: На 15 минут позже
+  timeFieldLabel: Время начала, например 16:00
+  timeInvalid: Такого времени нет.
+  timeInPast: Это время уже прошло.
+  planSaved: Сеанс запланирован.
+  planToday: "{type} в {time}, {length}"
+  planTomorrow: "{type} завтра в {time}, {length}"
+  editOf: "Изменить: {plan}"
+  deleteOf: "Удалить: {plan}"
+
+  planDueTitle: "Пора начинать: {type}"
+  planDueBody: Откройте «Фокус», чтобы начать, или не делайте ничего, и план исчезнет сам.
+  planDueBanner: "Пора начинать: {type} ({time})."
+  startPlanned: "Начать: {type}"
+  skipPlanned: Пропустить
+
+history:
+  previousDay: Предыдущий день
+  nextDay: Следующий день
+  today: Сегодня
+  previousMonth: Предыдущий месяц
+  nextMonth: Следующий месяц
+  thisMonth: Этот месяц
+
+  yesterday:
+    workAndTotal: Вчера вы провели за Mac <total>{total}</total>, из них <work>{work}</work> — за работой.
+    noWorkButTotal: Вчера вы провели за Mac <total>{total}</total>, но не работали.
+    work: Вчера вы работали <work>{work}</work>.
+    noWork: Вчера вы не работали.
+    total: Вчера вы провели за Mac <total>{total}</total>.
+  thatDay:
+    workAndTotal: В тот день вы провели за Mac <total>{total}</total>, из них <work>{work}</work> — за работой.
+    noWorkButTotal: В тот день вы провели за Mac <total>{total}</total>, но не работали.
+    work: В тот день вы работали <work>{work}</work>.
+    noWork: В тот день вы не работали.
+    total: В тот день вы провели за Mac <total>{total}</total>.
+  onlyScoreLeft: От этого дня остался только индекс здоровья.
+  nothingKnown: За этот день нет данных.
+
+  storedTitle: Что сохранилось
+  storedReason(plural):
+    one: Подробности по приложениям хранятся {count} день. Потом остаются только итоги и индекс здоровья.
+    few: Подробности по приложениям хранятся {count} дня. Потом остаются только итоги и индекс здоровья.
+    many: Подробности по приложениям хранятся {count} дней. Потом остаются только итоги и индекс здоровья.
+  workUnknown: Сколько вы работали в тот день, неизвестно.
+  screenTime: За Mac
+
+  lastSevenDays: Последние 7 дней
+  workColumn: Работа
+  scoreColumn: Индекс
+  noDetails: Остались только итоги
+  averageScore: Средний индекс
+  weekRow: "{weekday}, {day}"
+  weekPeak: "Больше всего вы работаете с\_<work>{start}:00 до {end}:00</work>, это {share}\_% работы за неделю."
+  weekWork: Вы работали <work>{work}</work>.
+  weekNoWork: Рабочего времени пока нет.
+  weekEmpty: Пока ничего не записано.
+
+  monthWork(plural):
+    one: <work>{work}</work> работы за {count} день с данными.
+    few: <work>{work}</work> работы за {count} дня с данными.
+    many: <work>{work}</work> работы за {count} дней с данными.
+  monthWorkOfSomeDays(plural):
+    one: <work>{work}</work> работы за {count} день.
+    few: <work>{work}</work> работы за {count} дня.
+    many: <work>{work}</work> работы за {count} дней.
+  monthAverageScore: Средний индекс здоровья — <total>{score}</total>.
+  thisMonthEmpty: В этом месяце ещё ничего не записано.
+  monthEmpty: За этот месяц нет данных.
+  score: Индекс {score}
+  olderDays(plural):
+    one: Ленты хранятся {count} день, потом остаются только рабочее время и индекс здоровья.
+    few: Ленты хранятся {count} дня, потом остаются только рабочее время и индекс здоровья.
+    many: Ленты хранятся {count} дней, потом остаются только рабочее время и индекс здоровья.
+  daysWithoutWorkTime(plural):
+    one: Для {count} дня рабочее время неизвестно.
+    few: Для {count} дней рабочее время неизвестно.
+    many: Для {count} дней рабочее время неизвестно.
+
+  factNoWork: Без рабочего времени
+  factWork: Работа {time}
+  factTotal: За Mac {time}
+  factScore: Индекс здоровья {score}
+  factNothing: Нет данных
+
+input:
+  opens(plural):
+    one: Открыто {count} раз
+    few: Открыто {count} раза
+    many: Открыто {count} раз
+  keyPresses(plural):
+    one: "{count}\_нажатие"
+    few: "{count}\_нажатия"
+    many: "{count}\_нажатий"
+  mouseClicks(plural):
+    one: "{count}\_клик"
+    few: "{count}\_клика"
+    many: "{count}\_кликов"
+  typingTime: "клавиатура\_{time}"
+  mouseTime: "мышь\_{time}"
+  noData: данных о клавишах и мыши нет
+  appOpens(plural):
+    one: "Приложения открывались {count}\_раз"
+    few: "Приложения открывались {count}\_раза"
+    many: "Приложения открывались {count}\_раз"
+  dayTimes: "Клавиатура\_{typing} · мышь\_{mouse}"
+  shortOpens(plural):
+    one: "Открыто {count}\_раз"
+    few: "Открыто {count}\_раза"
+    many: "Открыто {count}\_раз"
+  shortMouseClicks(plural):
+    one: "{count}\_клик"
+    few: "{count}\_клика"
+    many: "{count}\_кликов"
+  shortTypingTime: "клавиатура\_{time}"
+  shortMouseTime: "мышь\_{time}"
+  asSentence: "{facts}."
+
+  privacyLabel: Клавиши и мышь
+  privacyValue: Только подсчёт
+  privacyMeaning: Приложение считает нажатия и клики, но никогда не записывает, какие клавиши вы нажимаете.
+
+menuBar:
+  open: Открыть brainrot
+  quit: Завершить brainrot
+  start25: Фокус на 25 минут
+  openApp: Открыть
+  working: "Работа: {time}"
+  nothingYet: Рабочего времени пока нет
+  pause: Пауза
+  resume: Продолжить
+  end: Завершить
+  remaining: Осталось {clock}
+  pausedRemaining: Пауза, осталось {clock}
+  itemLabel: brainrot, работа {time}
+  runningItemLabel: "{type}, {remaining}"
+  stripLabelEmpty: Лента за сегодня, данных пока нет
+  stripLabel: "Лента за сегодня: работа {work}, за Mac {total}"
+
+  limitNearTitle: "{app}: время почти вышло"
+  limitNearBody: До сегодняшнего лимита осталось {time}.
+  limitOverTitle: "{app}: время вышло"
+  limitReachedBody: Сегодняшний лимит исчерпан.
+  limitOverBody: Сегодняшний лимит превышен на {time}.
+  notificationsOffTitle: Уведомления выключены
+  notificationsOffBody: "Чтобы получать напоминания, когда окно скрыто, включите уведомления: «{systemSettings}» › «{notifications}» › brainrot."
+
+rules:
+  title: Одна строка на приложение, всё настраивается здесь.
+  searchHint: Найти приложение
+  columnApp: Приложение
+  columnGroup: Группа
+  columnLimit: Лимит в день
+  columnReminder: Напомнить через
+  columnToday: Сегодня
+  none: Нет
+  emptyTable: Приложения ещё не записаны. Таблица будет заполняться, пока вы пользуетесь Mac.
+  noMatches: Подходящих приложений нет.
+  showMoreApps(plural):
+    one: Показать ещё {count} приложение
+    few: Показать ещё {count} приложения
+    many: Показать ещё {count} приложений
+  groupOf: Группа для {app}
+  limitOf: Лимит в день для {app}
+  reminderOf: Напоминание для {app}
+  cellLabel: "{what}: {value}"
+  todayOf: "{app}, сегодня: {time}"
+
+  workHoursOnly: Только в рабочее время
+  workHoursMeaning: Напоминает с 9:00 до 17:00, с понедельника по пятницу.
+  reminderAfter: "{time}"
+  reminderInWorkHours: "{time} · в рабочее время"
+
+  tracking: Запись
+  trackingOn: Включена
+  trackingOff: На паузе
+  idleLabel: Считать, что вас нет, через
+  keepLabel: Данные хранятся
+  keepValue(plural):
+    one: "{count} день"
+    few: "{count} дня"
+    many: "{count} дней"
+  keepMeaning: Более старые подробности удаляются, итоги и индекс здоровья остаются.
+
+  language: Язык
+  languageOfMac: Как на Mac
+
+  notifications: Уведомления
+  notificationsOn: Включены
+  notificationsOff: Выключены
+  notificationsNotAsked: Ещё не включены
+  notificationsMeaning: Чтобы получать напоминания, когда окно скрыто.
+  allowNotifications: Включить уведомления
+  openSystemSettings: Открыть «{systemSettings}»
+
+  deleteAll: Удалить все данные
+  deleteTitle: Удалить все данные?
+  deleteWhat: "Будет удалено всё, что записано: время за Mac, число нажатий и кликов, данные о фоновых приложениях, индекс здоровья за каждый день, сеансы фокуса и планы, серии сеансов, закономерности использования, история напоминаний и предупреждений о лимитах. Восстановить удалённое будет нельзя."
+  deleteKept: "Останется то, что вы задали: группы приложений, лимиты, напоминания и настройки."
+  delete: Удалить
+  cancel: Отменить
+
+volume:
+  tab: Хранилище
+  tabsLabel: Разделы страницы
+  headline: Можно очистить около <total>{size}</total>.
+  firstMeasuring: Измеряем, сколько можно очистить.
+  unavailable: На этом Mac не удаётся измерить занятое место.
+  approximateMeaning: "Числа приблизительные: файлы с общими данными (жёсткие ссылки, клоны APFS) при удалении освобождают меньше места."
+  measuredWhen: Измерено в {time}.
+  measuringNow: Измеряем…
+  remeasure: Измерить снова
+
+  diskUsed: Занято {size}
+  diskClearable: Из них можно очистить {size}
+  diskFree: Свободно {size}
+  diskBarLabel: "Диск: {used}, {clearable}, {free}"
+
+  groupTitle:
+    clearNow: Можно очистить сразу
+    reviewFirst: Сначала посмотрите сами
+  groupMeaning:
+    clearNow: При необходимости всё это создастся снова само; только следующая сборка или загрузка будет дольше.
+    reviewFirst: Здесь данные или то, что придётся снова ставить вручную. Посмотрите, а лишнее удалите в приложении, которому оно принадлежит.
+  emptyGroup: Ничего существенного.
+  showMore(plural):
+    one: Показать ещё {count} пункт, {size}
+    few: Показать ещё {count} пункта, {size}
+    many: Показать ещё {count} пунктов, {size}
+  showLess: Свернуть
+
+  clearButton: Очистить
+  openInFinder: Открыть в Finder
+  # With the name in the accusative, from entryObject
+  clearButtonLabel: Очистить {name}
+  clearQuestion: Очистить {name}?
+  openInFinderLabel: Открыть {name} в Finder
+  rowLabel: "{name}, {size}"
+
+  entryName(map):
+    go-build: Кэш сборки Go
+    go-mod: Загруженные модули Go
+    gradle: Кэш Gradle
+    npm-cache: Кэш npm
+    npx: Пакеты, запущенные через npx
+    uv: Кэш uv
+    bun: Кэш Bun
+    updaters: Остатки обновлений
+    homebrew: Кэш Homebrew
+    goimports: Кэш goimports
+    electron: Кэш Electron
+    electron-builder: Кэш electron-builder
+    pip: Кэш pip
+    pnpm: Кэш pnpm
+    xcode-derived: Кэш сборки Xcode
+    claude-vm: Виртуальная машина приложения Claude
+    android-avd: Эмуляторы Android
+    codex-runtimes: Среды выполнения Codex
+    codebase-memory: Индекс codebase-memory
+    playwright: Браузеры Playwright
+    simulators: Симуляторы iOS из Xcode
+    docker: Docker
+  entryObject(map):
+    go-build: кэш сборки Go
+    go-mod: кэш модулей Go
+    gradle: кэш Gradle
+    npm-cache: кэш npm
+    npx: кэш пакетов npx
+    uv: кэш uv
+    bun: кэш Bun
+    updaters: остатки обновлений
+    homebrew: кэш Homebrew
+    goimports: кэш goimports
+    electron: кэш Electron
+    electron-builder: кэш electron-builder
+    pip: кэш pip
+    pnpm: кэш pnpm
+    xcode-derived: кэш сборки Xcode
+    claude-vm: виртуальную машину приложения Claude
+    android-avd: эмуляторы Android
+    codex-runtimes: среды выполнения Codex
+    codebase-memory: индекс codebase-memory
+    playwright: папку с браузерами Playwright
+    simulators: симуляторы iOS из Xcode
+    docker: Docker
+  consequence(map):
+    go-build: Go соберёт всё с нуля; следующая сборка займёт больше времени.
+    go-mod: Go снова загрузит модули, когда они понадобятся; для закрытых модулей нужен доступ.
+    gradle: Gradle снова загрузит и соберёт то, что понадобится.
+    npm-cache: npm снова загрузит пакеты, когда они понадобятся.
+    npx: npx снова загрузит пакеты при следующем запуске. Удаляются только те, из которых сейчас не запущен ни один процесс.
+    uv: uv снова загрузит пакеты, когда они понадобятся.
+    bun: Bun снова загрузит пакеты, когда они понадобятся.
+    updaters: Приложения, которые ждут обновления, загрузят его снова.
+    homebrew: Homebrew снова загрузит то, что понадобится.
+    goimports: goimports заново создаст кэш при запуске.
+    electron: Electron загрузится снова при сборке приложения.
+    electron-builder: electron-builder снова загрузит то, что нужно для упаковки приложения.
+    pip: pip снова загрузит пакеты, когда они понадобятся.
+    pnpm: pnpm снова загрузит пакеты, когда они понадобятся.
+    xcode-derived: Xcode соберёт всё с нуля.
+    claude-vm: Это виртуальная машина, которой пользуется приложение Claude; без неё ему придётся загрузить всё с нуля. Освободите место в самом приложении Claude.
+    android-avd: Это эмуляторы Android и данные в них. Ненужные удалите в Android Studio, в разделе Device Manager.
+    codex-runtimes: Это среды выполнения, загруженные инструментами; при необходимости они загрузятся снова.
+    codebase-memory: Это индекс исходного кода, созданный инструментом codebase-memory; без него инструменту придётся индексировать всё с нуля.
+    playwright: Удалять безопасно, но перед следующим запуском тестов браузеры придётся загрузить снова командой «npx playwright install».
+    simulators: Это симуляторы iOS и данные в них. Ненужные удалите в Xcode; команда «xcrun simctl delete unavailable» удаляет только те, которые ваша версия Xcode больше не поддерживает.
+    docker: Если образ понадобится, его придётся собрать или загрузить снова.
+  dockerPlace: В виртуальной машине OrbStack
+
+  dockerSummary: Неиспользуемые образы {images} · кэш сборки {cache}
+  dockerVolumes(plural):
+    one: "{count} том сейчас без контейнера, занято {size}. Это приложение не удаляет тома: в них могут быть настоящие данные, например база данных проекта. Удалить их можно только в OrbStack или командой docker."
+    few: "{count} тома сейчас без контейнера, занято {size}. Это приложение не удаляет тома: в них могут быть настоящие данные, например база данных проекта. Удалить их можно только в OrbStack или командой docker."
+    many: "{count} томов сейчас без контейнера, занято {size}. Это приложение не удаляет тома: в них могут быть настоящие данные, например база данных проекта. Удалить их можно только в OrbStack или командой docker."
+  dockerPruneButton: Очистить {size}
+  dockerPruneButtonLabel: Очистить {size} лишнего в Docker
+  dockerPruneLabel: Удалить лишнее в Docker
+  dockerPruneQuestion: Удалить лишнее в Docker?
+  dockerPruneMeaning:
+    images: «{button}» удаляет только образы без имени, которыми никто не пользуется.
+    cache: «{button}» удаляет только неиспользуемый кэш сборки.
+    both: «{button}» удаляет только образы без имени, которыми никто не пользуется, и неиспользуемый кэш сборки.
+  dockerConfirmBody:
+    images: Образы без имени, которыми никто не пользуется ({images}), будут удалены навсегда. Отменить это нельзя. Если такой образ понадобится, его придётся собрать или загрузить снова. Контейнеры, образы с именем и тома останутся.
+    cache: Неиспользуемый кэш сборки ({cache}) будет удалён навсегда. Отменить это нельзя. Контейнеры, образы с именем и тома останутся.
+    both: Образы без имени, которыми никто не пользуется ({images}), и неиспользуемый кэш сборки ({cache}) будут удалены навсегда. Отменить это нельзя. Если такой образ понадобится, его придётся собрать или загрузить снова. Контейнеры, образы с именем и тома останутся.
+
+  images: Образы с именем, которые не использует ни один контейнер
+  deleteImage: Удалить
+  deleteImageLabel: Удалить образ {image}
+  imageWithoutTag: без тега
+  imageOtherNames(plural):
+    one: ещё {count} имя
+    few: ещё {count} имени
+    many: ещё {count} имён
+  createdUnknown: дата создания неизвестна
+  createdToday: создан сегодня
+  createdYesterday: создан вчера
+  createdDaysAgo(plural):
+    one: создан {count} день назад
+    few: создан {count} дня назад
+    many: создан {count} дней назад
+  createdMonthsAgo(plural):
+    one: создан {count} месяц назад
+    few: создан {count} месяца назад
+    many: создан {count} месяцев назад
+  createdYearsAgo(plural):
+    one: создан больше {count} года назад
+    few: создан больше {count} лет назад
+    many: создан больше {count} лет назад
+  moreImages(plural):
+    one: Показать ещё {count} образ, {size}
+    few: Показать ещё {count} образа, {size}
+    many: Показать ещё {count} образов, {size}
+  smallImages(plural):
+    one: "Ещё {count} образа нет в списке: удаление почти не освободит места, потому что данные общие с другими образами или их очень мало."
+    few: "Ещё {count} образов нет в списке: удаление по одному почти не освободит места, потому что их данные общие с другими образами или они очень маленькие."
+    many: "Ещё {count} образов нет в списке: удаление по одному почти не освободит места, потому что их данные общие с другими образами или они очень маленькие."
+
+  imageDialogTitle: Удаление образа
+  imageDialogQuestion: Удалить этот образ?
+  imageHasNames(plural):
+    one: Это {count} имя одного и того же образа, все они исчезнут вместе с ним.
+    few: Это {count} имени одного и того же образа, они исчезнут вместе с ним.
+    many: Это {count} имён одного и того же образа, они исчезнут вместе с ним.
+  imageConfirmBody: Около {size}, которые занимает только этот образ, будут удалены навсегда. Отменить это нельзя. Если образ понадобится, его придётся загрузить снова; образ, собранный на этом Mac и никуда не отправленный, придётся собрать заново.
+  imageChecking: Проверяем, не используется ли этот образ каким-нибудь контейнером…
+  imageDeleting: Удаляем образ…
+  imageInUse(plural):
+    one: "Образ не удалён: его использует контейнер {containers}."
+    few: "Образ не удалён: его используют контейнеры {containers}."
+    many: "Образ не удалён: его используют контейнеры {containers}."
+  imageChanged: Образ изменился с тех пор, как был задан вопрос, поэтому удаление остановлено. Список обновлён.
+  imageRefused: Docker не даёт удалить этот образ; возможно, он нужен другому образу или контейнеру.
+  imageSilent: Docker не отвечает, поэтому ничего не удалено. Попробуйте позже.
+  imageFailed: Во время удаления Docker перестал отвечать или сообщил об ошибке, поэтому неясно, остался ли образ. Список обновлён.
+  imageNamesGone(plural):
+    one: До этого имя {names} уже было удалено.
+    few: До этого имена {names} уже были удалены.
+    many: До этого имена {names} уже были удалены.
+  imageDeletedUnknownSize: Образ удалён. Docker не сообщил, сколько места освободилось.
+  imageDeletedNothingFreed: "Образ удалён, но места почти не прибавилось: его данные нужны другим образам."
+  imageDeleted: Образ удалён. По данным Docker, освободилось около {size}.
+
+  dockerClearing: Идёт очистка в Docker…
+  dockerFreed: По данным Docker, освободилось около {size}.
+  dockerFailed: Во время очистки Docker перестал отвечать, поэтому неясно, сколько очищено. Проверьте в OrbStack и измерьте снова.
+
+  confirmBody: Около {size} в {place} будут удалены навсегда. В папку «{trash}» они не попадут, и отменить это нельзя.
+  cancel: Отменить
+  confirmClear: Удалить навсегда
+  checking: Проверяем, не используется ли здесь что-нибудь…
+  inUse(plural):
+    one: "Ничего не очищено: эти файлы использует {programs}. Закройте программу и попробуйте снова."
+    few: "Ничего не очищено: эти файлы используют {programs}. Закройте эти программы и попробуйте снова."
+    many: "Ничего не очищено: эти файлы используют {programs}. Закройте эти программы и попробуйте снова."
+  unnamedProgram: процесс {pid}
+  gradleIdle: Gradle работает в фоне и удерживает эти файлы, но ничего не собирает. При следующей сборке Gradle запустится сам.
+  later: Позже
+  stopGradle: Остановить Gradle и очистить кэш
+  gradleBuilding: Gradle сейчас собирает проект, поэтому ничего не очищено. Дождитесь конца сборки и попробуйте снова.
+  gradleStopping: Останавливаем Gradle…
+  gradleStays(plural):
+    one: "{helpers} всё ещё работает, несмотря на команду остановиться, поэтому ничего не очищено. Попробуйте снова через несколько минут."
+    few: "{helpers} всё ещё работают, несмотря на команду остановиться, поэтому ничего не очищено. Попробуйте снова через несколько минут."
+    many: "{helpers} всё ещё работают, несмотря на команду остановиться, поэтому ничего не очищено. Попробуйте снова через несколько минут."
+  checkFailed: Не удалось проверить, использует ли какое-нибудь приложение эти файлы, поэтому ничего не очищено.
+  unsafePath: Папка не такая, как ожидалось, поэтому ничего не очищено.
+  clearing(plural):
+    one: Очищаем… удалён {count} объект, {size}.
+    few: Очищаем… удалено {count} объекта, {size}.
+    many: Очищаем… удалено {count} объектов, {size}.
+  stop: Остановить
+  close: Закрыть
+  freed: Освобождено {size} — на столько выросло свободное место.
+  clearedWithoutDf(plural):
+    one: "Готово: удалён {count} объект, {size}. Насколько выросло свободное место, на этот раз измерить не удалось."
+    few: "Готово: удалено {count} объекта, {size}. Насколько выросло свободное место, на этот раз измерить не удалось."
+    many: "Готово: удалено {count} объектов, {size}. Насколько выросло свободное место, на этот раз измерить не удалось."
+  stoppedAfter(plural):
+    one: Остановлено, удалён {count} объект, {size}; остальное на месте.
+    few: Остановлено, удалено {count} объекта, {size}; остальное на месте.
+    many: Остановлено, удалено {count} объектов, {size}; остальное на месте.
+  stoppedBeforeAny: Остановлено. Ничего не удалено.
+  leftBehind(plural):
+    one: "Не удалось удалить {count} объект: {reasons}."
+    few: "Не удалось удалить {count} объекта: {reasons}."
+    many: "Не удалось удалить {count} объектов: {reasons}."
+  leftReason:
+    permission: нет прав
+    busy: файл занят
+    otherVolume: на другом диске
+    unsafe: папка изменилась
+    unknown: другая ошибка
+  skippedInUse(plural):
+    one: "Оставлен {count} пакет из-за работающих программ: {programs}."
+    few: "Оставлено {count} пакета из-за работающих программ: {programs}."
+    many: "Оставлено {count} пакетов из-за работающих программ: {programs}."

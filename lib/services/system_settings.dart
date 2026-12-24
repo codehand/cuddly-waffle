@@ -1,0 +1,28 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart';
+
+/// Opens pages of the System Settings of macOS.
+abstract final class SystemSettings {
+  static const String _bundleId = 'com.example.brainrot';
+
+  static Future<void> _openUrl(String url) async {
+    await Process.run('open', [url]);
+  }
+
+  /// Tests put their own here, so that nothing opens on the screen.
+  @visibleForTesting
+  static Future<void> Function(String url) opener = _openUrl;
+
+  /// The page for the notifications of this app, or the list of all apps when
+  /// macOS does not know the app yet.
+  static Future<void> openNotifications() async {
+    try {
+      await opener(
+        'x-apple.systempreferences:'
+        'com.apple.Notifications-Settings.extension?id=$_bundleId',
+      );
+    } catch (e) {
+      debugPrint('Opening System Settings failed: $e');
+    }
+  }
+}

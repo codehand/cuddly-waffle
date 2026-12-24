@@ -1,0 +1,19 @@
+# The texts of the app: one YAML file per language in lib/i18n, made into
+# Dart by `dart run slang`. How to change them: lib/ui/README.md.
+base_locale: vi
+# A text that one language lacks must not compile.
+fallback_strategy: none
+input_directory: lib/i18n
+input_file_pattern: .i18n.yaml
+output_directory: lib/i18n
+output_file_name: strings.g.dart
+# Only the classes in lib/ui/*strings*.dart read the texts, and they have no
+# BuildContext, so the widgets of slang_flutter are not needed.
+flutter_integration: false
+lazy: false
+string_interpolation: braces
+flat_map: false
+# No date and no counts in the generated files, so that they change only when
+# a text does.
+timestamp: false
+statistics: false

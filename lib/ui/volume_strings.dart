@@ -1,0 +1,330 @@
+import '../i18n/strings.g.dart';
+import 'background_strings.dart';
+import 'docker_model.dart';
+import 'headline.dart';
+import 'ui_strings.dart';
+import 'volume_model.dart';
+
+/// Text of the "Volume" tab. Sizes are always estimates — files shared by
+/// hard links or clones free less than they measure — so the words around
+/// them say "khoảng" and the numbers carry "≈".
+abstract final class VolumeStrings {
+  /// The name of the tab; the other tab keeps its own name.
+  static String get tab => t.volume.tab;
+  static String get tabsLabel => t.volume.tabsLabel;
+
+  // Headline
+  static List<HeadlinePart> headline(int clearableBytes) => HeadlinePart.of(
+    t.volume.headline(size: size(clearableBytes, sign: false)),
+  );
+  static List<HeadlinePart> get firstMeasuring =>
+      HeadlinePart.of(t.volume.firstMeasuring);
+  static List<HeadlinePart> get unavailable =>
+      HeadlinePart.of(t.volume.unavailable);
+
+  /// Said once under the headline.
+  static String get approximateMeaning => t.volume.approximateMeaning;
+  static String measuredWhen(DateTime at) =>
+      t.volume.measuredWhen(time: UiStrings.clock(at));
+  static String get measuringNow => t.volume.measuringNow;
+  static String get remeasure => t.volume.remeasure;
+
+  // The one bar of the disk
+  static String diskUsed(int bytes) =>
+      t.volume.diskUsed(size: size(bytes, sign: false));
+  static String diskClearable(int bytes) =>
+      t.volume.diskClearable(size: size(bytes));
+  static String diskFree(int bytes) =>
+      t.volume.diskFree(size: size(bytes, sign: false));
+  static String diskBarLabel({
+    required int used,
+    required int clearable,
+    required int free,
+  }) => t.volume.diskBarLabel(
+    used: diskUsed(used),
+    clearable: diskClearable(clearable),
+    free: diskFree(free),
+  );
+
+  // Groups
+  static String groupTitle(VolumeGroup group) => switch (group) {
+    VolumeGroup.clearNow => t.volume.groupTitle.clearNow,
+    VolumeGroup.reviewFirst => t.volume.groupTitle.reviewFirst,
+  };
+  static String groupMeaning(VolumeGroup group) => switch (group) {
+    VolumeGroup.clearNow => t.volume.groupMeaning.clearNow,
+    VolumeGroup.reviewFirst => t.volume.groupMeaning.reviewFirst,
+  };
+  static String get emptyGroup => t.volume.emptyGroup;
+
+  static String showMore(int entries, int bytes) => t.volume.showMore(
+    n: entries,
+    count: UiStrings.number(entries),
+    size: size(bytes),
+  );
+  static String get showLess => t.volume.showLess;
+
+  // Rows
+  static String get clearButton => t.volume.clearButton;
+  static String get openInFinder => t.volume.openInFinder;
+  static String clearButtonLabel(String id) =>
+      t.volume.clearButtonLabel(name: nameInSentence(id));
+  static String openInFinderLabel(String id) =>
+      t.volume.openInFinderLabel(name: nameInSentence(id));
+
+  /// What a screen reader says of one row.
+  static String rowLabel(String id, int bytes) => bytes > 0
+      ? t.volume.rowLabel(name: name(id), size: size(bytes))
+      : name(id);
+
+  /// The name of an entry: what it is, not where it lies.
+  static String name(String id) => t.volume.entryName[id] ?? id;
+
+  /// The name as what is cleared or opened: "bộ nhớ đệm npm". Languages
+  /// differ in what they change then: the first letter, the case, nothing.
+  static String nameInSentence(String id) => t.volume.entryObject[id] ?? id;
+
+  /// What happens once the entry is gone — in the opened row and again in
+  /// the dialog, so nobody deletes on a guess.
+  static String consequence(String id) => t.volume.consequence[id] ?? '';
+
+  /// Where the entry lies, shown in the opened row with ~ for home.
+  static String place(VolumeEntry entry) {
+    if (entry.isDocker) return t.volume.dockerPlace;
+    return UiStrings.list([
+      for (final path in entry.paths) '~/$path',
+      if (entry.patternParent != null)
+        '~/${entry.patternParent}/*${entry.patternSuffix}',
+    ]);
+  }
+
+  // The Docker row
+  /// What can be cleared, part by part. Null unless there are two: a single
+  /// part would only repeat the number of the row.
+  static String? dockerSummary(DockerUsage usage) =>
+      usage.unusedImages > 0 && usage.buildCache > 0
+      ? t.volume.dockerSummary(
+          images: size(usage.unusedImages),
+          cache: size(usage.buildCache),
+        )
+      : null;
+  static String dockerVolumes(DockerUsage usage) => t.volume.dockerVolumes(
+    n: usage.volumeCount,
+    count: UiStrings.number(usage.volumeCount),
+    size: size(usage.unusedVolumes),
+  );
+
+  /// The one safe button of the Docker row. It frees only images without a name
+  /// and unused build cache, a part of what the row says beside it. So it has
+  /// that size itself, and nobody reads it as clearing all of Docker.
+  static String dockerPruneButton(DockerUsage usage) =>
+      t.volume.dockerPruneButton(size: size(usage.prunable));
+  static String dockerPruneButtonLabel(DockerUsage usage) =>
+      t.volume.dockerPruneButtonLabel(size: size(usage.prunable));
+  static String dockerPruneTitle({required bool isAsking}) =>
+      isAsking ? t.volume.dockerPruneQuestion : t.volume.dockerPruneLabel;
+  static String dockerPruneMeaning(DockerUsage usage) {
+    final meaning = t.volume.dockerPruneMeaning;
+    return switch ((usage.danglingImages > 0, usage.buildCache > 0)) {
+      (true, true) => meaning.both,
+      (true, false) => meaning.images,
+      (false, _) => meaning.cache,
+    }(button: dockerPruneButton(usage));
+  }
+
+  static String dockerConfirmBody(DockerUsage usage) {
+    final body = t.volume.dockerConfirmBody;
+    final images = size(usage.danglingImages);
+    final cache = size(usage.buildCache);
+    return switch ((usage.danglingImages > 0, usage.buildCache > 0)) {
+      (true, true) => body.both(images: images, cache: cache),
+      (true, false) => body.images(images: images),
+      (false, _) => body.cache(cache: cache),
+    };
+  }
+
+  // The images of the Docker row, one by one
+  static String get images => t.volume.images;
+  static String get deleteImage => t.volume.deleteImage;
+  static String deleteImageLabel(DockerImage image) =>
+      t.volume.deleteImageLabel(image: image.title);
+
+  /// "tạo 3 tháng trước · không có tag · còn 2 tên khác"
+  static String imageFacts(DockerImage image, DateTime now) => [
+    imageAge(image.created, now),
+    if (!image.hasTag) t.volume.imageWithoutTag,
+    if (image.names.length > 1)
+      t.volume.imageOtherNames(
+        n: image.names.length - 1,
+        count: UiStrings.number(image.names.length - 1),
+      ),
+  ].join(' · ');
+  static String imageAge(DateTime? created, DateTime now) {
+    if (created == null) return t.volume.createdUnknown;
+    // Whole days of the calendar, whatever the time of day.
+    final days = DateTime.utc(
+      now.year,
+      now.month,
+      now.day,
+    ).difference(DateTime.utc(created.year, created.month, created.day)).inDays;
+    final months = days ~/ 30.5;
+    final years = days ~/ 365;
+    return switch (days) {
+      <= 0 => t.volume.createdToday,
+      1 => t.volume.createdYesterday,
+      < 31 => t.volume.createdDaysAgo(n: days, count: UiStrings.number(days)),
+      < 365 => t.volume.createdMonthsAgo(
+        n: months,
+        count: UiStrings.number(months),
+      ),
+      _ => t.volume.createdYearsAgo(n: years, count: UiStrings.number(years)),
+    };
+  }
+
+  static String moreImages(int images, int bytes) => t.volume.moreImages(
+    n: images,
+    count: UiStrings.number(images),
+    size: size(bytes),
+  );
+
+  /// Why some images have no line of their own.
+  static String smallImages(int images) =>
+      t.volume.smallImages(n: images, count: UiStrings.number(images));
+
+  // Its dialog
+  static String imageDialogTitle({required bool isAsking}) =>
+      isAsking ? t.volume.imageDialogQuestion : t.volume.imageDialogTitle;
+  static String imageConfirmBody(DockerImage image) => UiStrings.sentences([
+    if (image.names.length > 1)
+      t.volume.imageHasNames(
+        n: image.names.length,
+        count: UiStrings.number(image.names.length),
+      ),
+    t.volume.imageConfirmBody(size: size(image.ownBytes, sign: false)),
+  ]);
+  static String get imageChecking => t.volume.imageChecking;
+  static String get imageDeleting => t.volume.imageDeleting;
+  static String imageInUse(List<String> containers) => t.volume.imageInUse(
+    n: _oneOrMore(containers),
+    containers: UiStrings.list(containers),
+  );
+  static String get imageChanged => t.volume.imageChanged;
+  static String get imageRefused => t.volume.imageRefused;
+  static String get imageSilent => t.volume.imageSilent;
+  static String get imageFailed => t.volume.imageFailed;
+
+  /// Said after a refusal that came between two names.
+  static String imageNamesGone(List<String> names) => t.volume.imageNamesGone(
+    n: _oneOrMore(names),
+    names: UiStrings.list(names),
+  );
+  static String imageDeleted(int? freed) => switch (freed) {
+    null => t.volume.imageDeletedUnknownSize,
+    // Less than anybody would notice.
+    < 1000 * 1000 => t.volume.imageDeletedNothingFreed,
+    final bytes => t.volume.imageDeleted(size: size(bytes, sign: false)),
+  };
+
+  static String get dockerClearing => t.volume.dockerClearing;
+  static String dockerFreed(int bytes) =>
+      t.volume.dockerFreed(size: size(bytes, sign: false));
+  static String get dockerFailed => t.volume.dockerFailed;
+
+  // The dialog, step by step
+  static String dialogTitle(String id, {required bool isAsking}) => isAsking
+      ? t.volume.clearQuestion(name: nameInSentence(id))
+      : clearButtonLabel(id);
+  static String confirmBody(VolumeEntry entry, int bytes) =>
+      UiStrings.sentences([
+        t.volume.confirmBody(
+          size: size(bytes, sign: false),
+          place: place(entry),
+          trash: UiStrings.ofMac.trash,
+        ),
+        consequence(entry.id),
+      ]);
+  static String get cancel => t.volume.cancel;
+  static String get confirmClear => t.volume.confirmClear;
+
+  static String get checking => t.volume.checking;
+  static String inUse(List<String> programs) =>
+      t.volume.inUse(n: _oneOrMore(programs), programs: _programs(programs));
+
+  /// For sentences that have the names themselves instead of their number: "the
+  /// container X", "the containers X, Y". Russian says 21 like 1, which is
+  /// right beside the number only.
+  static int _oneOrMore(List<String> names) => names.length == 1 ? 1 : 2;
+
+  static String _programs(List<String> names) => UiStrings.list([
+    for (final name in names)
+      switch (pidOfUnnamed(name)) {
+        null => name,
+        final pid => t.volume.unnamedProgram(pid: pid),
+      },
+  ]);
+
+  // Gradle's helpers run without a window, so nobody could close them.
+  static String get gradleIdle => t.volume.gradleIdle;
+  static String get later => t.volume.later;
+  static String get stopGradle => t.volume.stopGradle;
+  static String get gradleBuilding => t.volume.gradleBuilding;
+  static String get gradleStopping => t.volume.gradleStopping;
+  static String gradleStays(List<String> helpers) => t.volume.gradleStays(
+    n: _oneOrMore(helpers),
+    helpers: UiStrings.listWithAnd(helpers),
+  );
+
+  static String get checkFailed => t.volume.checkFailed;
+  static String get unsafePath => t.volume.unsafePath;
+
+  static String clearing(int files, int bytes) => t.volume.clearing(
+    n: files,
+    count: UiStrings.number(files),
+    size: size(bytes),
+  );
+  static String get stop => t.volume.stop;
+  static String get close => t.volume.close;
+
+  static String freed(int bytes) =>
+      t.volume.freed(size: size(bytes, sign: false));
+  static String clearedWithoutDf(int files, int bytes) =>
+      t.volume.clearedWithoutDf(
+        n: files,
+        count: UiStrings.number(files),
+        size: size(bytes),
+      );
+  static String stoppedAfter(int files, int bytes) => t.volume.stoppedAfter(
+    n: files,
+    count: UiStrings.number(files),
+    size: size(bytes),
+  );
+  static String get stoppedBeforeAny => t.volume.stoppedBeforeAny;
+  static String leftBehind(int entries, Set<String> reasons) =>
+      t.volume.leftBehind(
+        n: entries,
+        count: UiStrings.number(entries),
+        reasons: UiStrings.list([
+          for (final reason in reasons)
+            switch (reason) {
+              'permission' => t.volume.leftReason.permission,
+              'busy' => t.volume.leftReason.busy,
+              'otherVolume' => t.volume.leftReason.otherVolume,
+              'unsafe' => t.volume.leftReason.unsafe,
+              _ => t.volume.leftReason.unknown,
+            },
+        ]),
+      );
+
+  static String skippedInUse(int packages, List<String> programs) =>
+      t.volume.skippedInUse(
+        n: packages,
+        count: UiStrings.number(packages),
+        programs: _programs(programs),
+      );
+
+  /// "≈6,5 GB": decimal units like Activity Monitor, with a leading ≈
+  /// unless [sign] is false because the words around it already say
+  /// "khoảng".
+  static String size(int bytes, {bool sign = true}) =>
+      BackgroundStrings.memory(bytes, approximate: sign);
+}

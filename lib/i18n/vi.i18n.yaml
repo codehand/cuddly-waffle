@@ -1,0 +1,707 @@
+# Tiếng Việt: the source of the other languages.
+#
+# {name} is filled in by the app. Under a (plural) entry, n only chooses the
+# form; the number itself is {count}, written the way the language writes it.
+# <work>, <total> and the like mark what a sentence highlights.
+# The terms: docs/i18n/glossary.md.
+
+ui:
+  # Header
+  day: Ngày
+  week: Tuần
+  month: Tháng
+  rules: App và quy tắc
+  focus: Tập trung
+  zoomLabel: Mức xem
+
+  group:
+    work: Làm việc
+    distracting: Xao nhãng
+    other: Khác
+
+  focusType:
+    work: Làm việc
+    study: Học
+    creative: Sáng tạo
+    general: Tập trung
+    pomodoro: Pomodoro
+    deepWork: Làm sâu
+    meeting: Họp
+    activeBreak: Nghỉ
+
+  # Day view
+  healthScore: Điểm sức khoẻ
+  appsUsed: App đã dùng
+  wholeDay: Cả ngày
+  pickBlock: Bấm vào một đoạn trên dải để xem chi tiết.
+  changeGroup: Đổi nhóm
+  setLimit: Đặt giới hạn
+  showLess: Thu gọn
+  showMore(plural):
+    other: Xem thêm {count} app, {time}
+  moreApps(plural):
+    other: Và {count} app khác, {time}
+  changeGroupOf: Đổi nhóm của {app}, đang là {group}
+  appTooltip: "{app}: {time}, {group}"
+
+  daySentence: Bạn đã dành <work>{work}</work> cho công việc, trong <total>{total}</total> dùng máy.
+  daySentenceWithoutWork: Bạn chưa dành thời gian cho công việc, trong <total>{total}</total> dùng máy.
+  emptyDaySentence: Hôm nay chưa có gì được ghi lại.
+  emptyDayBody: Dải ngày sẽ đầy dần khi bạn dùng máy.
+
+  # Missing permission
+  permissionSentence: Chưa ghi được thời gian dùng máy.
+  permissionTitle: Đang không ghi thời gian dùng máy
+  permissionReason: "macOS chưa cho phép app này xem bạn đang mở app nào. Để bật, mở {systemSettings}, chọn {privacyAndSecurity}, rồi:"
+  permissionStepDeviceControl: Trong mục {deviceControl}, bật brainrot.
+  permissionStepAutomation: Trong mục {automation}, cho brainrot điều khiển System Events.
+
+  # Strip
+  away: Rời máy
+  span: "{start} đến {end}"
+  block: "{group}: {span}"
+  session: "Phiên {type}: {span}"
+  sessionWithScore: "Phiên {type}: {span}, {score} điểm"
+  plannedSession: "Sắp tới, {type}: {span}"
+  stripLabel(plural):
+    other: Dải ngày, {count} đoạn
+
+  # Selected block
+  blockTitle: "{group}, {time}"
+  blockTimes: "{span}, dùng máy {time}."
+  blockSession: Có phiên {type}.
+  blockSessionWithScore: Có phiên {type}, {score} điểm.
+
+  # Notices
+  understood: Đã hiểu
+  newAchievement: Thành tích mới
+  timeInApp: "{time} ở {app}"
+  focusStreak(plural):
+    other: "{count} phiên tập trung liên tiếp hôm nay."
+
+  achievement:
+    focusStarter: "Khởi đầu tốt: 5 phiên tập trung."
+    focusMaster: "Bậc thầy tập trung: 10 phiên."
+    deepWorker: "Làm sâu: hôm nay đã tập trung 2 giờ."
+    focusLegend: "Huyền thoại: 20 phiên liên tiếp trở lên."
+
+  # The question under "15 phút ở Google Chrome", by the id of its template
+  # in lib/models/mindful_prompt.dart.
+  reminderMessage(map):
+    subtle_time_check: Dùng tiếp hay dừng ở đây?
+    subtle_breath: Dừng lại và hít thở sâu một chút.
+    gentle_focus_reminder: Bạn mở app này để làm việc gì?
+    gentle_time_awareness: Dùng tiếp, hay nghỉ một chút?
+    mindful_intention: Trước khi tiếp tục, bạn muốn đạt được điều gì?
+    mindful_check_in: Bạn thấy thế nào? Việc này có đang giúp bạn không?
+    reflective_purpose: Làm xong việc gì thì hôm nay bạn sẽ thấy hài lòng?
+    reflective_values: Đây có phải là việc bạn thật sự muốn dành thời gian không?
+  # What one could do now, below the question. Remarks, not buttons.
+  reminderSuggestions(map):
+    gentle_focus_reminder:
+      - Xem nhanh rồi thôi
+      - Dùng 5 phút
+      - Làm một việc cụ thể
+    gentle_time_awareness:
+      - Dùng thêm 10 phút
+      - Nghỉ một chút
+      - Chuyển sang việc khác
+    mindful_intention:
+      - Học một điều mới
+      - Trò chuyện với ai đó
+      - Giải trí một chút
+      - Tìm một thông tin cụ thể
+    mindful_check_in:
+      - Vẫn ổn, làm tiếp
+      - Đến lúc nghỉ
+      - Chuyển sang việc có ích hơn
+    reflective_purpose:
+      - Làm một việc của riêng mình
+      - Gọi cho một người bạn
+      - Học một điều mới
+      - Chăm sóc bản thân
+    reflective_values:
+      - Có, việc này quan trọng
+      - Có thể, nhưng nên để ý
+      - Không, làm việc khác
+
+# How times, dates and lists are written.
+format:
+  underOneMinute: dưới 1 phút
+  hours(plural):
+    other: "{count} giờ"
+  minutes(plural):
+    other: "{count} phút"
+  seconds(plural):
+    other: "{count} giây"
+  hoursAndMinutes: "{hours} {minutes}"
+  minutesAndSeconds: "{minutes} {seconds}"
+  # For columns, the strip and the menu bar: as short as "3h21" and "52p".
+  shortUnderOneMinute: "<1p"
+  shortMinutes: "{minutes}p"
+  shortHours: "{hours}h00"
+  shortHoursAndMinutes: "{hours}h{minutes}"
+  # An hour on an axis
+  hourOfDay: "{hour}h"
+  # Patterns of https://pub.dev/documentation/intl/latest/intl/DateFormat-class.html
+  datePattern: EEEE, d MMMM
+  datePatternWithYear: EEEE, d MMMM, y
+  monthPattern: "'Tháng' M, y"
+  # For the week and the calendar; both begin on Monday
+  shortWeekdays:
+    - T2
+    - T3
+    - T4
+    - T5
+    - T6
+    - T7
+    - CN
+  # Between the entries of a list, and before the last one
+  listComma: ", "
+  listAnd: " và "
+  # Between two sentences
+  sentenceSpace: " "
+
+  gigabytes: "{number} GB"
+  megabytes: "{number} MB"
+  kilobytes: "{number} KB"
+  bytes: "{number} B"
+
+# What macOS 27 calls its own things, letter for letter. These follow the
+# language of the Mac, not of the app, so a sentence can get them in another
+# language than its own: none may depend on their case or gender.
+macos:
+  systemSettings: Cài đặt hệ thống
+  privacyAndSecurity: Quyền riêng tư & Bảo mật
+  deviceControl: Điều khiển thiết bị và truy cập dữ liệu
+  automation: Tự động hóa
+  notifications: Thông báo
+  trash: Thùng rác
+
+# "Chạy ngầm", and its line in the Day view.
+background:
+  place: Chạy ngầm
+  headline(plural):
+    zero: Không có app nào chạy ngầm.
+    other: Có <total>{count} app</total> đang chạy ngầm.
+  reading: Đang đọc danh sách app.
+  unavailable: Không đọc được app chạy ngầm trên máy này.
+  cpuMeaning: Thời gian CPU là thời gian bộ xử lý thật sự làm việc cho app, cộng từ mọi nhân, nên app để yên vẫn có thể tốn hàng giờ CPU.
+  sinceWhen: Số hôm nay được đếm từ {time}, khi app này bắt đầu đo.
+  macOSLeftOut(plural):
+    other: Không tính {count} tiến trình của chính macOS.
+  approximateMeaning: Bộ nhớ có dấu ≈ là số gần đúng.
+
+  sortLabel: Xếp theo
+  sort:
+    cpu: CPU
+    memory: Bộ nhớ
+    background: Chạy ngầm
+  columnApp: App
+  columnBackground: Chạy ngầm
+  columnCpu: CPU hôm nay
+  columnMemory: Bộ nhớ
+
+  notOpenedToday: Hôm nay chưa mở
+  onlyHelpers: Chỉ có tiến trình phụ
+  runsAsSystem: quyền hệ thống
+  toolsRow: Công cụ và dịch vụ khác
+  processCount(plural):
+    other: "{count} tiến trình"
+
+  # What a screen reader says of a row, as a list
+  factBackground: chạy ngầm {time} hôm nay
+  factCpu: CPU {time}
+  factMemory: bộ nhớ {memory}
+
+  # The line in the Day view. Short: it shares a row with "Xem thêm ...".
+  dayLine(plural):
+    other: "{count} app chạy ngầm, {app} {memory}"
+  pastDayLine(plural):
+    other: Hôm đó {count} app chạy ngầm, {app} {memory}
+
+focus:
+  # Choosing a session
+  chooserEyebrow: Tập trung
+  chooserHeadline: Bắt đầu một phiên tập trung.
+  sessionKindLabel: Kiểu phiên
+  freeLength: Tự chọn
+  lengthLabel: Độ dài
+  shorter: Ngắn hơn 5 phút
+  longer: Dài hơn 5 phút
+  distractingAppsTitle: Tính là xao nhãng
+  modeChosen: App đã chọn
+  modeAllOthers: Mọi app khác
+  modeChosenHint: App được chọn sẽ tính là xao nhãng.
+  modeAllOthersHint: Mọi app ngoài danh sách chọn sẽ tính là xao nhãng.
+  noBlocking: Không app nào bị chặn. Vào app xao nhãng chỉ làm giảm điểm.
+  noAppsChosen: Chưa chọn app nào, nên phiên sẽ không được chấm điểm.
+  noAppsToOffer: Chưa có app nào được ghi lại để chọn.
+  start: Bắt đầu
+  planForLater: Lên lịch…
+  kindWithLength: "{type} · {length}"
+  startLabel: Bắt đầu {type}, {length}
+  sessionStripLabel(plural):
+    other: Dải phiên tập trung, {count} lần xao nhãng
+  appCounts: "{app}, tính là xao nhãng"
+  appDoesNotCount: "{app}, không tính là xao nhãng"
+
+  # The running session
+  runningEyebrow: "{type}, {length}"
+  # Under the big clock, as if it read "14:32 còn lại."
+  remaining: còn lại.
+  remainingInApp: còn lại. Bạn đang ở <app>{app}</app>.
+  pausedNow: Đang tạm dừng.
+  pause: Tạm dừng
+  resume: Tiếp tục
+  end: Kết thúc
+  noDistractionsYet: Chưa có lần xao nhãng nào.
+  notTracked: Không theo dõi xao nhãng trong phiên này.
+  distractionLine(plural):
+    other: "{count} lần xao nhãng: {apps}, tổng {time}"
+  countsAsDistraction: "Tính là xao nhãng: {apps}"
+  allExceptAllowed: "Tính là xao nhãng: mọi app ngoài {apps}"
+  pausedFor: Đã tạm dừng {time}.
+  machineSlept: Máy đã ngủ {time}; thời gian này không tính.
+  # On the axis under the strip
+  minuteAxis: "{minutes} phút"
+  remainingLabel: Còn lại {time}
+
+  # The header button while a session runs
+  headerRunning: Đang tập trung · {clock}
+  headerPaused: Đang tạm dừng
+  headerRunningLabel: Phiên tập trung đang chạy, còn {time}. Mở phiên.
+
+  # After a session
+  resultEyebrow: Phiên đã xong
+  resultHeadline: Bạn đã tập trung <work>{time}</work>.
+  resultScore: "Điểm: {score}"
+  resultNoScore: "Không có điểm: xao nhãng không được theo dõi."
+  resultNoDistractions: Không có lần xao nhãng nào.
+  endedEarly: Phiên dừng trước mục tiêu.
+  endedBySleep: Máy ngủ quá lâu nên phiên kết thúc lúc {time}.
+  reachedTarget: Đạt mục tiêu {length}.
+  backToDay: Về màn hình Ngày
+  newSession: Phiên mới
+
+  # The same, as a notice
+  finishedTitle: Xong phiên {type}
+  finishedBody: Bạn đã tập trung {time}.
+  finishedBodyWithScore: Bạn đã tập trung {time}, {score} điểm.
+  stoppedTitle: Phiên {type} đã dừng
+
+  # Planned sessions
+  upcomingToday: "Sắp tới: <type>{type}</type> lúc {time}, {length}"
+  upcomingTomorrow: "Sắp tới: <type>{type}</type> ngày mai lúc {time}, {length}"
+  today: Hôm nay
+  tomorrow: Ngày mai
+  edit: Sửa
+  delete: Xoá
+  save: Lưu
+  cancel: Huỷ
+  planTitle: Lên lịch phiên tập trung
+  planTimeLabel: Bắt đầu lúc
+  earlier15: Sớm hơn 15 phút
+  later15: Muộn hơn 15 phút
+  timeFieldLabel: Giờ bắt đầu, ví dụ 16:00
+  timeInvalid: Giờ không hợp lệ.
+  timeInPast: Giờ này đã qua.
+  planSaved: Đã lên lịch.
+  planToday: "{type} lúc {time}, {length}"
+  planTomorrow: "{type} ngày mai lúc {time}, {length}"
+  editOf: Sửa {plan}
+  deleteOf: Xoá {plan}
+
+  # When a planned session comes due
+  planDueTitle: Đến giờ {type}
+  planDueBody: Mở Tập trung để bắt đầu, hoặc để lịch này tự biến mất.
+  planDueBanner: Đến giờ {type} ({time}).
+  startPlanned: Bắt đầu {type}
+  skipPlanned: Bỏ qua
+
+# Week, Month and past days.
+history:
+  previousDay: Ngày trước
+  nextDay: Ngày sau
+  today: Hôm nay
+  previousMonth: Tháng trước
+  nextMonth: Tháng sau
+  thisMonth: Tháng này
+
+  yesterday:
+    workAndTotal: Hôm qua bạn dành <work>{work}</work> cho công việc, trong <total>{total}</total> dùng máy.
+    noWorkButTotal: Hôm qua bạn không dành thời gian cho công việc, trong <total>{total}</total> dùng máy.
+    work: Hôm qua bạn dành <work>{work}</work> cho công việc.
+    noWork: Hôm qua bạn không dành thời gian cho công việc.
+    total: Hôm qua bạn dùng máy <total>{total}</total>.
+  thatDay:
+    workAndTotal: Hôm đó bạn dành <work>{work}</work> cho công việc, trong <total>{total}</total> dùng máy.
+    noWorkButTotal: Hôm đó bạn không dành thời gian cho công việc, trong <total>{total}</total> dùng máy.
+    work: Hôm đó bạn dành <work>{work}</work> cho công việc.
+    noWork: Hôm đó bạn không dành thời gian cho công việc.
+    total: Hôm đó bạn dùng máy <total>{total}</total>.
+  onlyScoreLeft: Ngày này chỉ còn điểm sức khoẻ.
+  nothingKnown: Ngày này không có dữ liệu.
+
+  storedTitle: Số liệu còn lưu
+  storedReason(plural):
+    other: Chi tiết từng app được giữ {count} ngày. Sau đó chỉ còn số tổng và điểm sức khoẻ.
+  workUnknown: Không rõ hôm đó bạn làm việc bao lâu.
+  screenTime: Dùng máy
+
+  # Week
+  lastSevenDays: 7 ngày qua
+  workColumn: Làm việc
+  scoreColumn: Điểm
+  noDetails: Chỉ còn số tổng
+  averageScore: Điểm trung bình
+  weekRow: "{weekday} {day}"
+  weekPeak: Bạn làm việc nhiều nhất từ <work>{start} đến {end} giờ</work>, chiếm {share}% cả tuần.
+  weekWork: Bạn đã làm việc <work>{work}</work>.
+  weekNoWork: Chưa có thời gian làm việc.
+  weekEmpty: Chưa có gì được ghi lại.
+
+  # Month
+  monthWork(plural):
+    other: <work>{work}</work> làm việc trong {count} ngày có dữ liệu.
+  # When other days of the month have no working time any more
+  monthWorkOfSomeDays(plural):
+    other: <work>{work}</work> làm việc trong {count} ngày.
+  monthAverageScore: Điểm sức khoẻ trung bình là <total>{score}</total>.
+  thisMonthEmpty: Tháng này chưa có gì được ghi lại.
+  monthEmpty: Tháng này không có dữ liệu.
+  # In a cell of the calendar
+  score: Điểm {score}
+  olderDays(plural):
+    other: Dải ngày được giữ {count} ngày, sau đó còn giờ làm việc và điểm sức khoẻ.
+  daysWithoutWorkTime(plural):
+    other: Có {count} ngày không rõ giờ làm việc.
+
+  # Tooltips and screen readers, as a list
+  factNoWork: Không có thời gian làm việc
+  factWork: Làm việc {time}
+  factTotal: Dùng máy {time}
+  factScore: Điểm sức khoẻ {score}
+  factNothing: Không có dữ liệu
+
+# Keyboard and mouse figures.
+input:
+  opens(plural):
+    other: Mở {count} lần
+  keyPresses(plural):
+    other: "{count} phím"
+  mouseClicks(plural):
+    other: "{count} lần bấm chuột"
+  typingTime: gõ phím {time}
+  mouseTime: dùng chuột {time}
+  noData: chưa có số liệu phím và chuột
+  # The whole day
+  appOpens(plural):
+    other: Mở app {count} lần
+  dayTimes: Gõ phím {typing} · dùng chuột {mouse}
+  # The chosen block: all of it in one line beside the strip
+  shortOpens(plural):
+    other: Mở {count} lần
+  shortMouseClicks(plural):
+    other: "{count} bấm"
+  shortTypingTime: gõ {time}
+  shortMouseTime: chuột {time}
+  # Such facts, with a dot between them, as a sentence
+  asSentence: "{facts}."
+
+  privacyLabel: Phím và chuột
+  privacyValue: Chỉ đếm số lần
+  privacyMeaning: App đếm số phím và lần bấm, không bao giờ ghi lại phím nào được gõ.
+
+# The menu bar item, its panel, and the notifications.
+menuBar:
+  open: Mở brainrot
+  quit: Thoát
+  start25: Tập trung 25 phút
+  openApp: Mở app
+  working: Làm việc {time}
+  nothingYet: Chưa có thời gian làm việc
+  pause: Tạm dừng
+  resume: Tiếp tục
+  end: Kết thúc
+  remaining: Còn lại {clock}
+  pausedRemaining: Tạm dừng, còn {clock}
+  # Screen readers
+  itemLabel: brainrot, làm việc {time}
+  runningItemLabel: "{type}, {remaining}"
+  stripLabelEmpty: Dải hôm nay, chưa có dữ liệu
+  stripLabel: "Dải hôm nay: làm việc {work}, dùng máy {total}"
+
+  limitNearTitle: Sắp hết giờ cho {app}
+  limitNearBody: Còn {time} trong giới hạn hôm nay.
+  limitOverTitle: Hết giờ cho {app}
+  limitReachedBody: Bạn đã dùng hết giới hạn hôm nay.
+  limitOverBody: Đã quá giới hạn hôm nay {time}.
+  notificationsOffTitle: Thông báo đang tắt
+  notificationsOffBody: Bật trong {systemSettings} › {notifications} › brainrot để nhận nhắc khi cửa sổ đang ẩn.
+
+# "App và quy tắc"
+rules:
+  title: Mỗi app một dòng, chỉnh hết tại đây.
+  searchHint: Tìm app
+  columnApp: App
+  columnGroup: Nhóm
+  columnLimit: Giới hạn mỗi ngày
+  columnReminder: Nhắc sau
+  columnToday: Hôm nay
+  none: Không
+  emptyTable: Chưa ghi lại app nào. Bảng sẽ đầy dần khi bạn dùng máy.
+  noMatches: Không có app nào khớp.
+  showMoreApps(plural):
+    other: Xem thêm {count} app
+  groupOf: Nhóm của {app}
+  limitOf: Giới hạn mỗi ngày của {app}
+  reminderOf: Nhắc nhở cho {app}
+  # One of the three above, and what is chosen
+  cellLabel: "{what}: {value}"
+  todayOf: "{app} hôm nay: {time}"
+
+  workHoursOnly: Chỉ trong giờ làm việc
+  workHoursMeaning: Nhắc từ 9h đến 17h, thứ Hai đến thứ Sáu.
+  # In the column "Nhắc sau"
+  reminderAfter: "{time}"
+  reminderInWorkHours: "{time} · giờ làm"
+
+  tracking: Theo dõi
+  trackingOn: Đang bật
+  trackingOff: Tạm dừng
+  idleLabel: Coi là rời máy sau
+  keepLabel: Giữ dữ liệu trong
+  keepValue(plural):
+    other: "{count} ngày"
+  keepMeaning: Chi tiết cũ hơn tự xoá; số tổng và điểm sức khoẻ vẫn giữ.
+
+  language: Ngôn ngữ
+  languageOfMac: Theo máy
+
+  notifications: Thông báo
+  notificationsOn: Đang bật
+  notificationsOff: Đang tắt
+  notificationsNotAsked: Chưa bật
+  notificationsMeaning: Để nhận nhắc nhở khi cửa sổ đang ẩn.
+  allowNotifications: Bật thông báo
+  openSystemSettings: Mở {systemSettings}
+
+  deleteAll: Xoá toàn bộ dữ liệu
+  deleteTitle: Xoá toàn bộ dữ liệu?
+  deleteWhat: "Sẽ xoá mọi thứ đã ghi: thời gian dùng máy, số phím và lần bấm chuột, số liệu app chạy ngầm, điểm sức khoẻ từng ngày, phiên tập trung và lịch đã hẹn, chuỗi tập trung, mẫu sử dụng, lịch sử nhắc nhở và cảnh báo giới hạn. Không hoàn tác được."
+  deleteKept: "Giữ lại những gì bạn đã đặt: nhóm app, giới hạn, nhắc nhở, và cài đặt."
+  delete: Xoá
+  cancel: Huỷ
+
+# The "Volume" tab. Sizes are estimates, so the words around them say
+# "khoảng" or the number carries "≈".
+volume:
+  tab: Volume
+  tabsLabel: Phần của trang
+  headline: Có thể dọn khoảng <total>{size}</total>.
+  firstMeasuring: Đang đo xem dọn được bao nhiêu.
+  unavailable: Không đo được dung lượng trên máy này.
+  approximateMeaning: "Các số là ước lượng: tệp dùng chung bằng hard link hay bản sao APFS giải phóng ít hơn khi xoá."
+  measuredWhen: Đo lúc {time}.
+  measuringNow: Đang đo…
+  remeasure: Đo lại
+
+  diskUsed: Đã dùng {size}
+  diskClearable: Trong đó dọn được {size}
+  diskFree: Còn trống {size}
+  diskBarLabel: "Ổ đĩa: {used}, {clearable}, {free}"
+
+  groupTitle:
+    clearNow: Dọn được ngay
+    reviewFirst: Cần bạn xem trước
+  groupMeaning:
+    clearNow: Tự tạo lại khi cần; chỉ chậm hơn ở lần build hay lần tải sau.
+    reviewFirst: Chứa dữ liệu hoặc thứ phải cài lại thủ công; xem rồi dọn trong app của nó.
+  emptyGroup: Không có gì đáng kể.
+  showMore(plural):
+    other: Xem thêm {count} mục, {size}
+  showLess: Thu gọn
+
+  clearButton: Dọn
+  openInFinder: Mở trong Finder
+  # With the name from entryObject
+  clearButtonLabel: Dọn {name}
+  clearQuestion: Dọn {name}?
+  openInFinderLabel: Mở {name} trong Finder
+  rowLabel: "{name}, {size}"
+
+  # What the entry is, not where it lies
+  entryName(map):
+    go-build: Bộ nhớ đệm build của Go
+    go-mod: Kho module Go đã tải
+    gradle: Bộ nhớ đệm Gradle
+    npm-cache: Bộ nhớ đệm npm
+    npx: Gói npx đã chạy
+    uv: Bộ nhớ đệm uv
+    bun: Bộ nhớ đệm Bun
+    updaters: Bản cập nhật còn sót lại
+    homebrew: Bộ nhớ đệm Homebrew
+    goimports: Bộ nhớ đệm goimports
+    electron: Bộ nhớ đệm Electron
+    electron-builder: Bộ nhớ đệm electron-builder
+    pip: Bộ nhớ đệm pip
+    pnpm: Bộ nhớ đệm pnpm
+    xcode-derived: Bộ nhớ đệm build của Xcode
+    claude-vm: Máy ảo của app Claude
+    android-avd: Máy ảo Android
+    codex-runtimes: Runtime của Codex
+    codebase-memory: Chỉ mục của codebase-memory
+    playwright: Trình duyệt của Playwright
+    simulators: Máy ảo iOS của Xcode
+    docker: Docker
+  # The same after "Dọn" and "Mở"
+  entryObject(map):
+    go-build: bộ nhớ đệm build của Go
+    go-mod: kho module Go đã tải
+    gradle: bộ nhớ đệm Gradle
+    npm-cache: bộ nhớ đệm npm
+    npx: gói npx đã chạy
+    uv: bộ nhớ đệm uv
+    bun: bộ nhớ đệm Bun
+    updaters: bản cập nhật còn sót lại
+    homebrew: bộ nhớ đệm Homebrew
+    goimports: bộ nhớ đệm goimports
+    electron: bộ nhớ đệm Electron
+    electron-builder: bộ nhớ đệm electron-builder
+    pip: bộ nhớ đệm pip
+    pnpm: bộ nhớ đệm pnpm
+    xcode-derived: bộ nhớ đệm build của Xcode
+    claude-vm: máy ảo của app Claude
+    android-avd: máy ảo Android
+    codex-runtimes: runtime của Codex
+    codebase-memory: chỉ mục của codebase-memory
+    playwright: trình duyệt của Playwright
+    simulators: máy ảo iOS của Xcode
+    docker: Docker
+  # What happens once the entry is gone
+  consequence(map):
+    go-build: Go build lại từ đầu; lần build sau chậm hơn.
+    go-mod: Go tải lại module khi cần; module riêng tư cần quyền truy cập.
+    gradle: Gradle tải về và build lại khi cần.
+    npm-cache: npm tải lại gói khi cần.
+    npx: npx tải lại gói ở lần chạy sau. Chỉ dọn những gói không có tiến trình nào đang chạy từ đó.
+    uv: uv tải lại gói khi cần.
+    bun: Bun tải lại gói khi cần.
+    updaters: App nào đang chờ cập nhật sẽ tải lại bản cập nhật.
+    homebrew: Homebrew tải lại khi cần.
+    goimports: goimports dựng lại bộ đệm khi chạy.
+    electron: Electron tải lại khi build app.
+    electron-builder: electron-builder tải lại khi đóng gói app.
+    pip: pip tải lại gói khi cần.
+    pnpm: pnpm tải lại gói khi cần.
+    xcode-derived: Xcode build lại từ đầu.
+    claude-vm: Là máy ảo app Claude đang dùng; app sẽ phải tải lại từ đầu. Dọn trong chính app Claude.
+    android-avd: Là các máy ảo Android cùng dữ liệu trong đó. Xoá máy không dùng trong Android Studio, mục Device Manager.
+    codex-runtimes: Là runtime các công cụ đã tải; chúng tải lại khi cần đến.
+    codebase-memory: Là chỉ mục mã nguồn của công cụ codebase-memory; xoá thì nó phải lập chỉ mục lại từ đầu.
+    playwright: Xoá an toàn, nhưng trước lần chạy test sau bạn phải chạy "npx playwright install" để tải lại trình duyệt.
+    simulators: Là các máy ảo iOS cùng dữ liệu trong đó. Xoá máy không dùng trong Xcode; lệnh "xcrun simctl delete unavailable" chỉ xoá những máy mà bản Xcode này không còn hỗ trợ.
+    docker: Image đã xoá thì phải build hay pull lại khi cần.
+  dockerPlace: Trong máy ảo của OrbStack
+
+  # The Docker row
+  dockerSummary: Image không dùng {images} · bộ đệm build {cache}
+  dockerVolumes(plural):
+    other: "{count} volume hiện không có container nào, giữ {size}. App này không xoá volume vì đó có thể là dữ liệu thật, như cơ sở dữ liệu của một project; chỉ dọn được trong OrbStack hoặc bằng lệnh docker."
+  # Beside the size of the whole row, so it says what the button itself frees
+  dockerPruneButton: Dọn {size}
+  # The same for screen readers, with what it means
+  dockerPruneButtonLabel: Dọn {size} phần thừa của Docker
+  dockerPruneLabel: Dọn phần thừa của Docker
+  dockerPruneQuestion: Dọn phần thừa của Docker?
+  dockerPruneMeaning:
+    images: "\"{button}\" chỉ xoá image không ai dùng và không có tên."
+    cache: "\"{button}\" chỉ xoá phần bộ đệm build không còn dùng."
+    both: "\"{button}\" chỉ xoá image không ai dùng và không có tên, cùng phần bộ đệm build không còn dùng."
+  dockerConfirmBody:
+    images: Image không ai dùng và không có tên ({images}) sẽ bị xoá hẳn, không hoàn tác được. Image đã xoá thì phải build hay pull lại. Container, image có tên và volume được giữ nguyên.
+    cache: Phần bộ đệm build không còn dùng ({cache}) sẽ bị xoá hẳn, không hoàn tác được. Container, image có tên và volume được giữ nguyên.
+    both: Image không ai dùng và không có tên ({images}) cùng phần bộ đệm build không còn dùng ({cache}) sẽ bị xoá hẳn, không hoàn tác được. Image đã xoá thì phải build hay pull lại. Container, image có tên và volume được giữ nguyên.
+
+  # The images, one by one
+  images: Image có tên mà không container nào dùng
+  deleteImage: Xoá
+  deleteImageLabel: Xoá image {image}
+  imageWithoutTag: không có tag
+  imageOtherNames(plural):
+    other: còn {count} tên khác
+  createdUnknown: không rõ ngày tạo
+  createdToday: tạo hôm nay
+  createdYesterday: tạo hôm qua
+  createdDaysAgo(plural):
+    other: tạo {count} ngày trước
+  createdMonthsAgo(plural):
+    other: tạo {count} tháng trước
+  createdYearsAgo(plural):
+    other: tạo hơn {count} năm trước
+  moreImages(plural):
+    other: Xem thêm {count} image, {size}
+  smallImages(plural):
+    other: "{count} image khác không có trong danh sách: xoá từng cái hầu như không thêm được chỗ trống, vì dữ liệu của chúng dùng chung với image khác hoặc vốn rất nhỏ."
+
+  imageDialogTitle: Xoá image
+  imageDialogQuestion: Xoá image này?
+  imageHasNames(plural):
+    other: Đây là {count} tên của cùng một image, và sẽ mất cùng với nó.
+  imageConfirmBody: Khoảng {size} chỉ image này giữ sẽ bị xoá hẳn, không hoàn tác được. Khi cần thì phải pull lại; image build ở máy này mà chưa push lên đâu thì phải build lại.
+  imageChecking: Đang xem có container nào dùng image này không…
+  imageDeleting: Đang xoá image…
+  imageInUse(plural):
+    other: "Chưa xoá: image này đang được container {containers} dùng."
+  imageChanged: Image này không còn đúng như lúc hỏi, nên dừng lại. Danh sách đã được đọc lại.
+  imageRefused: Docker không cho xoá image này; có thể một image hay container khác cần đến nó.
+  imageSilent: Docker không trả lời, nên chưa xoá gì cả. Thử lại sau.
+  imageFailed: Docker ngừng trả lời hoặc báo lỗi trong lúc xoá, nên chưa rõ image còn hay mất. Danh sách đã được đọc lại.
+  imageNamesGone(plural):
+    other: Trước đó image đã mất tên {names}.
+  imageDeletedUnknownSize: Đã xoá image. Docker không cho biết đã giải phóng được bao nhiêu.
+  imageDeletedNothingFreed: "Đã xoá image, nhưng hầu như không thêm được chỗ trống: dữ liệu của nó vẫn có image khác dùng."
+  imageDeleted: Đã xoá image. Đã giải phóng khoảng {size}, theo số Docker báo.
+
+  dockerClearing: Đang dọn trong Docker…
+  dockerFreed: Đã giải phóng khoảng {size}, theo số Docker báo.
+  dockerFailed: Docker ngừng trả lời trong lúc dọn, nên chưa rõ đã dọn được bao nhiêu. Xem lại trong OrbStack rồi đo lại.
+
+  # The dialog, step by step
+  confirmBody: Khoảng {size} trong {place} sẽ bị xoá hẳn, không đưa vào {trash} và không hoàn tác được.
+  cancel: Huỷ
+  confirmClear: Xoá hẳn
+  checking: Đang xem có gì đang dùng không…
+  inUse(plural):
+    other: "Chưa dọn: {programs} đang dùng chỗ này. Đóng chương trình đó rồi thử lại."
+  unnamedProgram: tiến trình {pid}
+  gradleIdle: Gradle đang chạy ngầm và giữ chỗ này, nhưng không build gì. Lần build sau Gradle tự chạy lại.
+  later: Để sau
+  stopGradle: Dừng Gradle rồi dọn
+  gradleBuilding: Gradle đang build, nên chưa dọn. Đợi build xong rồi thử lại.
+  gradleStopping: Đang dừng Gradle…
+  gradleStays(plural):
+    other: Đã yêu cầu dừng nhưng {helpers} vẫn đang chạy, nên chưa dọn gì cả. Thử lại sau ít phút.
+  checkFailed: Không kiểm tra được có app nào đang dùng chỗ này không, nên chưa dọn gì cả.
+  unsafePath: Thư mục không còn đúng như mong đợi, nên chưa dọn gì cả.
+  clearing(plural):
+    other: Đang dọn… đã xoá {count} mục, {size}.
+  stop: Dừng
+  close: Đóng
+  freed: Đã giải phóng {size}, đo bằng chỗ trống tăng thêm.
+  clearedWithoutDf(plural):
+    other: "Đã dọn xong: xoá {count} mục, {size}. Chỗ trống tăng thêm không đo được lần này."
+  stoppedAfter(plural):
+    other: Đã dừng sau {count} mục, {size}; phần còn lại giữ nguyên.
+  stoppedBeforeAny: Đã dừng, chưa xoá gì.
+  leftBehind(plural):
+    other: "Không xoá được {count} mục: {reasons}."
+  leftReason:
+    permission: không có quyền
+    busy: đang bận
+    otherVolume: nằm trên ổ khác
+    unsafe: không còn đúng như mong đợi
+    unknown: lỗi khác
+  skippedInUse(plural):
+    other: Giữ lại {count} gói vì {programs} đang dùng.

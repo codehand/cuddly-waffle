@@ -1,0 +1,218 @@
+# The Volume tab: what takes up the disk, and clearing it
+
+## Context
+
+On a Mac used for development, caches of developer tools can take up
+much of the disk: build caches, module and package stores, leftover
+updates, virtual machines. A second tab on the "Chạy ngầm" page shows
+these amounts and lets the user clear what is safe to clear. Deleting is
+the one thing this app must never get wrong: a wrong path, a followed
+link or a race can lose real work. The app is not sandboxed and runs as
+the user.
+
+## Decision
+
+A fixed catalog of known places (lib/ui/volume_model.dart), in two
+groups, measured with lstat and cleared only through many checks.
+
+- **Fixed ids, fixed paths.** Every entry is a fixed relative path under
+  the home folder, hard-coded in the catalog. No path ever comes from
+  the interface, a stored file or the output of a tool. Clearing is
+  asked for by entry id. (Images of Docker have no path here; they go by
+  the names that Docker itself gives them, see below.) Two runtime expansions exist, both bounded and
+  re-verified like fixed paths: the children of `~/Library/Caches`
+  ending in `.ShipIt` (one leftover folder per Electron app), and the
+  subfolders of `~/.npm/_npx`, which are independent of each other. A
+  test walks the whole catalog and fails on any path that is home
+  itself, directly under home, outside the known cache places, or
+  anywhere near the folders macOS protects — also so that measuring can
+  never trigger a permission prompt.
+- **Two groups.** "Dọn được ngay" is made again by the tool when needed;
+  every row has its "Dọn" button. "Cần bạn xem trước" holds data,
+  settings or things reinstalled only by hand (virtual machines,
+  emulators, simulators, tool runtimes and indexes); it gets "Mở trong
+  Finder" and one line on how to clear it in its own app. Playwright's
+  browsers are in the first group although `npx playwright install` has
+  to be run before the next test; their text says so.
+- **Docker** is read from its socket with a time limit, and only while a
+  daemon process runs, because the docker command itself would start
+  OrbStack. Every request the app can make stands in docker_socket.dart.
+  The number of the row is what the tab can clear: images that no
+  container uses, by their own size, and the build cache that the
+  default prune takes. It used to contain the volumes, which made it
+  much more than could be cleared, without a word about why. Volumes are
+  never deleted here, only counted, in a sentence that says why: no
+  container right now does not mean no value, they are often the
+  databases of projects. Nothing says a part that is zero, and with only
+  volumes the row has no number.
+- **The button of the Docker row** is `POST /images/prune` and `POST
+  /build/prune` with the API's own defaults, so images without a name
+  and unused build cache, never `all=true`. It shows only while Docker
+  answers and there is something for it to do. It says how much it frees
+  itself, "Dọn ≈1,7 GB", because the row beside it says ≈8,2 GB: the two
+  are easily taken for one thing, and then too little seems to have
+  gone. It was called "Dọn image thừa" before, which left out the build
+  cache.
+- **Single images** can be deleted one by one. The opened row lists the
+  images with a name but without a container, running or stopped, by
+  *own* size (`Size - SharedSize`): one of 2 GB may share all but a few
+  MB with an image in use. Those with less than 10 MB of their own are
+  only counted. Docker's count of containers misses those from before it
+  kept images in containerd and those that only mount an image, so the
+  containers are checked as well. The dialog asks every time, with every
+  name in full, and says what an image that was built here and never
+  pushed costs. The list does not guess which ones those are: with the
+  containerd store local images have `RepoDigests` too. There is no
+  button for all of them.
+- **How an image is deleted**: `DELETE /images/{name}`, once per name, over
+  the socket that gave the numbers, never with `force`. Docker 29 takes a
+  name that is not the last one away without looking at any container, and
+  a name may have moved to a newer image since the user said yes. So
+  before every request the names of the image (found by its id) must be
+  those the dialog showed, and no container may need it. The first
+  surprise ends it, and the dialog says which names are gone already. A
+  digest goes along with the last tag of its repository, so names that
+  are missing after the first request are fine; new ones never are.
+  Docker's own refusal, 409, is said with the name of the container.
+  `noprune` is not set: images made by the old builder have nameless
+  parents, whose layers count as their own size and would stay otherwise.
+  What became free is the difference in `LayersSize`, which counts
+  everything shared once; a sum of own sizes would not notice that a layer
+  of two images is now the own layer of one. Names of images are kept in
+  memory only, never stored or logged.
+- **"Dừng Gradle rồi dọn".** Gradle leaves a daemon behind after a build,
+  and a second one that compiles Kotlin. Both hold `~/.gradle/caches` for
+  hours, have no window, and `./gradlew --stop` reaches only the first. So
+  the dialog of this one entry offers to stop them. The tab "Chạy ngầm"
+  only shows what runs, and that stays so: here the user asks for it, it
+  is limited to these two helpers, and both start again by themselves with
+  the next build. Nothing else is ever stopped, and there is no general
+  "stop the program".
+  - *Which.* The main class is a whole argument of the command line, the
+    kernel says that the executable is a `java` and belongs to the user,
+    and the process holds this cache or was started from it. A Gradle
+    daemon with another cache is left alone.
+  - *Idle takes every sign, and doubt means a build.* The last mark in the
+    daemon's own log says idle, and is younger than the daemon. Nobody on
+    this Mac is connected to it except a Kotlin daemon. No worker and no
+    `gradle` or `gradlew` runs; newer ones start from a jar and do not name
+    their class, so the jars count too. The CPU time stands still over two
+    seconds, which means under 5 % of a core, because an idle Java takes
+    about 1 %. For the Kotlin daemon every Gradle daemon has to be idle. The
+    log also has the output of builds: only the mark is looked for, and no
+    line of it is kept, shown or logged.
+  - *Stopping.* All of it is looked at again after the press, the log and
+    the processes last, right before the signal. The start time goes with
+    the pid, so a pid that was used again is not hit. SIGTERM once, never
+    SIGKILL, then up to 15 seconds of waiting; if one stays, nothing is
+    cleared. After that the usual check starts from the beginning, and
+    whatever uses the cache then is refused as always.
+  - If anything else holds the cache as well, the dialog names it and
+    offers nothing: stopping Gradle would not be enough.
+- **The home folder is a constructor parameter.** The app passes
+  `$HOME`; every test builds a temporary home and the real clearing code
+  runs against it. Under `FLUTTER_TEST` the shared service refuses to
+  know a home at all, and `BRAINROT_VOLUME_READONLY=1` refuses every
+  clearing, so a test build cannot delete anything even by mistake.
+- **Measuring** (lstat over dart:ffi, in isolates, two at a time): the
+  allocated blocks of each file, each hard link once, links never
+  followed, other volumes never entered. Only when the tab opens or "Đo
+  lại" is pressed, never on a timer; the last result is stored — ids,
+  sizes and times only, no file names — shown at once, measured again in
+  the background when older than an hour, and rows fill in as they
+  finish. Leaving the tab kills the measuring isolates. Places under
+  50 MB or missing stay out of the view. "Xoá toàn bộ dữ liệu" deletes
+  the stored measurement and touches no cache.
+- **Clearing, in this order.** The id must name a clearable entry; one
+  clearing at a time. Every folder is verified: really a folder, no
+  symbolic link anywhere between home and it, same device as home,
+  owned by the user — one bad folder refuses the whole entry. Then, right
+  before deleting, what is in use: one system-wide `lsof` for open files,
+  mapped files and working directories, and one `ps` for programs started
+  from there. `ps` is needed because node and python read a script and
+  close it; for the MCP servers that run from `_npx`, `lsof` alone finds
+  nothing. For `_npx` the environment is read as well, since a server may
+  overwrite its command line but its PATH still names the package.
+  macOS's own services do not count: Notification Center holds a file of
+  Playwright's browser open for good, and nobody can close it. They are
+  known by their executable under /System/Library or /usr/libexec, asked
+  from the kernel (`proc_pidpath`), because lsof and `ps -o comm=` repeat
+  whatever a program calls itself. Tools in a bin folder there, such as
+  Ruby, and unknown executables do count.
+  Command lines may carry secrets, so they are only searched for the
+  folder's path and the names of Gradle's programs, never kept, shown or
+  logged. Anything in use refuses the
+  entry and names the programs; for `_npx` only the subfolders nobody
+  uses are cleared. If either tool fails, nothing is cleared. The user
+  confirms in a dialog that names the entry, the size, the place and
+  what gets slower, says it cannot be undone (really deleted, never the
+  Trash — the Trash would free nothing), and keeps the focus on the
+  safe button. The deletion runs in an isolate, checks everything
+  again, leaves a folder alone that is no longer the one it checked,
+  deletes contents rather than the folder itself, removes links as links,
+  chmods the read-only folders of the Go module cache, skips other
+  volumes, counts and passes by what will not go, reports progress and
+  obeys a stop. Afterwards the freed space is the growth
+  in `df`'s free space — shared files free less than they measure, so
+  every size in the list reads "khoảng".
+
+## Alternatives
+
+- A disk browser with a delete button, like DaisyDisk: needs Full Disk
+  Access, and one wrong click loses work. Rejected.
+- Only listing, without clearing: the point is to get space back, and a
+  list alone would send its readers to `rm -rf`.
+- The tools' own commands (`go clean`, `npm cache clean`,
+  `docker system prune`): each has its own flags, failure modes and
+  surprises (OrbStack starts for any docker command), and some caches
+  have no owning tool installed. Deleting verified folder contents is
+  one behaviour, testable once.
+- `du` and Finder sizes: `du` forks a process per folder and reports in
+  blocks anyway; lstat over ffi gives the same numbers, plus the owner,
+  device and link facts the safety checks need.
+- Native Swift for measuring and deleting: faster to walk, but the
+  clearing code would live where flutter test cannot reach it, and this
+  feature is exactly the one that needs its edge cases tested.
+
+## Consequences
+
+- Sizes are allocated blocks with hard links counted once, so they can
+  differ from Finder's logical sizes; freed space is reported from
+  `df`, which purgeable APFS space can make look smaller than the list
+  promised. The words around the numbers say "khoảng" for this reason.
+- `lsof` as the user cannot see into other users' processes; a root
+  process holding a user cache open would not be seen. User caches held
+  by root processes are rare, and the price of a miss is a tool
+  re-downloading, not lost data. macOS also hides the environment of its
+  own programs, but not that of node.
+- The check happens moments before deleting, not during it. A program
+  that starts in between can still lose files of its cache.
+- Dart deletes by path, not relative to an open folder. Another process
+  of the same user that swaps folders at the right microsecond could in
+  theory still redirect a deletion; the check after each listing makes
+  that window as small as it gets without native code.
+- Several unused images that share their data only with each other are all
+  left out of the list, although deleting all of them would free it. Once
+  only one of them is left, its size becomes its own and it is listed.
+- Between the last look at an image and Docker's deleting it lie a few
+  milliseconds in which a finished build could move the name to a new
+  image. The API has no request that prevents this for a name: one by id
+  is refused for an image with several names, and skips the check for
+  containers that mount the image.
+- The answers of Docker are read in the form of its newest API version. If
+  a later Docker drops the lists that are read here, the row disappears.
+- A uv environment that runs all day keeps its cache from being cleared
+  until it is closed.
+- A build that begins in the few milliseconds between the last look and
+  the signal is stopped with its daemon; Gradle then says that the daemon
+  disappeared, and the build has to be started again.
+- A shell counts as a user of a cache while its command line names the
+  folder, so a script that works in `~/.gradle/caches` leads to the plain
+  refusal. That is on the safe side.
+- Some build tools keep a worker of Gradle alive between two builds. That
+  counts as a build, and the button does not appear until it is gone.
+- A cache the catalog does not know is not shown. New entries are one
+  catalog line, two strings and a test run.
+- The page builds afresh on every visit (staysAlive is false), so the
+  chosen tab lives in `BackgroundTabs.current` for as long as the app
+  runs, like a zoom level.

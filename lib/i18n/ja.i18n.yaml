@@ -1,0 +1,649 @@
+# 日本語. The source is vi.i18n.yaml, which also explains the keys; the terms
+# and the tone are in docs/i18n/glossary.md.
+#
+# A headline only breaks its line after 、 and 。 and at "\u200B", never inside
+# a word. Long headlines without a comma need one.
+
+ui:
+  day: 日
+  week: 週
+  month: 月
+  rules: アプリとルール
+  focus: 集中
+  zoomLabel: 表示
+
+  group:
+    work: 仕事
+    distracting: 気が散るもの
+    other: その他
+
+  focusType:
+    work: 仕事
+    study: 勉強
+    creative: 創作
+    general: 集中
+    pomodoro: ポモドーロ
+    deepWork: ディープワーク
+    meeting: 会議
+    activeBreak: 休憩
+
+  healthScore: 健康スコア
+  appsUsed: 使ったアプリ
+  wholeDay: 1日全体
+  pickBlock: タイムラインの区間をクリックすると、詳細が表示されます。
+  changeGroup: グループを変更
+  setLimit: 上限を設定
+  showLess: 一部のみ表示
+  showMore(plural):
+    other: 残り{count}個を表示、{time}
+  moreApps(plural):
+    other: ほか{count}個のアプリ、{time}
+  changeGroupOf: "{app}のグループを変更、現在は{group}"
+  appTooltip: "{app}：{time}、{group}"
+
+  daySentence: 仕事は<work>{work}</work>、Macの使用は合計<total>{total}</total>です。
+  daySentenceWithoutWork: 仕事の時間はまだありません。Macの使用は合計<total>{total}</total>です。
+  emptyDaySentence: 今日の記録はまだありません。
+  emptyDayBody: Macを使うと、タイムラインが少しずつ埋まっていきます。
+
+  permissionSentence: Macの使用時間をまだ記録できません。
+  permissionTitle: Macの使用時間が記録されていません
+  permissionReason: macOSの許可がないため、どのアプリを開いているかを確認できません。記録をオンにするには、「{systemSettings}」を開いて「{privacyAndSecurity}」を選び、次の操作をしてください。
+  permissionStepDeviceControl: 「{deviceControl}」でbrainrotをオンにします。
+  permissionStepAutomation: 「{automation}」で、brainrotによるSystem Eventsの制御を許可します。
+
+  away: 離席
+  span: "{start}〜{end}"
+  block: "{group}：{span}"
+  session: "{type}のセッション：{span}"
+  sessionWithScore: "{type}のセッション：{span}、スコア{score}"
+  plannedSession: 予定：{type}、{span}
+  stripLabel(plural):
+    other: 1日のタイムライン、{count}区間
+
+  blockTitle: "{group}、{time}"
+  blockTimes: "{span}、Macの使用は{time}。"
+  blockSession: "{type}のセッションあり。"
+  blockSessionWithScore: "{type}のセッションあり、スコア{score}。"
+
+  understood: 了解
+  newAchievement: 新しい実績
+  timeInApp: "{app}で{time}"
+  focusStreak(plural):
+    other: 今日は集中セッションが{count}回続いています。
+
+  achievement:
+    focusStarter: 好調なスタート：集中セッション5回。
+    focusMaster: 集中の達人：セッション10回。
+    deepWorker: ディープワーク：今日は2時間集中しました。
+    focusLegend: 伝説級：20回以上の連続セッション。
+
+  reminderMessage(map):
+    subtle_time_check: このまま続けますか、それともここでやめますか？
+    subtle_breath: 少し手を止めて、深呼吸しましょう。
+    gentle_focus_reminder: 何をするためにこのアプリを開きましたか？
+    gentle_time_awareness: このまま続けますか、それとも少し休みますか？
+    mindful_intention: 続けるなら、何をやり遂げたいですか？
+    mindful_check_in: 今の気分はどうですか？　これは役に立っていますか？
+    reflective_purpose: 今日は何が終わったら満足できそうですか？
+    reflective_values: これは本当に時間を使いたいことですか？
+  reminderSuggestions(map):
+    gentle_focus_reminder:
+      - さっと見るだけ
+      - 5分だけ
+      - 決まった用事を1つ
+    gentle_time_awareness:
+      - あと10分
+      - 少し休憩
+      - 別のことに切り替え
+    mindful_intention:
+      - 新しいことを学ぶ
+      - 誰かと話す
+      - 少し気晴らし
+      - 特定の情報を探す
+    mindful_check_in:
+      - 問題なし、このまま続ける
+      - そろそろ休憩
+      - もっと役に立つことに切り替え
+    reflective_purpose:
+      - 自分のための作業をする
+      - 友だちに電話する
+      - 新しいことを学ぶ
+      - 自分をいたわる
+    reflective_values:
+      - はい、大切なことです
+      - そうかも。でも気をつけたい
+      - いいえ、別のことをします
+
+format:
+  underOneMinute: 1分未満
+  hours(plural):
+    other: "{count}時間"
+  minutes(plural):
+    other: "{count}分"
+  seconds(plural):
+    other: "{count}秒"
+  hoursAndMinutes: "{hours}{minutes}"
+  minutesAndSeconds: "{minutes}{seconds}"
+  shortUnderOneMinute: <1分
+  shortMinutes: "{minutes}分"
+  shortHours: "{hours}時間"
+  shortHoursAndMinutes: "{hours}時間{minutes}分"
+  hourOfDay: "{hour}時"
+  datePattern: M月d日(E)
+  datePatternWithYear: y年M月d日(E)
+  monthPattern: y年M月
+  shortWeekdays:
+    - 月
+    - 火
+    - 水
+    - 木
+    - 金
+    - 土
+    - 日
+  listComma: 、
+  listAnd: と
+  sentenceSpace: ""
+
+  gigabytes: "{number} GB"
+  megabytes: "{number} MB"
+  kilobytes: "{number} KB"
+  bytes: "{number} B"
+
+macos:
+  systemSettings: システム設定
+  privacyAndSecurity: プライバシーとセキュリティ
+  deviceControl: デバイスの制御とデータへのアクセス
+  automation: オートメーション
+  notifications: 通知
+  trash: ゴミ箱
+
+background:
+  place: バックグラウンド
+  headline(plural):
+    zero: "バックグラウンドで動作中の\u200Bアプリはありません。"
+    other: "バックグラウンドで\u200B<total>{count}個のアプリ</total>が動作しています。"
+  reading: アプリの一覧を読み込んでいます。
+  unavailable: "このMacではバックグラウンドの\u200Bアプリを読み取れません。"
+  cpuMeaning: CPU時間とは、プロセッサが実際にそのアプリのために働いた時間です。全コアの合計なので、放置しているアプリでも何時間にもなることがあります。
+  sinceWhen: 今日の数値は、brainrotが計測を始めた{time}以降のものです。
+  macOSLeftOut(plural):
+    other: macOS自体のプロセス{count}個は含まれていません。
+  approximateMeaning: ≈の付いたメモリの値は概算です。
+
+  sortLabel: 並べ替え
+  sort:
+    cpu: CPU
+    memory: メモリ
+    background: バックグラウンド
+  columnApp: アプリ
+  columnBackground: バックグラウンド
+  columnCpu: 今日のCPU
+  columnMemory: メモリ
+
+  notOpenedToday: 今日は未使用
+  onlyHelpers: 補助プロセスのみ
+  runsAsSystem: システム権限
+  toolsRow: その他のツールとサービス
+  processCount(plural):
+    other: "{count}プロセス"
+
+  factBackground: 今日はバックグラウンドで{time}
+  factCpu: CPU {time}
+  factMemory: メモリ{memory}
+
+  dayLine(plural):
+    other: バックグラウンドで{count}個、{app} {memory}
+  pastDayLine(plural):
+    other: この日はバックグラウンドで{count}個、{app} {memory}
+
+focus:
+  chooserEyebrow: 集中
+  chooserHeadline: 集中セッションを始めましょう。
+  sessionKindLabel: セッションの種類
+  freeLength: 自由に設定
+  lengthLabel: 長さ
+  shorter: 5分短く
+  longer: 5分長く
+  distractingAppsTitle: 気が散るアプリ
+  modeChosen: 選んだアプリ
+  modeAllOthers: それ以外すべて
+  modeChosenHint: 選んだアプリを、気が散るアプリとして数えます。
+  modeAllOthersHint: 選んだアプリ以外をすべて、気が散るアプリとして数えます。
+  noBlocking: アプリはブロックされません。気が散るアプリを開くと、スコアが下がるだけです。
+  noAppsChosen: アプリが選ばれていないため、セッションにスコアは付きません。
+  noAppsToOffer: 選べるアプリの記録がまだありません。
+  start: 開始
+  planForLater: 予定を追加…
+  kindWithLength: "{type} · {length}"
+  startLabel: "{type}を開始、{length}"
+  sessionStripLabel(plural):
+    other: 集中セッションのタイムライン、気が散った回数は{count}回
+  appCounts: "{app}、気が散るアプリに含まれています"
+  appDoesNotCount: "{app}、気が散るアプリに含まれていません"
+
+  runningEyebrow: "{type}、{length}"
+  remaining: 残り時間です。
+  remainingInApp: 残り時間です。現在のアプリは<app>{app}</app>です。
+  pausedNow: 一時停止中です。
+  pause: 一時停止
+  resume: 再開
+  end: 終了
+  noDistractionsYet: まだ一度も気が散っていません。
+  notTracked: このセッションでは、気が散った回数を記録していません。
+  distractionLine(plural):
+    other: 気が散った回数は{count}回、合計{time}：{apps}
+  countsAsDistraction: 気が散るアプリ：{apps}
+  allExceptAllowed: 気が散るアプリ：{apps}以外のすべて
+  pausedFor: 一時停止の時間：{time}
+  machineSlept: Macが{time}スリープしていました。この時間は含まれません。
+  minuteAxis: "{minutes}分"
+  remainingLabel: 残り{time}
+
+  headerRunning: 集中 · {clock}
+  headerPaused: 一時停止中
+  headerRunningLabel: 集中セッション中、残り{time}。セッションを開く。
+
+  resultEyebrow: セッション終了
+  resultHeadline: <work>{time}</work>集中しました。
+  resultScore: スコア：{score}
+  resultNoScore: スコアなし：気が散った回数を記録していませんでした。
+  resultNoDistractions: 一度も気が散りませんでした。
+  endedEarly: 目標の時間より前に、セッションを終えました。
+  endedBySleep: Macのスリープが長すぎたため、セッションは{time}に終了しました。
+  reachedTarget: 目標の{length}を達成しました。
+  backToDay: 日表示に戻る
+  newSession: 新しいセッション
+
+  finishedTitle: "{type}のセッションが終了"
+  finishedBody: "{time}集中しました。"
+  finishedBodyWithScore: "{time}集中しました。スコアは{score}です。"
+  stoppedTitle: "{type}のセッションが途中で終了"
+
+  upcomingToday: 予定：<type>{type}</type>、{time}から{length}
+  upcomingTomorrow: 予定：<type>{type}</type>、明日{time}から{length}
+  today: 今日
+  tomorrow: 明日
+  edit: 編集
+  delete: 削除
+  save: 保存
+  cancel: キャンセル
+  planTitle: 集中セッションの予定
+  planTimeLabel: 開始時刻
+  earlier15: 15分早く
+  later15: 15分遅く
+  timeFieldLabel: 開始時刻、例：16:00
+  timeInvalid: 時刻が正しくありません。
+  timeInPast: この時刻は過ぎています。
+  planSaved: 予定を追加しました。
+  planToday: "{type}、{time}から{length}"
+  planTomorrow: "{type}、明日{time}から{length}"
+  editOf: 編集：{plan}
+  deleteOf: 削除：{plan}
+
+  planDueTitle: "{type}の時間です"
+  planDueBody: 開始するには「集中」を開いてください。そのままにすると、この予定は自動的に消えます。
+  planDueBanner: "{type}の時間です（{time}）。"
+  startPlanned: "{type}を開始"
+  skipPlanned: スキップ
+
+history:
+  previousDay: 前の日
+  nextDay: 次の日
+  today: 今日
+  previousMonth: 前の月
+  nextMonth: 次の月
+  thisMonth: 今月
+
+  yesterday:
+    workAndTotal: 昨日の仕事は<work>{work}</work>、Macの使用は合計<total>{total}</total>でした。
+    noWorkButTotal: 昨日は仕事の時間がありませんでした。Macの使用は合計<total>{total}</total>でした。
+    work: 昨日の仕事は<work>{work}</work>でした。
+    noWork: 昨日は仕事の時間がありませんでした。
+    total: 昨日のMacの使用は<total>{total}</total>でした。
+  thatDay:
+    workAndTotal: この日の仕事は<work>{work}</work>、Macの使用は合計<total>{total}</total>でした。
+    noWorkButTotal: この日は仕事の時間がありませんでした。Macの使用は合計<total>{total}</total>でした。
+    work: この日の仕事は<work>{work}</work>でした。
+    noWork: この日は仕事の時間がありませんでした。
+    total: この日のMacの使用は<total>{total}</total>でした。
+  onlyScoreLeft: この日の記録は、健康スコアだけが残っています。
+  nothingKnown: この日のデータはありません。
+
+  storedTitle: 残っている記録
+  storedReason(plural):
+    other: アプリごとの詳細は{count}日間保存されます。その後は、合計と健康スコアだけが残ります。
+  workUnknown: この日の仕事の時間はわかりません。
+  screenTime: Macの使用
+
+  lastSevenDays: 過去7日間
+  workColumn: 仕事
+  scoreColumn: スコア
+  noDetails: 合計のみ
+  averageScore: 平均スコア
+  weekRow: "{day}日({weekday})"
+  weekPeak: 仕事が最も多いのは<work>{start}時〜{end}時</work>で、1週間の仕事の{share}%を占めます。
+  weekWork: 仕事の時間は<work>{work}</work>です。
+  weekNoWork: 仕事の時間はまだありません。
+  weekEmpty: 記録はまだありません。
+
+  monthWork(plural):
+    other: データのある{count}日間で、仕事は<work>{work}</work>です。
+  monthWorkOfSomeDays(plural):
+    other: "{count}日間で、仕事は<work>{work}</work>です。"
+  monthAverageScore: 健康スコアの平均は<total>{score}</total>です。
+  thisMonthEmpty: 今月の記録はまだありません。
+  monthEmpty: この月のデータはありません。
+  score: スコア{score}
+  olderDays(plural):
+    other: タイムラインは{count}日間保存され、その後は仕事の時間と健康スコアだけが残ります。
+  daysWithoutWorkTime(plural):
+    other: 仕事の時間がわからない日が{count}日あります。
+
+  factNoWork: 仕事の時間なし
+  factWork: 仕事{time}
+  factTotal: Macの使用{time}
+  factScore: 健康スコア{score}
+  factNothing: データなし
+
+input:
+  opens(plural):
+    other: "{count}回使用"
+  keyPresses(plural):
+    other: キー{count}回
+  mouseClicks(plural):
+    other: クリック{count}回
+  typingTime: 入力{time}
+  mouseTime: マウス{time}
+  noData: キーとマウスのデータなし
+  appOpens(plural):
+    other: アプリを{count}回使用
+  dayTimes: 入力{typing} · マウス{mouse}
+  shortOpens(plural):
+    other: "{count}回使用"
+  shortMouseClicks(plural):
+    other: クリック{count}回
+  shortTypingTime: 入力{time}
+  shortMouseTime: マウス{time}
+  asSentence: "{facts}"
+
+  privacyLabel: キーとマウス
+  privacyValue: 回数のみ
+  privacyMeaning: キーを押した回数とクリックの回数だけを数えます。どのキーを押したかは決して記録しません。
+
+menuBar:
+  open: brainrotを開く
+  quit: brainrotを終了
+  start25: 25分間集中
+  openApp: アプリを開く
+  working: 仕事：{time}
+  nothingYet: 仕事の時間はまだありません
+  pause: 一時停止
+  resume: 再開
+  end: 終了
+  remaining: 残り{clock}
+  pausedRemaining: 一時停止中、残り{clock}
+  itemLabel: brainrot、仕事{time}
+  runningItemLabel: "{type}、{remaining}"
+  stripLabelEmpty: 今日のタイムライン、データはまだありません
+  stripLabel: 今日のタイムライン：仕事{work}、Macの使用{total}
+
+  limitNearTitle: "{app}の上限まであと少し"
+  limitNearBody: 今日の上限まで、残り{time}です。
+  limitOverTitle: "{app}の上限に達しました"
+  limitReachedBody: 今日の分を使い切りました。
+  limitOverBody: 今日の上限を{time}超えています。
+  notificationsOffTitle: 通知がオフです
+  notificationsOffBody: ウインドウを隠しているときもリマインダーを受け取るには、「{systemSettings}」›「{notifications}」› brainrotでオンにしてください。
+
+rules:
+  title: アプリごとに1行。設定はすべてここで。
+  searchHint: アプリを検索
+  columnApp: アプリ
+  columnGroup: グループ
+  columnLimit: 1日の上限
+  columnReminder: リマインダー
+  columnToday: 今日
+  none: なし
+  emptyTable: 記録されたアプリはまだありません。Macを使うと、表が少しずつ埋まっていきます。
+  noMatches: 一致するアプリはありません。
+  showMoreApps(plural):
+    other: 残り{count}個のアプリを表示
+  groupOf: "{app}のグループ"
+  limitOf: "{app}の1日の上限"
+  reminderOf: "{app}のリマインダー"
+  cellLabel: "{what}：{value}"
+  todayOf: "{app}、今日：{time}"
+
+  workHoursOnly: 勤務時間中のみ
+  workHoursMeaning: 月曜日から金曜日の9時〜17時にお知らせします。
+  reminderAfter: "{time}後"
+  reminderInWorkHours: "{time}後 · 勤務時間中"
+
+  tracking: 記録
+  trackingOn: オン
+  trackingOff: 一時停止
+  idleLabel: 離席とみなすまでの時間
+  keepLabel: データの保存期間
+  keepValue(plural):
+    other: "{count}日間"
+  keepMeaning: それより古い詳細は自動的に削除されます。合計と健康スコアは残ります。
+
+  language: 言語
+  languageOfMac: Macに合わせる
+
+  notifications: 通知
+  notificationsOn: オン
+  notificationsOff: オフ
+  notificationsNotAsked: 未設定
+  notificationsMeaning: ウインドウを隠しているときのリマインダーに必要です。
+  allowNotifications: 通知をオンにする
+  openSystemSettings: 「{systemSettings}」を開く
+
+  deleteAll: すべてのデータを削除
+  deleteTitle: すべてのデータを削除しますか？
+  deleteWhat: 記録したものをすべて削除します：Macの使用時間、キーとクリックの回数、バックグラウンドのアプリの数値、毎日の健康スコア、集中セッションとその予定、集中の連続記録、使用パターン、リマインダーの履歴、上限の警告の履歴。この操作は取り消せません。
+  deleteKept: 自分で決めたもの（アプリのグループ、上限、リマインダー、設定）は残ります。
+  delete: 削除
+  cancel: キャンセル
+
+volume:
+  tab: ストレージ
+  tabsLabel: このページの項目
+  headline: 約<total>{size}</total>を消去できます。
+  firstMeasuring: 消去できる容量を計測しています。
+  unavailable: このMacでは容量を計測できません。
+  approximateMeaning: 数値は概算です。ハードリンクやAPFSのクローンで共有されているファイルは、削除しても空きがその分だけ増えるとは限りません。
+  measuredWhen: "{time}に計測。"
+  measuringNow: 計測中…
+  remeasure: 再計測
+
+  diskUsed: 使用済み{size}
+  diskClearable: うち消去可能{size}
+  diskFree: 空き{size}
+  diskBarLabel: ディスク：{used}、{clearable}、{free}
+
+  groupTitle:
+    clearNow: すぐに消去できます
+    reviewFirst: 先に確認が必要です
+  groupMeaning:
+    clearNow: 必要になれば自動的に作り直されます。次のビルドやダウンロードが遅くなるだけです。
+    reviewFirst: データや、手作業で入れ直すものが含まれています。確認してから、それぞれのアプリで容量を減らしてください。
+  emptyGroup: 大きなものはありません。
+  showMore(plural):
+    other: 残り{count}項目を表示、{size}
+  showLess: 一部のみ表示
+
+  clearButton: 消去
+  openInFinder: Finderで開く
+  clearButtonLabel: "{name}を消去"
+  clearQuestion: "{name}を消去しますか？"
+  openInFinderLabel: "{name}をFinderで開く"
+  rowLabel: "{name}、{size}"
+
+  entryName(map):
+    go-build: Goのビルドキャッシュ
+    go-mod: 取得済みのGoモジュール
+    gradle: Gradleのキャッシュ
+    npm-cache: npmのキャッシュ
+    npx: npxで実行したパッケージ
+    uv: uvのキャッシュ
+    bun: Bunのキャッシュ
+    updaters: アップデートの残りファイル
+    homebrew: Homebrewのキャッシュ
+    goimports: goimportsのキャッシュ
+    electron: Electronのキャッシュ
+    electron-builder: electron-builderのキャッシュ
+    pip: pipのキャッシュ
+    pnpm: pnpmのキャッシュ
+    xcode-derived: Xcodeのビルドキャッシュ
+    claude-vm: Claudeアプリの仮想マシン
+    android-avd: Androidエミュレータ
+    codex-runtimes: Codexのランタイム
+    codebase-memory: codebase-memoryの索引
+    playwright: Playwrightのブラウザ
+    simulators: XcodeのiOSシミュレータ
+    docker: Docker
+  entryObject(map):
+    go-build: Goのビルドキャッシュ
+    go-mod: 取得済みのGoモジュール
+    gradle: Gradleのキャッシュ
+    npm-cache: npmのキャッシュ
+    npx: npxで実行したパッケージ
+    uv: uvのキャッシュ
+    bun: Bunのキャッシュ
+    updaters: アップデートの残りファイル
+    homebrew: Homebrewのキャッシュ
+    goimports: goimportsのキャッシュ
+    electron: Electronのキャッシュ
+    electron-builder: electron-builderのキャッシュ
+    pip: pipのキャッシュ
+    pnpm: pnpmのキャッシュ
+    xcode-derived: Xcodeのビルドキャッシュ
+    claude-vm: Claudeアプリの仮想マシン
+    android-avd: Androidエミュレータ
+    codex-runtimes: Codexのランタイム
+    codebase-memory: codebase-memoryの索引
+    playwright: Playwrightのブラウザ
+    simulators: XcodeのiOSシミュレータ
+    docker: Docker
+  consequence(map):
+    go-build: Goは最初からビルドし直します。次のビルドは時間がかかります。
+    go-mod: Goは必要に応じてモジュールを再ダウンロードします。非公開のモジュールにはアクセス権が必要です。
+    gradle: Gradleは必要に応じて再ダウンロードし、ビルドし直します。
+    npm-cache: npmは必要に応じてパッケージを再ダウンロードします。
+    npx: 次に実行するとき、npxがパッケージを再ダウンロードします。消去するのは、動作中のプロセスが使っていないパッケージだけです。
+    uv: uvは必要に応じてパッケージを再ダウンロードします。
+    bun: Bunは必要に応じてパッケージを再ダウンロードします。
+    updaters: アップデート待ちのアプリは、アップデートを再ダウンロードします。
+    homebrew: Homebrewは必要に応じて再ダウンロードします。
+    goimports: goimportsは実行時にキャッシュを作り直します。
+    electron: アプリをビルドするとき、Electronを再ダウンロードします。
+    electron-builder: アプリをパッケージ化するとき、electron-builderが再ダウンロードします。
+    pip: pipは必要に応じてパッケージを再ダウンロードします。
+    pnpm: pnpmは必要に応じてパッケージを再ダウンロードします。
+    xcode-derived: Xcodeは最初からビルドし直します。
+    claude-vm: Claudeアプリが使っている仮想マシンです。削除すると、アプリは最初からダウンロードし直すことになります。容量はClaudeアプリの中で減らしてください。
+    android-avd: Androidエミュレータと、その中のデータです。使わないものは、Android StudioのDevice Managerで削除してください。
+    codex-runtimes: ツールがダウンロードしたランタイムです。必要になれば再ダウンロードされます。
+    codebase-memory: codebase-memoryが作成した、ソースコードの索引です。削除すると、最初から索引を作り直すことになります。
+    playwright: 削除しても安全ですが、次にテストを実行する前に、「npx playwright install」でブラウザを再ダウンロードする必要があります。
+    simulators: iOSシミュレータと、その中のデータです。使わないものはXcodeで削除してください。「xcrun simctl delete unavailable」で削除されるのは、このXcodeが対応しなくなったものだけです。
+    docker: 削除したイメージは、必要になったら再びビルドするかプルする必要があります。
+  dockerPlace: OrbStackの仮想マシン内
+
+  dockerSummary: 未使用のイメージ{images} · ビルドキャッシュ{cache}
+  dockerVolumes(plural):
+    other: 現在どのコンテナにも使われていないボリュームが{count}個あり、{size}を占めています。プロジェクトのデータベースなど、実際のデータかもしれないため、このアプリはボリュームを削除しません。OrbStackかdockerコマンドでのみ削除できます。
+  dockerPruneButton: "{size}を消去"
+  dockerPruneButtonLabel: Dockerの不要分{size}を消去
+  dockerPruneLabel: Dockerの不要分を消去
+  dockerPruneQuestion: Dockerの不要分を消去しますか？
+  dockerPruneMeaning:
+    images: 「{button}」で削除されるのは、未使用で名前のないイメージだけです。
+    cache: 「{button}」で削除されるのは、未使用のビルドキャッシュだけです。
+    both: 「{button}」で削除されるのは、未使用で名前のないイメージと未使用のビルドキャッシュだけです。
+  dockerConfirmBody:
+    images: 未使用で名前のないイメージ（{images}）を完全に削除します。この操作は取り消せません。削除したイメージは、再びビルドするかプルする必要があります。コンテナ、名前のあるイメージ、ボリュームはそのまま残ります。
+    cache: 未使用のビルドキャッシュ（{cache}）を完全に削除します。この操作は取り消せません。コンテナ、名前のあるイメージ、ボリュームはそのまま残ります。
+    both: 未使用で名前のないイメージ（{images}）と未使用のビルドキャッシュ（{cache}）を完全に削除します。この操作は取り消せません。削除したイメージは、再びビルドするかプルする必要があります。コンテナ、名前のあるイメージ、ボリュームはそのまま残ります。
+
+  images: 名前はあるがどのコンテナも使っていないイメージ
+  deleteImage: 削除
+  deleteImageLabel: イメージ{image}を削除
+  imageWithoutTag: タグなし
+  imageOtherNames(plural):
+    other: ほか{count}個の名前
+  createdUnknown: 作成日不明
+  createdToday: 今日作成
+  createdYesterday: 昨日作成
+  createdDaysAgo(plural):
+    other: "{count}日前に作成"
+  createdMonthsAgo(plural):
+    other: "{count}か月前に作成"
+  createdYearsAgo(plural):
+    other: "{count}年以上前に作成"
+  moreImages(plural):
+    other: 残り{count}個のイメージを表示、{size}
+  smallImages(plural):
+    other: ほかに{count}個のイメージがありますが、一覧には表示していません。データをほかのイメージと共有しているか、もともと小さいため、1つずつ削除しても空きはほとんど増えません。
+
+  imageDialogTitle: イメージの削除
+  imageDialogQuestion: このイメージを削除しますか？
+  imageHasNames(plural):
+    other: これらは同じイメージの{count}個の名前で、イメージと一緒になくなります。
+  imageConfirmBody: このイメージだけが使っている約{size}を完全に削除します。この操作は取り消せません。必要になったら、再びプルしてください。このMacでビルドし、まだどこにもプッシュしていないイメージは、ビルドし直す必要があります。
+  imageChecking: このイメージを使っているコンテナがないか確認しています…
+  imageDeleting: イメージを削除しています…
+  imageInUse(plural):
+    other: 削除していません。このイメージはコンテナ{containers}が使っています。
+  imageChanged: 確認したときからイメージが変わっているため、削除を中止しました。一覧を読み込み直しました。
+  imageRefused: Dockerがこのイメージの削除を拒否しました。ほかのイメージかコンテナが必要としている可能性があります。
+  imageSilent: Dockerが応答しないため、何も削除していません。後でもう一度お試しください。
+  imageFailed: 削除中にDockerが応答しなくなったか、エラーになりました。イメージが残っているかどうかはわかりません。一覧を読み込み直しました。
+  imageNamesGone(plural):
+    other: なお、イメージの名前{names}はすでに削除されています。
+  imageDeletedUnknownSize: イメージを削除しました。空きがどれだけ増えたかは、Dockerから報告がありません。
+  imageDeletedNothingFreed: イメージを削除しましたが、空きはほとんど増えていません。データをほかのイメージがまだ使っています。
+  imageDeleted: イメージを削除しました。Dockerによると、空きが約{size}増えました。
+
+  dockerClearing: Dockerの不要分を消去しています…
+  dockerFreed: Dockerによると、空きが約{size}増えました。
+  dockerFailed: 消去中にDockerが応答しなくなったため、どれだけ消去できたかわかりません。OrbStackで確認してから、再計測してください。
+
+  confirmBody: "{place}の約{size}を完全に削除します。「{trash}」には入らず、この操作は取り消せません。"
+  cancel: キャンセル
+  confirmClear: 完全に削除
+  checking: 使用中のものがないか確認しています…
+  inUse(plural):
+    other: 消去していません。{programs}がここを使っています。終了してから、もう一度お試しください。
+  unnamedProgram: プロセス{pid}
+  gradleIdle: Gradleがバックグラウンドで動作し、ここを使っていますが、ビルドはしていません。次のビルドのとき、Gradleは自動的に起動します。
+  later: 後で
+  stopGradle: 停止してキャッシュを消去
+  gradleBuilding: Gradleがビルド中のため、消去していません。ビルドが終わってから、もう一度お試しください。
+  gradleStopping: Gradleを停止しています…
+  gradleStays(plural):
+    other: 停止を求めましたが、{helpers}がまだ動作しているため、何も消去していません。数分後にもう一度お試しください。
+  checkFailed: ここを使っているアプリがあるか確認できなかったため、何も消去していません。
+  unsafePath: フォルダが想定と違うため、何も消去していません。
+  clearing(plural):
+    other: 消去中… {count}項目、{size}を削除しました。
+  stop: 停止
+  close: 閉じる
+  freed: "{size}空きました（空き容量の増加分で計測）。"
+  clearedWithoutDf(plural):
+    other: 消去が終わりました。{count}項目、{size}を削除しました。空き容量の増加分は、今回は計測できませんでした。
+  stoppedAfter(plural):
+    other: "{count}項目、{size}を削除したところで停止しました。残りはそのままです。"
+  stoppedBeforeAny: 停止しました。何も削除していません。
+  leftBehind(plural):
+    other: "{count}項目を削除できませんでした：{reasons}。"
+  leftReason:
+    permission: アクセス権がない
+    busy: 使用中
+    otherVolume: 別のディスクにある
+    unsafe: 想定と違う
+    unknown: その他のエラー
+  skippedInUse(plural):
+    other: "{programs}が使っているため、{count}個のパッケージを残しました。"
