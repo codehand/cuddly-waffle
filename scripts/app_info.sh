@@ -1,4 +1,4 @@
-# Shared by build_signed.sh and install.sh, which source it from the project root.
+# Shared by the other scripts, which source it from the project root.
 
 stop() {
     echo "❌ Error: $*" >&2

@@ -84,6 +84,8 @@ Use the last two commands for updates as well. `BACKUP` is the name of the backu
 
 macOS will ask whether the app may control System Events. Allow it, otherwise the app can't see which app is in front. If you said no, the Day view tells you which switches to turn on. Reminders need notifications, which you turn on in Apps and rules.
 
+A package from `make package` runs only on Macs with Apple silicon, and it is not signed with a certificate, so macOS blocks a downloaded copy. Move the app to Applications, try to open it once, then choose Open Anyway in System Settings > Privacy & Security.
+
 Closing the window only hides it. To quit, use the menu bar or Cmd+Q.
 
 ### Go back to the version before
@@ -132,6 +134,8 @@ defaults export com.example.brainrot /tmp/brainrot.plist
 BRAINROT_EXPORT=/tmp/brainrot.plist BRAINROT_IMAGES=/tmp/brainrot-images \
   flutter test test/tools/export_preview_test.dart
 ```
+
+`make package` builds the app and packs it into `release/`, with a checksum.
 
 To copy the app to a Mac without the source, pack it with `ditto`. `zip -r` breaks the signature.
 

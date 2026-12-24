@@ -1,6 +1,6 @@
 # Cuddly Waffle Build & Package Makefile
 
-.PHONY: help build build-signed install package quick-package clean release
+.PHONY: help build build-signed install package clean release
 
 # Default target
 help:
@@ -18,9 +18,8 @@ help:
 	@echo "                        (BACKUP=<name> names the backup)"
 	@echo ""
 	@echo "📦 Package Commands:"
-	@echo "  make package        - Full package with checksums"
-	@echo "  make quick-package  - Quick package"
-	@echo "  make release        - Build + Package"
+	@echo "  make package        - Build the app and pack it into release/, with a checksum"
+	@echo "  make release        - The same, then list release/"
 	@echo ""
 	@echo "🧹 Utility Commands:"
 	@echo "  make clean          - Clean build files"
@@ -49,14 +48,7 @@ install:
 
 # Package commands
 package: build
-	@echo "📦 Creating full package..."
-	chmod +x scripts/package_release.sh
-	./scripts/package_release.sh
-
-quick-package: build
-	@echo "📦 Creating quick package..."
-	chmod +x scripts/quick_package.sh
-	./scripts/quick_package.sh
+	./scripts/simple_package.sh
 
 release: package
 	@echo "🎉 Release ready!"
