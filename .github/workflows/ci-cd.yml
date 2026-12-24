@@ -22,7 +22,10 @@ jobs:
   # Job 1: Build and Test
   build-and-test:
     name: Build and Test
-    runs-on: ubuntu-latest
+    # The app is for macOS and so are its tests: they read real files with
+    # lstat, call lsof, and compare images of text. On Linux 109 of them fail
+    # and the image tests are skipped.
+    runs-on: macos-latest
     
     steps:
     - name: Checkout code
@@ -67,9 +70,9 @@ jobs:
     runs-on: macos-latest
     needs: build-and-test
     # Desktop release builds run only for published releases, never on branch
-    # pushes: macOS/Windows runners are expensive and master pushes should not
-    # start them. (The old 'refs/heads/main' condition could never match anyway,
-    # since the default branch is 'master'.)
+    # pushes: they take long and master pushes should not start them. (The old
+    # 'refs/heads/main' condition could never match anyway, since the default
+    # branch is 'master'.)
     if: github.event_name == 'release'
     
     steps:
