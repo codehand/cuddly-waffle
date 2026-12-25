@@ -15,6 +15,12 @@ class FakeClock {
 
 ProcessResult okResult(String appName) => ProcessResult(0, 0, '$appName\n', '');
 
+/// Where every test starts: a morning, never the real time. A session that
+/// crosses midnight is stored as one record per day, so a test that lets an
+/// hour or two pass would find a record too many when run late in the
+/// evening.
+final DateTime morning = DateTime(2026, 12, 24, 10);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -54,8 +60,7 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await StorageService.instance.saveAppUsage([]);
-    clock = FakeClock(DateTime.fromMillisecondsSinceEpoch(
-        DateTime.now().millisecondsSinceEpoch));
+    clock = FakeClock(morning);
     lastInputAt = clock.current;
     screenLockedState = false;
     displayAsleepState = false;
@@ -394,7 +399,7 @@ void main() {
   group('midnight', () {
     test('a session crossing midnight is stored as one record per day',
         () async {
-      final base = DateTime.now();
+      final base = morning;
       clock = FakeClock(DateTime(base.year, base.month, base.day, 23, 58, 11));
       lastInputAt = clock.current;
       final midnight = DateTime(base.year, base.month, base.day + 1);
@@ -456,7 +461,7 @@ void main() {
     });
 
     test('the open session splits at midnight like stored records', () async {
-      final base = DateTime.now();
+      final base = morning;
       clock = FakeClock(DateTime(base.year, base.month, base.day, 23, 58, 41));
       lastInputAt = clock.current;
       final midnight = DateTime(base.year, base.month, base.day + 1);

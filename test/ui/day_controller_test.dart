@@ -29,6 +29,10 @@ void main() {
   late int notified;
 
   setUp(() async {
+    // The services ask AppClock which day it is. They get the controller's
+    // time, not the real one, which may have reached the next day since
+    // [midnight] was worked out.
+    AppClock.use(() => at(18));
     SharedPreferences.setMockInitialValues({});
     DailyResetService.resetInstanceForTesting();
     await storage.saveAppUsage([]);
@@ -45,6 +49,7 @@ void main() {
   tearDown(() {
     controller.dispose();
     DailyResetService.resetInstanceForTesting();
+    AppClock.use(null);
   });
 
   // Issue #29: the dashboard took the first five apps as they were stored.
