@@ -279,6 +279,7 @@ final List<String> madeUpNames = [
     for (final path in entry.paths) '~/$path',
     if (entry.patternParent != null)
       '~/${entry.patternParent}/*${entry.patternSuffix}',
+    if (entry.nested case final nested?) '~/${nested.root}/${nested.shown}',
   ],
   for (final image in sampleDocker.images) ...[image.title, ...image.names],
 ];

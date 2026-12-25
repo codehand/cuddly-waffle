@@ -306,6 +306,7 @@ class _VolumeViewState extends State<VolumeView> {
                   key: ValueKey(entry.id),
                   entry: entry,
                   bytes: measurement.sizeOf(entry),
+                  isUnreadable: measurement.isUnreadable(entry),
                   isFirst: index == 0,
                   isOpen: _open == entry.id,
                   onToggle: () => setState(() {
@@ -317,6 +318,7 @@ class _VolumeViewState extends State<VolumeView> {
                 if (_open == entry.id)
                   _EntryDetail(
                     entry: entry,
+                    isUnreadable: measurement.isUnreadable(entry),
                     docker: entry.isDocker ? measurement.docker : null,
                     images: _images(entry),
                   ),
@@ -398,9 +400,11 @@ class _VolumeViewState extends State<VolumeView> {
 
   /// The button at the end of a row. Clearing is offered on the row itself,
   /// greyed out while another clearing runs or this build may not clear.
-  /// Docker has none while there is nothing for it to do.
+  /// Docker has none while there is nothing for it to do, and neither has a
+  /// folder that could not be read: nobody knows what is in it.
   Widget? _button(VolumeEntry entry, VolumeMeasurement measurement) {
     final data = widget.data;
+    if (measurement.isUnreadable(entry)) return null;
     if (entry.isDocker) {
       final usage = data.docker?.usage;
       if (usage == null || usage.prunable == 0) return null;
@@ -515,6 +519,7 @@ class _EntryRow extends StatelessWidget {
     super.key,
     required this.entry,
     required this.bytes,
+    required this.isUnreadable,
     required this.isFirst,
     required this.isOpen,
     required this.onToggle,
@@ -526,6 +531,10 @@ class _EntryRow extends StatelessWidget {
 
   /// 0 when there is nothing to clear here; the row then shows no size.
   final int bytes;
+
+  /// macOS did not let the folder be read; the row says so where its size
+  /// would stand.
+  final bool isUnreadable;
   final bool isFirst;
   final bool isOpen;
   final VoidCallback onToggle;
@@ -552,7 +561,11 @@ class _EntryRow extends StatelessWidget {
             EdgeInsets.fromLTRB(12, 13, buttonWidth + 26, 13),
           ),
           child: Semantics(
-            label: VolumeStrings.rowLabel(entry.id, bytes),
+            label: VolumeStrings.rowLabel(
+              entry.id,
+              bytes,
+              isUnreadable: isUnreadable,
+            ),
             expanded: isOpen,
             excludeSemantics: true,
             child: Row(
@@ -577,7 +590,10 @@ class _EntryRow extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (bytes > 0) ...[
+                if (isUnreadable) ...[
+                  const SizedBox(width: 10),
+                  Text(VolumeStrings.unreadable, style: UiText.muted),
+                ] else if (bytes > 0) ...[
                   const SizedBox(width: 10),
                   TabularText(
                     VolumeStrings.size(bytes),
@@ -604,11 +620,15 @@ class _EntryRow extends StatelessWidget {
 class _EntryDetail extends StatelessWidget {
   const _EntryDetail({
     required this.entry,
+    required this.isUnreadable,
     required this.docker,
     required this.images,
   });
 
   final VolumeEntry entry;
+
+  /// macOS did not let the folder be read; the first thing to say then.
+  final bool isUnreadable;
   final DockerUsage? docker;
 
   /// The images of the Docker row, while Docker answers.
@@ -627,6 +647,7 @@ class _EntryDetail extends StatelessWidget {
         children: [
           Text(VolumeStrings.place(entry), style: UiText.small),
           for (final text in [
+            if (isUnreadable) VolumeStrings.unreadableMeaning,
             if (docker != null) ...[
               ?VolumeStrings.dockerSummary(docker),
               if (docker.prunable > 0) VolumeStrings.dockerPruneMeaning(docker),

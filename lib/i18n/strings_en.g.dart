@@ -586,6 +586,8 @@ class _Translations$volume$en implements Translations$volume$vi {
 	@override String clearQuestion({required Object name}) => 'Clear ${name}?';
 	@override String openInFinderLabel({required Object name}) => 'Open ${name} in Finder';
 	@override String rowLabel({required Object name, required Object size}) => '${name}, ${size}';
+	@override String get unreadable => 'macOS denied access';
+	@override String unreadableMeaning({required Object button}) => 'macOS didn\'t let brainrot read this folder, because it belongs to another program, so its size is unknown. If macOS asks whether brainrot may access data from other apps, allow it, then press “${button}”.';
 	@override Map<String, String> get entryName => {
 		'go-build': 'Go build cache',
 		'go-mod': 'Downloaded Go modules',
@@ -607,6 +609,7 @@ class _Translations$volume$en implements Translations$volume$vi {
 		'codex-runtimes': 'Codex runtimes',
 		'codebase-memory': 'codebase-memory index',
 		'playwright': 'Playwright browsers',
+		'photo-analysis': 'Unfinished copies from macOS photo analysis',
 		'simulators': 'Xcode iOS simulators',
 		'docker': 'Docker',
 	};
@@ -631,6 +634,7 @@ class _Translations$volume$en implements Translations$volume$vi {
 		'codex-runtimes': 'the Codex runtimes',
 		'codebase-memory': 'the codebase-memory index',
 		'playwright': 'the Playwright browsers',
+		'photo-analysis': 'the unfinished copies from macOS photo analysis',
 		'simulators': 'the Xcode iOS simulators',
 		'docker': 'Docker',
 	};
@@ -655,6 +659,7 @@ class _Translations$volume$en implements Translations$volume$vi {
 		'codex-runtimes': 'These are runtimes that tools have downloaded; the tools download them again when needed.',
 		'codebase-memory': 'This is the index of source code that codebase-memory has made; without it, the tool has to index everything again.',
 		'playwright': 'Safe to delete, but before the next test run you have to download the browsers again with “npx playwright install”.',
+		'photo-analysis': 'Only the unfinished copies of models that macOS photo analysis left behind are deleted; they hold no photos or documents. Finished models stay, and so does any copy that is in use or was written a moment ago.',
 		'simulators': 'These are the iOS simulators and the data in them. To delete the ones you don\'t use, open Xcode; “xcrun simctl delete unavailable” only deletes those that your Xcode no longer supports.',
 		'docker': 'A deleted image has to be built or pulled again when you need it.',
 	};
@@ -748,6 +753,8 @@ class _Translations$volume$en implements Translations$volume$vi {
 	);
 	@override String get checkFailed => 'Couldn\'t check whether an app is using this, so nothing was cleared.';
 	@override String get unsafePath => 'The folder isn\'t what the app expected, so nothing was cleared.';
+	@override String get unreadableNow => 'macOS didn\'t allow this folder to be read, so nothing was cleared.';
+	@override String get copiesBusy => 'Nothing was cleared: these copies are in use or were written a moment ago. Try again in a few minutes.';
 	@override String clearing({required num n, required Object count, required Object size}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
 		one: 'Clearing… ${count} item deleted, ${size}.',
 		other: 'Clearing… ${count} items deleted, ${size}.',
@@ -772,6 +779,10 @@ class _Translations$volume$en implements Translations$volume$vi {
 	@override String skippedInUse({required num n, required Object count, required Object programs}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
 		one: '${count} package was kept because it is in use by ${programs}.',
 		other: '${count} packages were kept because they are in use by ${programs}.',
+	);
+	@override String copiesKept({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${count} copy was kept because it is in use or was written a moment ago.',
+		other: '${count} copies were kept because they are in use or were written a moment ago.',
 	);
 }
 

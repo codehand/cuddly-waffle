@@ -505,6 +505,8 @@ volume:
   clearQuestion: Clear {name}?
   openInFinderLabel: Open {name} in Finder
   rowLabel: "{name}, {size}"
+  unreadable: macOS denied access
+  unreadableMeaning: macOS didn't let brainrot read this folder, because it belongs to another program, so its size is unknown. If macOS asks whether brainrot may access data from other apps, allow it, then press “{button}”.
 
   entryName(map):
     go-build: Go build cache
@@ -527,6 +529,7 @@ volume:
     codex-runtimes: Codex runtimes
     codebase-memory: codebase-memory index
     playwright: Playwright browsers
+    photo-analysis: Unfinished copies from macOS photo analysis
     simulators: Xcode iOS simulators
     docker: Docker
   entryObject(map):
@@ -550,6 +553,7 @@ volume:
     codex-runtimes: the Codex runtimes
     codebase-memory: the codebase-memory index
     playwright: the Playwright browsers
+    photo-analysis: the unfinished copies from macOS photo analysis
     simulators: the Xcode iOS simulators
     docker: Docker
   consequence(map):
@@ -573,6 +577,7 @@ volume:
     codex-runtimes: These are runtimes that tools have downloaded; the tools download them again when needed.
     codebase-memory: This is the index of source code that codebase-memory has made; without it, the tool has to index everything again.
     playwright: Safe to delete, but before the next test run you have to download the browsers again with “npx playwright install”.
+    photo-analysis: Only the unfinished copies of models that macOS photo analysis left behind are deleted; they hold no photos or documents. Finished models stay, and so does any copy that is in use or was written a moment ago.
     simulators: These are the iOS simulators and the data in them. To delete the ones you don't use, open Xcode; “xcrun simctl delete unavailable” only deletes those that your Xcode no longer supports.
     docker: A deleted image has to be built or pulled again when you need it.
   dockerPlace: In OrbStack's virtual machine
@@ -664,6 +669,8 @@ volume:
     other: "{helpers} were asked to stop but are still running, so nothing was cleared. Try again in a few minutes."
   checkFailed: Couldn't check whether an app is using this, so nothing was cleared.
   unsafePath: The folder isn't what the app expected, so nothing was cleared.
+  unreadableNow: macOS didn't allow this folder to be read, so nothing was cleared.
+  copiesBusy: "Nothing was cleared: these copies are in use or were written a moment ago. Try again in a few minutes."
   clearing(plural):
     one: Clearing… {count} item deleted, {size}.
     other: Clearing… {count} items deleted, {size}.
@@ -689,3 +696,6 @@ volume:
   skippedInUse(plural):
     one: "{count} package was kept because it is in use by {programs}."
     other: "{count} packages were kept because they are in use by {programs}."
+  copiesKept(plural):
+    one: "{count} copy was kept because it is in use or was written a moment ago."
+    other: "{count} copies were kept because they are in use or were written a moment ago."

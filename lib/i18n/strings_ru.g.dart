@@ -608,6 +608,8 @@ class _Translations$volume$ru implements Translations$volume$vi {
 	@override String clearQuestion({required Object name}) => 'Очистить ${name}?';
 	@override String openInFinderLabel({required Object name}) => 'Открыть ${name} в Finder';
 	@override String rowLabel({required Object name, required Object size}) => '${name}, ${size}';
+	@override String get unreadable => 'macOS не даёт доступа';
+	@override String unreadableMeaning({required Object button}) => 'macOS не даёт brainrot прочитать эту папку, потому что она принадлежит другой программе, поэтому неизвестно, сколько в ней занято. Если macOS спросит, можно ли brainrot получить доступ к данным других приложений, разрешите и нажмите «${button}».';
 	@override Map<String, String> get entryName => {
 		'go-build': 'Кэш сборки Go',
 		'go-mod': 'Загруженные модули Go',
@@ -629,6 +631,7 @@ class _Translations$volume$ru implements Translations$volume$vi {
 		'codex-runtimes': 'Среды выполнения Codex',
 		'codebase-memory': 'Индекс codebase-memory',
 		'playwright': 'Браузеры Playwright',
+		'photo-analysis': 'Незавершённые копии анализа фото в macOS',
 		'simulators': 'Симуляторы iOS из Xcode',
 		'docker': 'Docker',
 	};
@@ -653,6 +656,7 @@ class _Translations$volume$ru implements Translations$volume$vi {
 		'codex-runtimes': 'среды выполнения Codex',
 		'codebase-memory': 'индекс codebase-memory',
 		'playwright': 'папку с браузерами Playwright',
+		'photo-analysis': 'кэш анализа фото в macOS от незавершённых копий',
 		'simulators': 'симуляторы iOS из Xcode',
 		'docker': 'Docker',
 	};
@@ -677,6 +681,7 @@ class _Translations$volume$ru implements Translations$volume$vi {
 		'codex-runtimes': 'Это среды выполнения, загруженные инструментами; при необходимости они загрузятся снова.',
 		'codebase-memory': 'Это индекс исходного кода, созданный инструментом codebase-memory; без него инструменту придётся индексировать всё с нуля.',
 		'playwright': 'Удалять безопасно, но перед следующим запуском тестов браузеры придётся загрузить снова командой «npx playwright install».',
+		'photo-analysis': 'Удаляются только незавершённые копии моделей, которые оставил анализ фото в macOS; фото и документов в них нет. Готовые модели остаются, как и копии, которые сейчас используются или только что записаны.',
 		'simulators': 'Это симуляторы iOS и данные в них. Ненужные удалите в Xcode; команда «xcrun simctl delete unavailable» удаляет только те, которые ваша версия Xcode больше не поддерживает.',
 		'docker': 'Если образ понадобится, его придётся собрать или загрузить снова.',
 	};
@@ -782,6 +787,8 @@ class _Translations$volume$ru implements Translations$volume$vi {
 	);
 	@override String get checkFailed => 'Не удалось проверить, использует ли какое-нибудь приложение эти файлы, поэтому ничего не очищено.';
 	@override String get unsafePath => 'Папка не такая, как ожидалось, поэтому ничего не очищено.';
+	@override String get unreadableNow => 'macOS не даёт прочитать эту папку, поэтому ничего не очищено.';
+	@override String get copiesBusy => 'Ничего не очищено: эти копии сейчас используются или только что записаны. Попробуйте снова через несколько минут.';
 	@override String clearing({required num n, required Object count, required Object size}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n,
 		one: 'Очищаем… удалён ${count} объект, ${size}.',
 		few: 'Очищаем… удалено ${count} объекта, ${size}.',
@@ -811,6 +818,11 @@ class _Translations$volume$ru implements Translations$volume$vi {
 		one: 'Оставлен ${count} пакет из-за работающих программ: ${programs}.',
 		few: 'Оставлено ${count} пакета из-за работающих программ: ${programs}.',
 		many: 'Оставлено ${count} пакетов из-за работающих программ: ${programs}.',
+	);
+	@override String copiesKept({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n,
+		one: 'Оставлена ${count} копия: она используется или только что записана.',
+		few: 'Оставлено ${count} копии: они используются или только что записаны.',
+		many: 'Оставлено ${count} копий: они используются или только что записаны.',
 	);
 }
 

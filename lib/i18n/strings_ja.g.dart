@@ -558,6 +558,8 @@ class _Translations$volume$ja implements Translations$volume$vi {
 	@override String clearQuestion({required Object name}) => '${name}を消去しますか？';
 	@override String openInFinderLabel({required Object name}) => '${name}をFinderで開く';
 	@override String rowLabel({required Object name, required Object size}) => '${name}、${size}';
+	@override String get unreadable => 'macOSが読み取りを拒否';
+	@override String unreadableMeaning({required Object button}) => 'このフォルダは別のプログラムのものなので、macOSがbrainrotによる読み取りを許可していません。そのため、どれだけあるか分かりません。brainrotにほかのアプリのデータへのアクセスを許可するかmacOSに尋ねられたら、許可してから「${button}」を押してください。';
 	@override Map<String, String> get entryName => {
 		'go-build': 'Goのビルドキャッシュ',
 		'go-mod': '取得済みのGoモジュール',
@@ -579,6 +581,7 @@ class _Translations$volume$ja implements Translations$volume$vi {
 		'codex-runtimes': 'Codexのランタイム',
 		'codebase-memory': 'codebase-memoryの索引',
 		'playwright': 'Playwrightのブラウザ',
+		'photo-analysis': 'macOSの写真解析が残した未完成のコピー',
 		'simulators': 'XcodeのiOSシミュレータ',
 		'docker': 'Docker',
 	};
@@ -603,6 +606,7 @@ class _Translations$volume$ja implements Translations$volume$vi {
 		'codex-runtimes': 'Codexのランタイム',
 		'codebase-memory': 'codebase-memoryの索引',
 		'playwright': 'Playwrightのブラウザ',
+		'photo-analysis': 'macOSの写真解析が残した未完成のコピー',
 		'simulators': 'XcodeのiOSシミュレータ',
 		'docker': 'Docker',
 	};
@@ -627,6 +631,7 @@ class _Translations$volume$ja implements Translations$volume$vi {
 		'codex-runtimes': 'ツールがダウンロードしたランタイムです。必要になれば再ダウンロードされます。',
 		'codebase-memory': 'codebase-memoryが作成した、ソースコードの索引です。削除すると、最初から索引を作り直すことになります。',
 		'playwright': '削除しても安全ですが、次にテストを実行する前に、「npx playwright install」でブラウザを再ダウンロードする必要があります。',
+		'photo-analysis': '削除するのは、macOSの写真解析が作りかけのまま残したモデルのコピーだけです。写真や書類は含まれていません。完成したモデルはそのまま残り、使用中のコピーや書き込まれたばかりのコピーも残します。',
 		'simulators': 'iOSシミュレータと、その中のデータです。使わないものはXcodeで削除してください。「xcrun simctl delete unavailable」で削除されるのは、このXcodeが対応しなくなったものだけです。',
 		'docker': '削除したイメージは、必要になったら再びビルドするかプルする必要があります。',
 	};
@@ -708,6 +713,8 @@ class _Translations$volume$ja implements Translations$volume$vi {
 	);
 	@override String get checkFailed => 'ここを使っているアプリがあるか確認できなかったため、何も消去していません。';
 	@override String get unsafePath => 'フォルダが想定と違うため、何も消去していません。';
+	@override String get unreadableNow => 'macOSがこのフォルダの読み取りを許可していないため、何も消去していません。';
+	@override String get copiesBusy => '消去していません。これらのコピーは使用中か、書き込まれたばかりです。数分後にもう一度お試しください。';
 	@override String clearing({required num n, required Object count, required Object size}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ja'))(n,
 		other: '消去中… ${count}項目、${size}を削除しました。',
 	);
@@ -727,6 +734,9 @@ class _Translations$volume$ja implements Translations$volume$vi {
 	@override late final _Translations$volume$leftReason$ja leftReason = _Translations$volume$leftReason$ja._(_root);
 	@override String skippedInUse({required num n, required Object programs, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ja'))(n,
 		other: '${programs}が使っているため、${count}個のパッケージを残しました。',
+	);
+	@override String copiesKept({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ja'))(n,
+		other: '使用中か書き込まれたばかりのコピーを${count}個残しました。',
 	);
 }
 

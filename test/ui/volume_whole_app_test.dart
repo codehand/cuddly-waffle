@@ -17,6 +17,7 @@ VolumeService realService(
   Directory home, {
   String? dockerSocket,
   FakeGradleMac? gradle,
+  DateTime Function()? now,
 }) {
   var free = 500;
   final service = VolumeService.forTesting(
@@ -31,6 +32,7 @@ VolumeService realService(
     df: () async => (total: 1000 * 1000, free: free += 1000),
     docker: dockerSocket == null ? () async => null : null,
     dockerSocket: dockerSocket,
+    now: now,
   );
   addTearDown(service.closeTab);
   return service;
@@ -113,6 +115,52 @@ void main() {
     app.shell.go(AppPlace.background);
     await app.settle();
     expect(find.textContaining('Có thể dọn khoảng'), findsOneWidget);
+
+    await app.close();
+  });
+
+  testWidgets('the unfinished copies of photo analysis are measured and go '
+      'after a word, the finished model stays', (tester) async {
+    final temp = Directory.systemTemp.createTempSync('volume_photo_app');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final home = Directory(temp.resolveSymbolicLinksSync());
+    final folder =
+        '${home.path}/${entryOf('photo-analysis')!.nested!.root}'
+        '/24D70/${'0A1B' * 16}';
+    final copy = Directory('$folder/${'2C3D' * 16}.tmp.501.bundle');
+    File('${copy.path}/H13G.bundle/main/model.bin')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(List.filled(80 * 1000 * 1000, 7));
+    final model =
+        File('$folder/${'2C3D' * 16}.bundle/H13G.bundle/main/model.bin')
+          ..createSync(recursive: true)
+          ..writeAsBytesSync(List.filled(4096, 7));
+    // An hour later: a copy written a moment ago would stay.
+    VolumeService.useForTesting(
+      realService(
+        home,
+        now: () => DateTime.now().add(const Duration(hours: 1)),
+      ),
+    );
+
+    final app = await WholeApp.start(tester, at: DateTime(2027, 1, 9, 9, 0));
+    app.shell.go(AppPlace.background);
+    await app.settle();
+    await app.tap(find.text('Volume'));
+    await arrives(tester, find.text('Bản sao dở dang của phân tích ảnh macOS'));
+
+    await app.tap(find.text('Dọn'));
+    expect(find.textContaining('/*/*/*.tmp.*.bundle'), findsOneWidget);
+    expect(
+      find.textContaining('Model đã hoàn tất được giữ nguyên'),
+      findsOneWidget,
+    );
+    await app.tap(find.text('Xoá hẳn'));
+    await arrives(tester, find.textContaining('Đã giải phóng'));
+    expect(copy.existsSync(), isFalse);
+    expect(model.existsSync(), isTrue);
+    expect(Directory(folder).listSync(), hasLength(1));
+    await app.tap(find.text('Đóng'));
 
     await app.close();
   });

@@ -46,6 +46,8 @@ Background lists the apps that run while you are not using them, and what they c
 
 Storage measures the caches of developer tools such as Go, Gradle and npm, and can clear them. Docker volumes are counted but never deleted, because they may hold a project's database.
 
+It also knows one place of macOS itself. Photo analysis (`mediaanalysisd`) leaves unfinished copies of its models in `~/Library/Containers/com.apple.mediaanalysisd/Data/Library/Caches/com.apple.mediaanalysisd/com.apple.e5rt.e5bundlecache`, which can add up to tens of gigabytes. Storage counts and clears only these copies, named `<hash>.tmp.<number>.bundle`. The finished models stay, and so does a copy that is in use or was written in the last ten minutes. The folder belongs to another program, so macOS may ask whether the app may read it. If macOS says no, the row says so and shows no size.
+
 ### Menu bar
 
 <img src="macos/native_preview/rendered/panel_en.png" width="320" alt="The menu bar panel: work time today, the strip, and a button that starts 25 minutes of focus.">

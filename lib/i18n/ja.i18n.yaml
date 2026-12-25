@@ -480,6 +480,8 @@ volume:
   clearQuestion: "{name}を消去しますか？"
   openInFinderLabel: "{name}をFinderで開く"
   rowLabel: "{name}、{size}"
+  unreadable: macOSが読み取りを拒否
+  unreadableMeaning: このフォルダは別のプログラムのものなので、macOSがbrainrotによる読み取りを許可していません。そのため、どれだけあるか分かりません。brainrotにほかのアプリのデータへのアクセスを許可するかmacOSに尋ねられたら、許可してから「{button}」を押してください。
 
   entryName(map):
     go-build: Goのビルドキャッシュ
@@ -502,6 +504,7 @@ volume:
     codex-runtimes: Codexのランタイム
     codebase-memory: codebase-memoryの索引
     playwright: Playwrightのブラウザ
+    photo-analysis: macOSの写真解析が残した未完成のコピー
     simulators: XcodeのiOSシミュレータ
     docker: Docker
   entryObject(map):
@@ -525,6 +528,7 @@ volume:
     codex-runtimes: Codexのランタイム
     codebase-memory: codebase-memoryの索引
     playwright: Playwrightのブラウザ
+    photo-analysis: macOSの写真解析が残した未完成のコピー
     simulators: XcodeのiOSシミュレータ
     docker: Docker
   consequence(map):
@@ -548,6 +552,7 @@ volume:
     codex-runtimes: ツールがダウンロードしたランタイムです。必要になれば再ダウンロードされます。
     codebase-memory: codebase-memoryが作成した、ソースコードの索引です。削除すると、最初から索引を作り直すことになります。
     playwright: 削除しても安全ですが、次にテストを実行する前に、「npx playwright install」でブラウザを再ダウンロードする必要があります。
+    photo-analysis: 削除するのは、macOSの写真解析が作りかけのまま残したモデルのコピーだけです。写真や書類は含まれていません。完成したモデルはそのまま残り、使用中のコピーや書き込まれたばかりのコピーも残します。
     simulators: iOSシミュレータと、その中のデータです。使わないものはXcodeで削除してください。「xcrun simctl delete unavailable」で削除されるのは、このXcodeが対応しなくなったものだけです。
     docker: 削除したイメージは、必要になったら再びビルドするかプルする必要があります。
   dockerPlace: OrbStackの仮想マシン内
@@ -627,6 +632,8 @@ volume:
     other: 停止を求めましたが、{helpers}がまだ動作しているため、何も消去していません。数分後にもう一度お試しください。
   checkFailed: ここを使っているアプリがあるか確認できなかったため、何も消去していません。
   unsafePath: フォルダが想定と違うため、何も消去していません。
+  unreadableNow: macOSがこのフォルダの読み取りを許可していないため、何も消去していません。
+  copiesBusy: 消去していません。これらのコピーは使用中か、書き込まれたばかりです。数分後にもう一度お試しください。
   clearing(plural):
     other: 消去中… {count}項目、{size}を削除しました。
   stop: 停止
@@ -647,3 +654,5 @@ volume:
     unknown: その他のエラー
   skippedInUse(plural):
     other: "{programs}が使っているため、{count}個のパッケージを残しました。"
+  copiesKept(plural):
+    other: 使用中か書き込まれたばかりのコピーを{count}個残しました。
