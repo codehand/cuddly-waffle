@@ -488,7 +488,7 @@ volume:
   rowLabel: "{name}、{size}"
   unreadable: macOSが読み取りを拒否
   unreadableMeaning: このフォルダは別のプログラムのものなので、macOSがbrainrotによる読み取りを許可していません。そのため、どれだけあるか分かりません。macOSに尋ねられたときに許可しなかった場合、その答えはbrainrotを終了するまで有効です。もう一度尋ねてもらうには、brainrotを終了して開き直し、「{button}」を押してください。「{systemSettings}」でこのフォルダを開けるのは「{privacyAndSecurity}」›「{fullDiskAccess}」だけですが、それはこのフォルダよりはるかに多くのものを開きます。brainrotには必要ありません。
-  asking: macOSが許可を確認中
+  asking: macOSが回答待ち
   askingMeaning: このフォルダは別のプログラムのものなので、brainrotにほかのアプリのデータへのアクセスを許可するか、macOSが尋ねています。その質問はほかのウインドウの後ろに隠れていることがあるので、探してください。答えるまで、どれだけあるか分かりません。
 
   entryName(map):

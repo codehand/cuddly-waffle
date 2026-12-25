@@ -430,6 +430,18 @@ groups, measured with lstat and cleared only through many checks.
     closed and never one that holds it. The places are the fixed folder
     of the cache of photo analysis and each folder chosen for Unity
     projects.
+  - *It looks nowhere else.* The look holds the folder to the check that
+    the measuring or the search begins with, the one of a fixed path for a
+    place of the catalog and the one of a chosen folder for a chosen
+    folder, and lists it only when that check passes or finds it missing.
+    Missing may be a folder that macOS did not even let `lstat` see, and
+    the listing tells the two apart, as it does for the measuring. A link
+    in the place of the folder or on the way to it, somebody else's
+    folder, another volume or a protected folder is never listed. A
+    chosen folder becomes a link when its projects move to another disk;
+    the search always stopped there, and the first version of the look
+    did not: it listed what lay at the other end. A review found that
+    before it was merged.
   - *Waiting is told by time.* No call says that macOS shows a question.
     A look at a folder of this Mac takes no time, so one that has not come
     back after two seconds counts as waiting for the owner. Should a look
@@ -438,16 +450,31 @@ groups, measured with lstat and cleared only through many checks.
     places are measured, the round ends, "Đo lại" works. Its row stands
     first and says "macOS đang hỏi bạn" where the size would stand, has
     no button, and opened it says what macOS asks and that the question
-    may be behind another window. A size or a refusal from an earlier
-    run of the app says nothing any more and is dropped, also from what
-    is stored. A chosen folder says the same beside its name, and the
-    other chosen folders are searched without it. That macOS is asking is
-    itself never stored.
+    may be behind another window. A chosen folder says the same beside
+    its name, and the other chosen folders are searched without it.
   - *One look per place.* While a look is out, measuring again, leaving
     the tab and coming back start no second one: it would only wait
     beside the first. When the look is back, whatever the answer, the
     entry is measured at once, or when the tab opens again if it was
     closed, also when everything else is still fresh.
+  - *What is stored.* A size or a refusal from an earlier run of the app
+    says nothing any more once macOS asks, and is dropped, also from what
+    is stored. In its place the stored measurement names the entry as one
+    it has no answer for (`unanswered` in `volume.json`). An entry without
+    a size is otherwise a folder that is not there, and that one was
+    looked at; this one was not. A tab that opens on a measurement that
+    is still fresh looks again at what has no answer in it, and at
+    nothing else: when the answer came behind a closed tab, and when the
+    app was started again in between, where macOS asks anew. Any answer
+    takes the entry off that list: a size, nothing there, or a refusal.
+    So a folder that is absent, small or refused is never looked at again
+    for this reason. The first package of this change stored no such
+    note and kept only in memory that an answer was owed. On a real Mac
+    the row was then gone after quitting with the question open and
+    opening the app again within the hour: nothing said that the place
+    had not been looked at, no question came, and the total left it out.
+    A file from before the note has none and is read as before, and a
+    measurement in which everything has its answer is written as before.
   - *Clearing.* A clearing of the copies takes the same look first, before
     any of its checks; none of them is left out or done earlier for it.
     While macOS asks, the dialog says so instead of "checking". Calling
@@ -483,7 +510,8 @@ groups, measured with lstat and cleared only through many checks.
   allocated blocks of each file, each hard link once, links never
   followed, other volumes never entered. Only when the tab opens or "Đo
   lại" is pressed, never on a timer; the last result is stored — ids,
-  sizes and times only, no file names — shown at once, measured again in
+  sizes and times only, and the ids it has no answer for because macOS
+  was still asking, no file names — shown at once, measured again in
   the background when older than an hour, and rows fill in as they
   finish. Leaving the tab kills the measuring isolates. Places under
   50 MB or missing stay out of the view. "Xoá toàn bộ dữ liệu" deletes
@@ -647,13 +675,23 @@ groups, measured with lstat and cleared only through many checks.
 - Quitting takes up to three seconds longer while such a look is out, and
   the process then ends without what a normal end runs last. Everything
   the app stores is stored before that.
-- What was not tried in a build, because nobody may answer the question
-  of macOS for the owner: that the row changes when the question appears,
-  what the tab shows after "Don't Allow", that macOS asks again after the
-  app was quit and opened again, and that the app ends within three
-  seconds of quitting while the question is open. On macOS 27 the way to
-  give an app access may differ: from 27.3 on, Apple describes a choice of
-  single protected folders under Full Disk Access.
+- Seen on a real Mac (macOS 15.3.1) with a package of this change, the
+  real question of macOS open and nobody answering it: the row says that
+  macOS is asking and explains it when opened; the other rows are
+  measured; "Đo lại" works; a day without records has the way to the
+  Volume tab; and quitting while the question is open ends after about
+  3.4 seconds, with the data stored and without a crash report.
+- Not seen in a build: what the tab shows after each of the two answers,
+  that macOS asks again once the app was quit and opened again, the
+  dialog of a clearing that meets the question, and a chosen folder that
+  macOS asks about. For these there are only the tests, in which a file
+  stands in for the question. On macOS 27 the way to give an app access
+  may differ: from 27.3 on, Apple describes a choice of single protected
+  folders under Full Disk Access.
+- Between quitting with the question open and the next start, the stored
+  measurement has no row for that place. The tab that opens next looks
+  again at once, so the row is back as "measuring" and then as asking,
+  measured or refused.
 - A copy that `mediaanalysisd` began more than ten minutes ago and will
   still write to, without having a file open in it, is deleted under it.
   The price is that macOS compiles that model once more.

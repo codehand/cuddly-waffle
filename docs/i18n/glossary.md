@@ -99,7 +99,7 @@ also the word for the volumes of Docker.
 | dự án (Unity) | project | プロジェクト | проект | `Library`, `Assets` and the other folders of a project keep their names |
 | Chưa thêm | Not added | 追加していません | Не добавлено | A chosen folder that is not searched; the reason follows |
 | Chỉ macOS dọn được | Only macOS can clear this | macOSだけが消去できます | Очистить может только macOS | The part below both groups: what the app measures but never deletes |
-| macOS đang hỏi bạn | macOS is asking you | macOSが許可を確認中 | macOS ждёт ответа | Where a size would stand while macOS waits for its owner to say whether the app may look into a folder |
+| macOS đang hỏi bạn | macOS is asking you | macOSが回答待ち | macOS ждёт ответа | Where a size would stand while macOS waits for its owner to say whether the app may look into a folder |
 
 ## Never translated
 

@@ -955,9 +955,53 @@ n$project/Temp/UnityLockfile
       final json = sample().toJson();
       (json['entries'] as Map<String, dynamic>)['of-the-future'] = 12345;
       json['unreadable'] = ['of-the-future', 'photo-analysis', 7];
+      json['unanswered'] = ['of-the-future', 'go-mod', 7];
       final read = VolumeMeasurement.fromJson(json);
       expect(read.bytes.containsKey('of-the-future'), isFalse);
       expect(read.unreadable, {'photo-analysis'});
+      expect(read.unanswered, {'go-mod'});
+    });
+
+    // macOS was still asking about a folder when the measuring was stored:
+    // the entry has no size and no refusal, and is not a folder that is
+    // missing. Only this note tells it from one.
+    test('what it has no answer for survives its file', () {
+      final measurement = sample()
+        ..unreadable.clear()
+        ..unanswered.add('photo-analysis');
+      final json = jsonDecode(jsonEncode(measurement.toJson()));
+      expect((json as Map<String, dynamic>)['unanswered'], ['photo-analysis']);
+      final read = VolumeMeasurement.fromJson(json);
+      expect(read.unanswered, {'photo-analysis'});
+      expect(read.unreadable, isEmpty);
+      expect(read.bytes, sample().bytes);
+      // No answer is no row and nothing to clear: the tab says what it is
+      // waiting for from what it sees itself, not from the file.
+      expect(
+        [for (final entry in read.shown(VolumeGroup.clearNow)) entry.id],
+        ['go-build', 'gradle'],
+      );
+      expect(read.clearableBytes, sample().clearableBytes);
+    });
+
+    test('a file from before that was noted is still read, and a file '
+        'without any is what the version before wrote', () {
+      final json = sample().toJson();
+      expect(json.containsKey('unanswered'), isFalse);
+      expect(json.keys, [
+        'at',
+        'diskTotal',
+        'diskFree',
+        'entries',
+        'unreadable',
+        'docker',
+      ]);
+      final read = VolumeMeasurement.fromJson(
+        jsonDecode(jsonEncode(json)) as Map<String, dynamic>,
+      );
+      expect(read.unanswered, isEmpty);
+      expect(read.bytes, sample().bytes);
+      expect(read.unreadable, sample().unreadable);
     });
 
     test('clearable counts only what the buttons could free', () {

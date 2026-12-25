@@ -81,8 +81,9 @@ class VolumeService extends ChangeNotifier {
   /// folder that was chosen, or null when the owner called it off.
   ///
   /// [beforeLook] stands in for the question of macOS: it runs in the
-  /// isolate of a first look, before the look, with the path that is looked
-  /// at, and may take as long as an owner who does not answer. It travels to
+  /// isolate of a first look, right before the folder is listed, with the
+  /// path of that folder, and may take as long as an owner who does not
+  /// answer. A folder that is not listed never gets there. It travels to
   /// that isolate, so it has to be a function that can.
   @visibleForTesting
   VolumeService.forTesting({
@@ -292,10 +293,6 @@ class VolumeService extends ChangeNotifier {
   /// The places among them that have waited longer than [askingAfter].
   final Set<String> _askingPlaces = {};
 
-  /// The entries whose answer came while the tab was closed. They are
-  /// measured when it opens again, also when everything else is still fresh.
-  final Set<String> _owed = {};
-
   /// Whoever waits for a first look right now: the clock that says when
   /// the waiting counts as a question of macOS, and how to end the waiting
   /// before that. No clock of the tab runs on after the tab was left.
@@ -344,13 +341,15 @@ class VolumeService extends ChangeNotifier {
           _remeasureEntry(entry.id);
         }
       }
-      // What macOS asked about while the tab was closed has its answer now.
-      for (final id in _owed.toList()) {
+      // What macOS was still asking about when this was stored has no
+      // answer in it. It is looked at again, however fresh the rest is: the
+      // tab may have been closed when the answer came, or the app may have
+      // ended before anybody answered, and in a new run macOS asks anew.
+      for (final id in _measurement!.unanswered.toList()) {
         if (entryOf(id) case final entry? when _isMeasured(entry)) {
           _remeasureEntry(id);
         }
       }
-      _owed.clear();
     }
   }
 
@@ -373,7 +372,7 @@ class VolumeService extends ChangeNotifier {
 
   /// The view calls this when the tab is left: measuring stops, what is
   /// known stays. A first look that waits for the owner cannot be stopped;
-  /// when it comes back, its entry is only noted for the next opening.
+  /// its entry stays noted as unanswered, and the next opening looks again.
   void closeTab() {
     _isTabOpen = false;
     _generation++;
@@ -399,8 +398,6 @@ class VolumeService extends ChangeNotifier {
     _measurement ??= VolumeMeasurement();
     _fullRound = true;
     _roundAnswered = false;
-    // Everything is measured now.
-    _owed.clear();
     _queue
       ..clear()
       ..addAll([
@@ -499,6 +496,8 @@ class VolumeService extends ChangeNotifier {
             answer.unreadable
                 ? measurement.unreadable.add(id)
                 : measurement.unreadable.remove(id);
+            // Whatever it says, it is an answer.
+            measurement.unanswered.remove(id);
             if (answer.folders case final folders?) {
               _largeFolders[id] = folders;
             } else {
@@ -566,7 +565,9 @@ class VolumeService extends ChangeNotifier {
       if (!await _lookAt(nested.root)) return null;
     } else if (unity != null) {
       // Each chosen folder for itself: the others are searched meanwhile.
-      final isBack = await Future.wait(chosen.map(_lookAt));
+      final isBack = await Future.wait([
+        for (final folder in chosen) _lookAt(folder, isChosen: true),
+      ]);
       searched = [
         for (final (index, folder) in chosen.indexed)
           if (isBack[index]) folder,
@@ -656,10 +657,12 @@ class VolumeService extends ChangeNotifier {
   /// itself goes on waiting, and when it is back, whatever the answer was,
   /// the entries of that place are measured.
   ///
-  /// A place whose look is still out gets no second one.
-  Future<bool> _lookAt(String relative) {
+  /// A place whose look is still out gets no second one. [isChosen] says
+  /// that the place is a folder the owner chose and not one of the catalog:
+  /// the look then asks of it what the search asks.
+  Future<bool> _lookAt(String relative, {bool isChosen = false}) {
     if (_askingPlaces.contains(relative)) return Future.value(false);
-    final look = _looks[relative] ??= _startLook(relative);
+    final look = _looks[relative] ??= _startLook(relative, isChosen);
     final isBack = Completer<bool>();
     late final Timer limit;
     void answer(bool value, {bool isAsking = false}) {
@@ -681,8 +684,8 @@ class VolumeService extends ChangeNotifier {
     return isBack.future;
   }
 
-  Future<void> _startLook(String relative) =>
-      _lookInIsolate(_home!, relative, _beforeLook)
+  Future<void> _startLook(String relative, bool isChosen) =>
+      _lookInIsolate(_home!, relative, isChosen, _beforeLook)
           .then<void>(
             (_) {},
             // Only the kind of trouble: the message could name a folder.
@@ -697,6 +700,11 @@ class VolumeService extends ChangeNotifier {
   /// What is known of the place [relative] is from before macOS began to
   /// ask about it: from an earlier run of the app, which had an answer of
   /// its own. It says nothing now, so it goes, also from what is stored.
+  ///
+  /// In its place the measurement notes that it has no answer for the
+  /// entry. Without that, an entry that was dropped here would look like a
+  /// folder that is not there, and a tab that opens on a fresh measurement,
+  /// after the app was started again, would never look for it.
   void _forget(String relative) {
     final measurement = _measurement;
     if (measurement == null) return;
@@ -704,22 +712,21 @@ class VolumeService extends ChangeNotifier {
       if (entry.nested?.root != relative) continue;
       measurement.bytes.remove(entry.id);
       measurement.unreadable.remove(entry.id);
+      measurement.unanswered.add(entry.id);
     }
     _saveStored();
   }
 
   /// macOS has its answer about the place [relative], yes or no: what waited
-  /// for it is measured now, or when the tab opens again.
+  /// for it is measured now. Behind a closed tab nothing is measured; the
+  /// entry is still noted as unanswered, so the next opening measures it.
   void _answered(String relative) {
     for (final entry in volumeCatalog) {
       final waited =
           entry.nested?.root == relative ||
           entry.projects != null && _searchFolders.contains(relative);
-      if (!waited || !_isMeasured(entry)) continue;
-      if (_isTabOpen) {
+      if (waited && _isMeasured(entry) && _isTabOpen) {
         _remeasureEntry(entry.id);
-      } else {
-        _owed.add(entry.id);
       }
     }
     notifyListeners();
@@ -1872,7 +1879,6 @@ class VolumeService extends ChangeNotifier {
     _searchTroubles = {};
     _unityProjects = null;
     _folderRefusal = null;
-    _owed.clear();
     _loaded = false;
     // A build without a home never measured anything, and under flutter
     // test the channel behind the folder would wait forever.
@@ -2146,7 +2152,8 @@ Future<NestedSearch> _searchInIsolate(String home, NestedPattern nested) =>
 
 /// Looks at the folder [relative] under [home] the way a measuring or a
 /// search first does: every step on the way to it, then what is in it.
-/// Nothing is done with what it sees, and nothing is changed.
+/// Nothing is done with what it sees, and nothing is changed. The answer is
+/// whether the folder was listed.
 ///
 /// It is the look itself that counts. macOS guards some places with a
 /// question to the owner: the container of another program, and the Desktop,
@@ -2156,24 +2163,44 @@ Future<NestedSearch> _searchInIsolate(String home, NestedPattern nested) =>
 /// only once it is back does anything else look at the place: by then macOS
 /// has said yes or no and keeps to it for as long as the app runs.
 ///
-/// [before] stands in for the question of macOS in tests.
-void firstLook(
+/// It looks nowhere the measuring or the search would not look. The folder
+/// is held to the same check first, [verifyRoot] for a place of the catalog
+/// and [verifySearchFolder] for a folder the owner chose ([isChosen]), and
+/// it is listed only when that check passes or finds it missing: missing may
+/// be a folder that macOS did not even let `lstat` see, and the listing
+/// tells the two apart, as it does for the measuring. A link in the place of
+/// the folder or on the way to it, a folder of somebody else or on another
+/// volume is never listed: the path leads somewhere else than it says. A
+/// chosen folder becomes a link when its projects move to another disk, and
+/// what lies there is none of this app's business.
+///
+/// [before] stands in for the question of macOS in tests: it runs right
+/// before the listing, and so only for a folder that is listed.
+bool firstLook(
   String home,
   String relative, {
+  bool isChosen = false,
   void Function(String path)? before,
 }) {
+  final reason = isChosen
+      ? verifySearchFolder(home, relative)
+      : verifyRoot(home, relative);
+  if (reason != null && reason != 'missing') return false;
   before?.call('$home/$relative');
-  verifyRoot(home, relative);
   _refusesListing('$home/$relative');
+  return true;
 }
 
-/// [firstLook] off the main thread. Up here, so that nothing but the three
+/// [firstLook] off the main thread. Up here, so that nothing but the four
 /// arguments travels to the isolate.
 Future<void> _lookInIsolate(
   String home,
   String relative,
+  bool isChosen,
   void Function(String path)? before,
-) => Isolate.run(() => firstLook(home, relative, before: before));
+) => Isolate.run(
+  () => firstLook(home, relative, isChosen: isChosen, before: before),
+);
 
 /// Whether the folder [path] is there but may not be listed.
 bool _refusesListing(String path) {
