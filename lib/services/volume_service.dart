@@ -31,6 +31,11 @@ import 'volume_stat.dart';
 /// macOS. That is the only path that ever comes from outside the catalog,
 /// and it is held to more than a fixed one: see [examineChoice] and
 /// [verifyUnityProject].
+///
+/// macOS guards some of these places with a question to the owner, and
+/// whoever looks into one waits until it is answered. So such a place is
+/// looked at first by a small isolate of its own, see [firstLook]; while
+/// that waits, [asking] says so and everything else goes on.
 class VolumeService extends ChangeNotifier {
   static VolumeService? _instance;
   static VolumeService get instance => _instance ??= VolumeService._app();
@@ -74,6 +79,11 @@ class VolumeService extends ChangeNotifier {
   /// about Apple Intelligence. [open] stands in for the Finder, and
   /// [chooseFolder] for the folder chooser of macOS: it answers with the
   /// folder that was chosen, or null when the owner called it off.
+  ///
+  /// [beforeLook] stands in for the question of macOS: it runs in the
+  /// isolate of a first look, before the look, with the path that is looked
+  /// at, and may take as long as an owner who does not answer. It travels to
+  /// that isolate, so it has to be a function that can.
   @visibleForTesting
   VolumeService.forTesting({
     required String? home,
@@ -94,6 +104,8 @@ class VolumeService extends ChangeNotifier {
     Future<void> Function(List<String> arguments)? open,
     Future<String?> Function(String message, String button)? chooseFolder,
     this.clearingEnabled = true,
+    this.askingAfter = const Duration(seconds: 2),
+    void Function(String path)? beforeLook,
   }) : _home = _normalizeHome(home),
        _homeAsGiven = home,
        _outside = outside == null || outside.isEmpty
@@ -110,7 +122,8 @@ class VolumeService extends ChangeNotifier {
        _processes = processes,
        _executable = executable,
        _docker = docker,
-       _dockerSocket = dockerSocket {
+       _dockerSocket = dockerSocket,
+       _beforeLook = beforeLook {
     _gradle =
         gradle ??
         GradleDaemons(processes: () => _readProcesses(withEnvironment: false));
@@ -179,6 +192,13 @@ class VolumeService extends ChangeNotifier {
   /// False on a build that may only measure, never clear.
   final bool clearingEnabled;
 
+  /// A first look that has not come back after this long waits for the
+  /// owner: looking into a folder of this Mac takes no time, and nothing
+  /// else holds it up for seconds. Until then the entry only counts as
+  /// being measured.
+  final Duration askingAfter;
+  final void Function(String path)? _beforeLook;
+
   /// Whether this build knows a home folder to measure; under flutter test
   /// it never does.
   bool get available => _home != null;
@@ -245,6 +265,45 @@ class VolumeService extends ChangeNotifier {
   /// what a later question found out.
   int _dockerReading = 0;
 
+  /// The entries whose place macOS has not let the app into yet: its
+  /// question is on the screen, perhaps behind a window, and waits for the
+  /// owner. Such an entry is not measured and holds nobody up; its row says
+  /// that macOS is asking. It is measured as soon as the answer is there,
+  /// whatever the answer is.
+  Set<String> get asking => {
+    for (final entry in volumeCatalog)
+      if (entry.nested case final nested?
+          when _askingPlaces.contains(nested.root))
+        entry.id,
+  };
+
+  /// The chosen folders that macOS asks about in the same way. The others
+  /// are searched without them.
+  Set<String> get askingFolders => {
+    for (final folder in _searchFolders)
+      if (_askingPlaces.contains(folder)) folder,
+  };
+
+  /// The first looks that have not come back, by the place they look at, as
+  /// a path relative to the home folder. Nothing can call one off: it ends
+  /// when macOS lets it, so there is never a second one for the same place.
+  final Map<String, Future<void>> _looks = {};
+
+  /// The places among them that have waited longer than [askingAfter].
+  final Set<String> _askingPlaces = {};
+
+  /// The entries whose answer came while the tab was closed. They are
+  /// measured when it opens again, also when everything else is still fresh.
+  final Set<String> _owed = {};
+
+  /// Whoever waits for a first look right now: the clock that says when
+  /// the waiting counts as a question of macOS, and how to end the waiting
+  /// before that. No clock of the tab runs on after the tab was left.
+  final Map<Timer, void Function()> _lookLimits = {};
+
+  /// Between [openTab] and [closeTab].
+  bool _isTabOpen = false;
+
   bool _loaded = false;
   Directory? _folder;
 
@@ -256,6 +315,7 @@ class VolumeService extends ChangeNotifier {
   /// it is older than [staleAfter], measure again in the background.
   Future<void> openTab() async {
     if (_home == null) return;
+    _isTabOpen = true;
     _answeringSocket = null;
     _dockerState = null;
     _largeFolders.clear();
@@ -284,6 +344,13 @@ class VolumeService extends ChangeNotifier {
           _remeasureEntry(entry.id);
         }
       }
+      // What macOS asked about while the tab was closed has its answer now.
+      for (final id in _owed.toList()) {
+        if (entryOf(id) case final entry? when _isMeasured(entry)) {
+          _remeasureEntry(id);
+        }
+      }
+      _owed.clear();
     }
   }
 
@@ -305,8 +372,10 @@ class VolumeService extends ChangeNotifier {
   }
 
   /// The view calls this when the tab is left: measuring stops, what is
-  /// known stays.
+  /// known stays. A first look that waits for the owner cannot be stopped;
+  /// when it comes back, its entry is only noted for the next opening.
   void closeTab() {
+    _isTabOpen = false;
     _generation++;
     _fullRound = false;
     _queue.clear();
@@ -315,6 +384,9 @@ class VolumeService extends ChangeNotifier {
       isolate.kill(priority: Isolate.immediate);
     }
     _isolates.clear();
+    for (final endWaiting in _lookLimits.values.toList()) {
+      endWaiting();
+    }
   }
 
   void _startRound() {
@@ -327,6 +399,8 @@ class VolumeService extends ChangeNotifier {
     _measurement ??= VolumeMeasurement();
     _fullRound = true;
     _roundAnswered = false;
+    // Everything is measured now.
+    _owed.clear();
     _queue
       ..clear()
       ..addAll([
@@ -449,7 +523,9 @@ class VolumeService extends ChangeNotifier {
   /// or macOS does not let them be read, which [unreadable] tells apart.
   /// [folders] are the large folders of a place that is shown folder by
   /// folder, and [unity] is what the search for Unity projects found. The
-  /// answer itself is null when measuring failed or was called off.
+  /// answer itself is null when measuring failed or was called off, and
+  /// while macOS asks its owner about the place: then nothing is known yet,
+  /// and the entry is measured when the answer is there.
   Future<
     ({
       int? bytes,
@@ -482,6 +558,33 @@ class VolumeService extends ChangeNotifier {
       );
     }
     final home = _home!;
+    // Where macOS may ask its owner first, a look of its own goes ahead. The
+    // measuring isolate then meets a place that is open or closed, never one
+    // that keeps it waiting.
+    var searched = chosen;
+    if (entry.nested case final nested?) {
+      if (!await _lookAt(nested.root)) return null;
+    } else if (unity != null) {
+      // Each chosen folder for itself: the others are searched meanwhile.
+      final isBack = await Future.wait(chosen.map(_lookAt));
+      searched = [
+        for (final (index, folder) in chosen.indexed)
+          if (isBack[index]) folder,
+      ];
+    }
+    // The tab was left, or a new round began, while the look was out.
+    if (generation != _generation) return null;
+    if (unity != null && searched.isEmpty) {
+      return (
+        bytes: null,
+        unreadable: false,
+        folders: null,
+        unity: (
+          projects: const <UnityProject>[],
+          troubles: const <String, FolderTrouble>{},
+        ),
+      );
+    }
     final relatives = _resolveRelatives(entry);
     final outside = entry.outside;
     final slash = _outside;
@@ -508,7 +611,7 @@ class VolumeService extends ChangeNotifier {
           ],
           largeChildren: outside?.largeChildren ?? false,
           unity: unity,
-          chosen: chosen,
+          chosen: searched,
         ),
       ), onExit: port.sendPort);
       if (generation != _generation) {
@@ -545,6 +648,81 @@ class VolumeService extends ChangeNotifier {
     } finally {
       port.close();
     }
+  }
+
+  /// Looks at the place [relative] under the home folder, off this thread,
+  /// and says whether that look came back. False means that it has been out
+  /// for longer than [askingAfter]: macOS is asking its owner. The look
+  /// itself goes on waiting, and when it is back, whatever the answer was,
+  /// the entries of that place are measured.
+  ///
+  /// A place whose look is still out gets no second one.
+  Future<bool> _lookAt(String relative) {
+    if (_askingPlaces.contains(relative)) return Future.value(false);
+    final look = _looks[relative] ??= _startLook(relative);
+    final isBack = Completer<bool>();
+    late final Timer limit;
+    void answer(bool value, {bool isAsking = false}) {
+      limit.cancel();
+      _lookLimits.remove(limit);
+      if (isBack.isCompleted) return;
+      if (isAsking) {
+        _askingPlaces.add(relative);
+        _forget(relative);
+      }
+      isBack.complete(value);
+      if (isAsking) notifyListeners();
+    }
+
+    limit = Timer(askingAfter, () => answer(false, isAsking: true));
+    // Leaving the tab ends the waiting here, not the look.
+    _lookLimits[limit] = () => answer(false);
+    unawaited(look.then((_) => answer(true)));
+    return isBack.future;
+  }
+
+  Future<void> _startLook(String relative) =>
+      _lookInIsolate(_home!, relative, _beforeLook)
+          .then<void>(
+            (_) {},
+            // Only the kind of trouble: the message could name a folder.
+            onError: (Object e) =>
+                debugPrint('Looking at a place failed: ${e.runtimeType}'),
+          )
+          .whenComplete(() {
+            _looks.remove(relative);
+            if (_askingPlaces.remove(relative)) _answered(relative);
+          });
+
+  /// What is known of the place [relative] is from before macOS began to
+  /// ask about it: from an earlier run of the app, which had an answer of
+  /// its own. It says nothing now, so it goes, also from what is stored.
+  void _forget(String relative) {
+    final measurement = _measurement;
+    if (measurement == null) return;
+    for (final entry in volumeCatalog) {
+      if (entry.nested?.root != relative) continue;
+      measurement.bytes.remove(entry.id);
+      measurement.unreadable.remove(entry.id);
+    }
+    _saveStored();
+  }
+
+  /// macOS has its answer about the place [relative], yes or no: what waited
+  /// for it is measured now, or when the tab opens again.
+  void _answered(String relative) {
+    for (final entry in volumeCatalog) {
+      final waited =
+          entry.nested?.root == relative ||
+          entry.projects != null && _searchFolders.contains(relative);
+      if (!waited || !_isMeasured(entry)) continue;
+      if (_isTabOpen) {
+        _remeasureEntry(entry.id);
+      } else {
+        _owed.add(entry.id);
+      }
+    }
+    notifyListeners();
   }
 
   /// The folders of [entry] as relative paths: the fixed ones that exist,
@@ -857,6 +1035,25 @@ class VolumeService extends ChangeNotifier {
     return run;
   }
 
+  /// Waits for the first look at [relative] before a clearing reads it.
+  /// While macOS asks its owner, [run] says so; nothing is checked less for
+  /// it, the checks only begin when the answer is there. Calling the
+  /// clearing off ends the waiting: the look stays out, and the clearing
+  /// ends before it has looked at anything.
+  Future<void> _lookFor(ClearRun run, String relative) async {
+    if (await _lookAt(relative) || run._stopWished) return;
+    final look = _looks[relative];
+    if (look == null) return; // Back in this very moment.
+    final calledOff = Completer<void>();
+    run._onStop = () {
+      if (!calledOff.isCompleted) calledOff.complete();
+    };
+    run._ask(true);
+    await Future.any([look, calledOff.future]);
+    run._onStop = null;
+    run._ask(false);
+  }
+
   /// The way every clearing begins, whatever it deletes: never on a build
   /// that may only look, and never while another one runs.
   ClearRun _begin(String entryId, int expectedBytes) {
@@ -903,6 +1100,14 @@ class VolumeService extends ChangeNotifier {
       final changedAt = <String, int>{};
       int? quietBefore;
       if (nested != null) {
+        // macOS may ask its owner before it lets anybody in here. The
+        // search would wait for the answer; the dialog says so meanwhile.
+        await _lookFor(run, nested.root);
+        if (run._stopWished) {
+          // Called off while macOS was asking: nothing was looked at yet.
+          run._finish(stopped: true, freed: 0);
+          return;
+        }
         final search = await _searchInIsolate(home, nested);
         if (search.unreadable) {
           run._refuse(ClearTrouble.unreadable);
@@ -1667,6 +1872,7 @@ class VolumeService extends ChangeNotifier {
     _searchTroubles = {};
     _unityProjects = null;
     _folderRefusal = null;
+    _owed.clear();
     _loaded = false;
     // A build without a home never measured anything, and under flutter
     // test the channel behind the folder would wait forever.
@@ -1728,7 +1934,9 @@ class ClearRun extends ChangeNotifier {
     this.skippedInUse = 0,
     this.removedNames = const [],
     this.canStopGradle = false,
-  }) : _phase = phase;
+    bool isAsking = false,
+  }) : _phase = phase,
+       _isAsking = isAsking;
 
   final String entryId;
 
@@ -1769,6 +1977,16 @@ class ClearRun extends ChangeNotifier {
   /// Whether only idle helpers of Gradle are in the way, so that the dialog
   /// may offer to stop them.
   bool canStopGradle = false;
+
+  /// While [phase] is [ClearPhase.checking]: macOS is asking its owner
+  /// whether the app may read the place, and the check waits for the answer.
+  bool get isAsking => _isAsking;
+  bool _isAsking = false;
+
+  void _ask(bool isAsking) {
+    _isAsking = isAsking;
+    notifyListeners();
+  }
 
   bool get isFinished => switch (_phase) {
     ClearPhase.checking ||
@@ -1858,8 +2076,9 @@ typedef NestedSearch = ({
 /// every step below it are verified like a fixed path, no link is followed,
 /// and nothing is changed. A folder that does not exist is an empty answer.
 ///
-/// The first look into the container of another program may wait until the
-/// owner has answered a question of macOS, so this belongs in an isolate.
+/// The first look into the container of another program waits until the
+/// owner has answered a question of macOS, so this belongs in an isolate,
+/// and [firstLook] goes ahead of it.
 NestedSearch findNested(String home, NestedPattern nested) {
   NestedSearch answer({bool unreadable = false, bool unsafe = false}) =>
       (found: const [], unreadable: unreadable, unsafe: unsafe);
@@ -1924,6 +2143,37 @@ NestedSearch findNested(String home, NestedPattern nested) {
 /// nothing but the two arguments travels to the isolate.
 Future<NestedSearch> _searchInIsolate(String home, NestedPattern nested) =>
     Isolate.run(() => findNested(home, nested));
+
+/// Looks at the folder [relative] under [home] the way a measuring or a
+/// search first does: every step on the way to it, then what is in it.
+/// Nothing is done with what it sees, and nothing is changed.
+///
+/// It is the look itself that counts. macOS guards some places with a
+/// question to the owner: the container of another program, and the Desktop,
+/// Documents and Downloads folders. Whoever looks there first waits in the
+/// kernel until the owner has answered, and no thread that waits there can
+/// be stopped. So this runs in an isolate that has nothing else to do, and
+/// only once it is back does anything else look at the place: by then macOS
+/// has said yes or no and keeps to it for as long as the app runs.
+///
+/// [before] stands in for the question of macOS in tests.
+void firstLook(
+  String home,
+  String relative, {
+  void Function(String path)? before,
+}) {
+  before?.call('$home/$relative');
+  verifyRoot(home, relative);
+  _refusesListing('$home/$relative');
+}
+
+/// [firstLook] off the main thread. Up here, so that nothing but the three
+/// arguments travels to the isolate.
+Future<void> _lookInIsolate(
+  String home,
+  String relative,
+  void Function(String path)? before,
+) => Isolate.run(() => firstLook(home, relative, before: before));
 
 /// Whether the folder [path] is there but may not be listed.
 bool _refusesListing(String path) {

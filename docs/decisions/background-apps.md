@@ -53,6 +53,13 @@ Dart.
 - The place "Chạy ngầm" has no header button; the one line under "App đã
   dùng" in the Day view opens it. The header is full at 700 px, and a
   header button would have redrawn every golden image for a side feature.
+- That line is the only way to the place, and to the Volume tab in it, so
+  every day has it. It used to be missing where there was nothing to say:
+  on a day without records, which has no list of apps to stand under, so
+  right after midnight and on the first day after installing; and on a
+  day whose background was never stored (issue #8). There it now says
+  only where it leads, "App chạy ngầm và Volume". A day without records
+  has it below what the day says about itself.
 
 ## Alternatives
 

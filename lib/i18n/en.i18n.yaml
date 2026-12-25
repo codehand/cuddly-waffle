@@ -163,6 +163,7 @@ macos:
   trash: Trash
   appleIntelligenceAndSiri: Apple Intelligence & Siri
   writingTools: Writing Tools
+  fullDiskAccess: Full Disk Access
 
 background:
   place: Background
@@ -207,6 +208,7 @@ background:
   pastDayLine(plural):
     one: "That day: {count} background app, {app} {memory}"
     other: "That day: {count} background apps, {app} {memory}"
+  openPlace: Background apps and storage
 
 focus:
   chooserEyebrow: Focus
@@ -510,7 +512,9 @@ volume:
   openInFinderLabel: Open {name} in Finder
   rowLabel: "{name}, {size}"
   unreadable: macOS denied access
-  unreadableMeaning: macOS didn't let brainrot read this folder, because it belongs to another program, so its size is unknown. If macOS asks whether brainrot may access data from other apps, allow it, then press “{button}”.
+  unreadableMeaning: macOS didn't let brainrot read this folder, because it belongs to another program, so its size is unknown. If you chose not to allow it when macOS asked, that answer holds until brainrot quits. To be asked again, quit brainrot, open it again and press “{button}”. In {systemSettings}, only {privacyAndSecurity} › {fullDiskAccess} opens this folder, along with far more than that, and brainrot works without it.
+  asking: macOS is asking you
+  askingMeaning: macOS is asking whether brainrot may access data from other apps, because this folder belongs to another program. Look for its question, which may be behind another window. Until you answer, the size here is unknown.
 
   entryName(map):
     go-build: Go build cache
@@ -695,6 +699,7 @@ volume:
   checkFailed: Couldn't check whether an app is using this, so nothing was cleared.
   unsafePath: The folder isn't what the app expected, so nothing was cleared.
   unreadableNow: macOS didn't allow this folder to be read, so nothing was cleared.
+  askingNow: macOS is asking whether brainrot may read this folder. Answer its question, which may be behind another window, and the check goes on.
   copiesBusy: "Nothing was cleared: these copies are in use or were written a moment ago. Try again in a few minutes."
   clearing(plural):
     one: Clearing… {count} item deleted, {size}.

@@ -345,7 +345,9 @@ class ClearDialogContent extends StatelessWidget {
 
   List<Widget> _step(ClearRun run) => switch (run.phase) {
     ClearPhase.checking => [
-      _waiting(subject.checking),
+      // A question of macOS that nobody answers looks like a check that
+      // never ends, so the dialog says what it waits for.
+      _waiting(run.isAsking ? VolumeStrings.askingNow : subject.checking),
       _buttons([UiButton.ghost(VolumeStrings.cancel, onPressed: onCancel)]),
     ],
     // Nothing to call off: they were asked to stop, and it takes seconds.

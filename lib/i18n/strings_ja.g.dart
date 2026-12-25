@@ -209,6 +209,7 @@ class _Translations$macos$ja implements Translations$macos$vi {
 	@override String get trash => 'ゴミ箱';
 	@override String get appleIntelligenceAndSiri => 'Apple IntelligenceとSiri';
 	@override String get writingTools => '作文ツール';
+	@override String get fullDiskAccess => 'フルディスクアクセス';
 }
 
 // Path: background
@@ -253,6 +254,7 @@ class _Translations$background$ja implements Translations$background$vi {
 	@override String pastDayLine({required num n, required Object count, required Object app, required Object memory}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ja'))(n,
 		other: 'この日はバックグラウンドで${count}個、${app} ${memory}',
 	);
+	@override String get openPlace => 'バックグラウンドのアプリとストレージ';
 }
 
 // Path: focus
@@ -561,7 +563,9 @@ class _Translations$volume$ja implements Translations$volume$vi {
 	@override String openInFinderLabel({required Object name}) => '${name}をFinderで開く';
 	@override String rowLabel({required Object name, required Object size}) => '${name}、${size}';
 	@override String get unreadable => 'macOSが読み取りを拒否';
-	@override String unreadableMeaning({required Object button}) => 'このフォルダは別のプログラムのものなので、macOSがbrainrotによる読み取りを許可していません。そのため、どれだけあるか分かりません。brainrotにほかのアプリのデータへのアクセスを許可するかmacOSに尋ねられたら、許可してから「${button}」を押してください。';
+	@override String unreadableMeaning({required Object button, required Object systemSettings, required Object privacyAndSecurity, required Object fullDiskAccess}) => 'このフォルダは別のプログラムのものなので、macOSがbrainrotによる読み取りを許可していません。そのため、どれだけあるか分かりません。macOSに尋ねられたときに許可しなかった場合、その答えはbrainrotを終了するまで有効です。もう一度尋ねてもらうには、brainrotを終了して開き直し、「${button}」を押してください。「${systemSettings}」でこのフォルダを開けるのは「${privacyAndSecurity}」›「${fullDiskAccess}」だけですが、それはこのフォルダよりはるかに多くのものを開きます。brainrotには必要ありません。';
+	@override String get asking => 'macOSが許可を確認中';
+	@override String get askingMeaning => 'このフォルダは別のプログラムのものなので、brainrotにほかのアプリのデータへのアクセスを許可するか、macOSが尋ねています。その質問はほかのウインドウの後ろに隠れていることがあるので、探してください。答えるまで、どれだけあるか分かりません。';
 	@override Map<String, String> get entryName => {
 		'go-build': 'Goのビルドキャッシュ',
 		'go-mod': '取得済みのGoモジュール',
@@ -737,6 +741,7 @@ class _Translations$volume$ja implements Translations$volume$vi {
 	@override String get checkFailed => 'ここを使っているアプリがあるか確認できなかったため、何も消去していません。';
 	@override String get unsafePath => 'フォルダが想定と違うため、何も消去していません。';
 	@override String get unreadableNow => 'macOSがこのフォルダの読み取りを許可していないため、何も消去していません。';
+	@override String get askingNow => 'brainrotにこのフォルダの読み取りを許可するか、macOSが尋ねています。その質問はほかのウインドウの後ろに隠れていることがあります。答えると、確認を続けます。';
 	@override String get copiesBusy => '消去していません。これらのコピーは使用中か、書き込まれたばかりです。数分後にもう一度お試しください。';
 	@override String clearing({required num n, required Object count, required Object size}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ja'))(n,
 		other: '消去中… ${count}項目、${size}を削除しました。',

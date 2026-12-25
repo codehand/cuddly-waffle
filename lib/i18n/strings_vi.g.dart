@@ -350,6 +350,9 @@ class Translations$macos$vi {
 
 	/// vi: 'Công cụ viết'
 	String get writingTools => 'Công cụ viết';
+
+	/// vi: 'Quyền truy cập đầy đủ vào ổ đĩa'
+	String get fullDiskAccess => 'Quyền truy cập đầy đủ vào ổ đĩa';
 }
 
 // Path: background
@@ -441,6 +444,9 @@ class Translations$background$vi {
 	String pastDayLine({required num n, required Object count, required Object app, required Object memory}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('vi'))(n,
 		other: 'Hôm đó ${count} app chạy ngầm, ${app} ${memory}',
 	);
+
+	/// vi: 'App chạy ngầm và Volume'
+	String get openPlace => 'App chạy ngầm và Volume';
 }
 
 // Path: focus
@@ -1188,8 +1194,14 @@ class Translations$volume$vi {
 	/// vi: 'macOS không cho đọc'
 	String get unreadable => 'macOS không cho đọc';
 
-	/// vi: 'macOS không cho brainrot đọc thư mục này vì nó thuộc về một chương trình khác, nên chưa biết ở đây có bao nhiêu. Nếu macOS hỏi có cho brainrot truy cập dữ liệu của app khác không, hãy cho phép rồi bấm "{button}".'
-	String unreadableMeaning({required Object button}) => 'macOS không cho brainrot đọc thư mục này vì nó thuộc về một chương trình khác, nên chưa biết ở đây có bao nhiêu. Nếu macOS hỏi có cho brainrot truy cập dữ liệu của app khác không, hãy cho phép rồi bấm "${button}".';
+	/// vi: 'macOS không cho brainrot đọc thư mục này vì nó thuộc về một chương trình khác, nên chưa biết ở đây có bao nhiêu. Nếu bạn đã từ chối khi macOS hỏi, câu trả lời đó có hiệu lực đến khi brainrot thoát. Muốn được hỏi lại, hãy thoát brainrot, mở lại rồi bấm "{button}". Trong {systemSettings} chỉ có {privacyAndSecurity} › {fullDiskAccess} mở được thư mục này, nhưng nó mở nhiều hơn thế rất nhiều, và brainrot không cần đến nó.'
+	String unreadableMeaning({required Object button, required Object systemSettings, required Object privacyAndSecurity, required Object fullDiskAccess}) => 'macOS không cho brainrot đọc thư mục này vì nó thuộc về một chương trình khác, nên chưa biết ở đây có bao nhiêu. Nếu bạn đã từ chối khi macOS hỏi, câu trả lời đó có hiệu lực đến khi brainrot thoát. Muốn được hỏi lại, hãy thoát brainrot, mở lại rồi bấm "${button}". Trong ${systemSettings} chỉ có ${privacyAndSecurity} › ${fullDiskAccess} mở được thư mục này, nhưng nó mở nhiều hơn thế rất nhiều, và brainrot không cần đến nó.';
+
+	/// vi: 'macOS đang hỏi bạn'
+	String get asking => 'macOS đang hỏi bạn';
+
+	/// vi: 'macOS đang hỏi có cho brainrot truy cập dữ liệu của app khác không, vì thư mục này thuộc về một chương trình khác. Hãy tìm câu hỏi đó, có thể nó nằm sau một cửa sổ khác. Khi bạn chưa trả lời thì chưa biết ở đây có bao nhiêu.'
+	String get askingMeaning => 'macOS đang hỏi có cho brainrot truy cập dữ liệu của app khác không, vì thư mục này thuộc về một chương trình khác. Hãy tìm câu hỏi đó, có thể nó nằm sau một cửa sổ khác. Khi bạn chưa trả lời thì chưa biết ở đây có bao nhiêu.';
 
 	Map<String, String> get entryName => {
 		'go-build': 'Bộ nhớ đệm build của Go',
@@ -1473,6 +1485,9 @@ class Translations$volume$vi {
 
 	/// vi: 'macOS không cho đọc thư mục này, nên chưa dọn gì cả.'
 	String get unreadableNow => 'macOS không cho đọc thư mục này, nên chưa dọn gì cả.';
+
+	/// vi: 'macOS đang hỏi có cho brainrot đọc thư mục này không. Hãy trả lời câu hỏi đó, có thể nó nằm sau một cửa sổ khác. Sau đó việc kiểm tra sẽ tiếp tục.'
+	String get askingNow => 'macOS đang hỏi có cho brainrot đọc thư mục này không. Hãy trả lời câu hỏi đó, có thể nó nằm sau một cửa sổ khác. Sau đó việc kiểm tra sẽ tiếp tục.';
 
 	/// vi: 'Chưa dọn: các bản sao này đang được dùng hoặc vừa được ghi. Thử lại sau ít phút.'
 	String get copiesBusy => 'Chưa dọn: các bản sao này đang được dùng hoặc vừa được ghi. Thử lại sau ít phút.';

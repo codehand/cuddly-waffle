@@ -138,8 +138,7 @@ class _BackgroundViewState extends State<BackgroundView> {
   static const String _toolsKey = 'tools';
 
   // Widths the header shares with every row.
-  static TextStyle get _headerStyle =>
-      UiText.small.weight(FontWeight.w500);
+  static TextStyle get _headerStyle => UiText.small.weight(FontWeight.w500);
   static double get _timeWidth => columnWidth(86, [
     BackgroundStrings.columnBackground,
     BackgroundStrings.columnCpu,
@@ -658,7 +657,9 @@ class _ToolList extends StatelessWidget {
 }
 
 /// The one line under "App đã dùng" in the Day view: how much runs unseen.
-/// It opens the full view; a day without background records has no line.
+/// It opens the full view with its two tabs and is the only way there, so
+/// every day has it: where nothing is known about what ran that day, it only
+/// says where it leads.
 class BackgroundDayLine extends StatelessWidget {
   const BackgroundDayLine({super.key, required this.day});
 
@@ -683,16 +684,19 @@ class BackgroundDayLine extends StatelessWidget {
                 null => null,
                 final stored => lineOfDay(stored),
               };
-        if (facts == null) return const SizedBox.shrink();
         // Looks like UiButton.ghost, but the sentence may wrap: beside the
         // panel the column is narrow, and a clipped line would hide the
-        // memory. The spacing around it belongs to the row in _AppList.
+        // memory. The spacing around it belongs to whoever places it.
         return TextButton(
           // Without the shell around it, as in a widget test of the view
           // alone, the button just has nowhere to go.
           onPressed: () => AppShell.maybeOf(context)?.go(AppPlace.background),
           style: _lineStyle,
-          child: Text(BackgroundStrings.dayLine(facts, isToday: isToday)),
+          child: Text(
+            facts == null
+                ? BackgroundStrings.openPlace
+                : BackgroundStrings.dayLine(facts, isToday: isToday),
+          ),
         );
       },
     );

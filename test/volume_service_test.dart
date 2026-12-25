@@ -47,9 +47,17 @@ VolumeService serviceOf(
   int? macOS,
   Future<void> Function(List<String> arguments)? open,
   Future<String?> Function(String message, String button)? chooseFolder,
+  // No test waits for a question of macOS unless it says so: a runner that
+  // is busy for two seconds must not be taken for macOS asking.
+  Duration askingAfter = const Duration(seconds: 30),
+  void Function(String path)? beforeLook,
 }) {
   final service = VolumeService.forTesting(
     home: home.path,
+    // How long a first look may take before macOS counts as asking, and
+    // what stands in for its question.
+    askingAfter: askingAfter,
+    beforeLook: beforeLook,
     // The folder that stands for `/`, for the places outside the home folder.
     outside: outside,
     macOS: macOS,

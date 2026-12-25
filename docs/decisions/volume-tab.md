@@ -151,12 +151,12 @@ groups, measured with lstat and cleared only through many checks.
     nobody can close this one.
   - *Not allowed.* From macOS 14 on, the first look into the container of
     another program may ask the owner, or just fail with "Operation not
-    permitted". So the copies are looked for in the isolate, where a
-    question that waits for its answer holds up nothing. A refusal is not
-    a missing folder: the row then says that macOS did not allow it, has
-    no size and no button, and stands first, because nobody knows how
-    large it is. The app never opens a folder for itself that was closed
-    to it.
+    permitted". So the copies are never looked for on the main thread, and
+    a look of its own goes ahead of the measuring, see "A question of
+    macOS that waits". A refusal is not a missing folder: the row then
+    says that macOS did not allow it, has no size and no button, and
+    stands first, because nobody knows how large it is. The app never
+    opens a folder for itself that was closed to it.
 - **The cache of Chrome** (`~/Library/Caches/Google/Chrome`) is the only
   entry that a program uses without showing it. Chrome opens the files of
   its cache when it needs them and closes them again: on one Mac a
@@ -240,10 +240,11 @@ groups, measured with lstat and cleared only through many checks.
     comes once, names the folder, and follows from a choice its reader
     made in this very tab; and because a no costs nothing: the folder
     then says "macOS did not allow it" beside its name and nothing in it
-    is searched. As with the cache of photo analysis, the search runs in
-    an isolate, where a question that waits holds up nothing, and the app
-    never opens a folder for itself that was closed to it. No entry of
-    the fixed catalog may point there; that test stays as it is.
+    is searched. As with the cache of photo analysis, a look of its own
+    goes ahead of the search for every chosen folder, so a question that
+    waits holds up nothing, not even the search in the other folders; and
+    the app never opens a folder for itself that was closed to it. No
+    entry of the fixed catalog may point there; that test stays as it is.
   - *What a project is.* A real folder that holds the real folders
     `Assets` and `Packages`, a real folder `ProjectSettings` with the
     regular file `ProjectVersion.txt` in it, and a real folder `Library`
@@ -410,6 +411,69 @@ groups, measured with lstat and cleared only through many checks.
   listed is still only left out: the rest is worth showing and clearing.
   Only the container of photo analysis has the sentence about allowing
   access; every other row says no more than that it could not be read.
+- **A question of macOS that waits.** macOS asks its owner before it lets
+  an app into the container of another program ("brainrot would like to
+  access data from other apps") or into Desktop, Documents and Downloads.
+  Until the answer is there, whoever looks into such a place waits in the
+  kernel, in `opendir` or already in `lstat`, and a thread that waits
+  there cannot be stopped: `Isolate.kill` takes effect only once the call
+  returns. The tab used to say "measuring" for as long as the question
+  was open, with the button that measures again greyed out, and nothing
+  told its reader that macOS was waiting for them behind some window
+  (issue #7).
+  - *A look of its own.* Before an entry with such a place is measured,
+    searched or cleared, a small isolate looks at the place once, the way
+    the measuring would: every step on the way with `lstat`, then the
+    listing (`firstLook`). It does nothing with what it sees. Only when it
+    is back does anything else look there, and by then macOS has said yes
+    or no and keeps to it, so the measuring meets a place that is open or
+    closed and never one that holds it. The places are the fixed folder
+    of the cache of photo analysis and each folder chosen for Unity
+    projects.
+  - *Waiting is told by time.* No call says that macOS shows a question.
+    A look at a folder of this Mac takes no time, so one that has not come
+    back after two seconds counts as waiting for the owner. Should a look
+    only have been slow, the tab corrects itself the moment it is back.
+  - *What the tab does meanwhile.* The entry gives up its turn: the other
+    places are measured, the round ends, "Đo lại" works. Its row stands
+    first and says "macOS đang hỏi bạn" where the size would stand, has
+    no button, and opened it says what macOS asks and that the question
+    may be behind another window. A size or a refusal from an earlier
+    run of the app says nothing any more and is dropped, also from what
+    is stored. A chosen folder says the same beside its name, and the
+    other chosen folders are searched without it. That macOS is asking is
+    itself never stored.
+  - *One look per place.* While a look is out, measuring again, leaving
+    the tab and coming back start no second one: it would only wait
+    beside the first. When the look is back, whatever the answer, the
+    entry is measured at once, or when the tab opens again if it was
+    closed, also when everything else is still fresh.
+  - *Clearing.* A clearing of the copies takes the same look first, before
+    any of its checks; none of them is left out or done earlier for it.
+    While macOS asks, the dialog says so instead of "checking". Calling
+    it off ends the clearing there, before it has looked at anything, and
+    frees the other rows; the look itself stays out.
+  - *After a no.* The row says that macOS did not allow it, as before, and
+    opened it now says what can be done. macOS keeps both answers only
+    for as long as the app runs: on macOS 15.3 its record of them names
+    the process, and Apple says of a yes that it holds "until it exits".
+    So: quit the app, open it again, press "Đo lại", and macOS asks
+    again. System Settings has no switch for this question alone; its
+    list of privacy pages has none on macOS 15.3. The one switch that
+    opens the folder is Full Disk Access, which opens everything else
+    macOS protects as well. The row names it, because that is the answer
+    to "where can I change this", and says that the app does not need
+    it. There is no button that leads there: the app never asks for that
+    access.
+  - *Quitting.* A look that waits also kept the app from ending. The data
+    was stored, and then the Flutter engine waited for the isolate for
+    good (`applicationWillTerminate`), until somebody killed the app. Now
+    whoever lets the app end starts a clock first, natively and off the
+    main thread, that ends the process three seconds later
+    (`QuitDeadline.swift`): `applicationShouldTerminate` where it answers
+    yes, which is after Dart has stored everything or after its two
+    seconds are up, and the quit button of the panel after its own
+    storing. Never before that, so nothing is lost by it.
 - **The home folder is a constructor parameter.** The app passes
   `$HOME`; every test builds a temporary home and the real clearing code
   runs against it. Under `FLUTTER_TEST` the shared service refuses to
@@ -572,7 +636,24 @@ groups, measured with lstat and cleared only through many checks.
   catalog line, two strings and a test run.
 - Opening the tab can bring up a question of macOS now, because the cache
   of photo analysis lies in another program's container. Whoever says no
-  sees a row that says so, and nothing else changes.
+  sees a row that says so, and nothing else changes. macOS asks again in
+  every run of the app, because it keeps the answer only until the app
+  quits.
+- That macOS is asking is concluded from a look that takes longer than two
+  seconds. A Mac that is so busy that a look takes that long says "macOS
+  is asking you" for a moment, about a folder nobody is asked about.
+- A look that waits for an answer that never comes stays for as long as
+  the app runs, one thread per place. It costs nothing while it waits.
+- Quitting takes up to three seconds longer while such a look is out, and
+  the process then ends without what a normal end runs last. Everything
+  the app stores is stored before that.
+- What was not tried in a build, because nobody may answer the question
+  of macOS for the owner: that the row changes when the question appears,
+  what the tab shows after "Don't Allow", that macOS asks again after the
+  app was quit and opened again, and that the app ends within three
+  seconds of quitting while the question is open. On macOS 27 the way to
+  give an app access may differ: from 27.3 on, Apple describes a choice of
+  single protected folders under Full Disk Access.
 - A copy that `mediaanalysisd` began more than ten minutes ago and will
   still write to, without having a file open in it, is deleted under it.
   The price is that macOS compiles that model once more.

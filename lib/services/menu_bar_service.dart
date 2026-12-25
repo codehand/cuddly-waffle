@@ -66,6 +66,23 @@ class MenuBarService {
     _ticker = null;
   }
 
+  /// How long [announceEnd] waits for the native side at most. Its answer
+  /// takes no time; without one the app ends just the same.
+  static const Duration announceLimit = Duration(milliseconds: 100);
+
+  /// Starts the clock of QuitDeadline.swift: from now on the process ends
+  /// within a few seconds, whatever holds it up. Only for whoever has stored
+  /// everything and ends the process next; macOS's own way of quitting
+  /// starts that clock natively.
+  static Future<void> announceEnd() async {
+    if (kIsWeb || !Platform.isMacOS) return;
+    try {
+      await channel.invokeMethod<void>('quitting').timeout(announceLimit);
+    } catch (e) {
+      debugPrint('Announcing the end failed: ${e.runtimeType}');
+    }
+  }
+
   Future<void> _onCall(MethodCall call) async {
     switch (call.method) {
       case 'action':

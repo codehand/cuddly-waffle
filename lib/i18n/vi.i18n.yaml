@@ -181,6 +181,8 @@ macos:
   # the switch nor this advice
   appleIntelligenceAndSiri: Apple Intelligence & Siri
   writingTools: Công cụ viết
+  # Named where macOS keeps a folder closed that only this opens
+  fullDiskAccess: Quyền truy cập đầy đủ vào ổ đĩa
 
 # "Chạy ngầm", and its line in the Day view.
 background:
@@ -223,6 +225,8 @@ background:
     other: "{count} app chạy ngầm, {app} {memory}"
   pastDayLine(plural):
     other: Hôm đó {count} app chạy ngầm, {app} {memory}
+  # The same line on a day of which nothing is known: where it leads
+  openPlace: App chạy ngầm và Volume
 
 focus:
   # Choosing a session
@@ -539,7 +543,11 @@ volume:
   # Where the size would stand, when macOS keeps the folder closed
   unreadable: macOS không cho đọc
   # In the opened row, with the name of the button that measures again
-  unreadableMeaning: macOS không cho brainrot đọc thư mục này vì nó thuộc về một chương trình khác, nên chưa biết ở đây có bao nhiêu. Nếu macOS hỏi có cho brainrot truy cập dữ liệu của app khác không, hãy cho phép rồi bấm "{button}".
+  unreadableMeaning: macOS không cho brainrot đọc thư mục này vì nó thuộc về một chương trình khác, nên chưa biết ở đây có bao nhiêu. Nếu bạn đã từ chối khi macOS hỏi, câu trả lời đó có hiệu lực đến khi brainrot thoát. Muốn được hỏi lại, hãy thoát brainrot, mở lại rồi bấm "{button}". Trong {systemSettings} chỉ có {privacyAndSecurity} › {fullDiskAccess} mở được thư mục này, nhưng nó mở nhiều hơn thế rất nhiều, và brainrot không cần đến nó.
+  # While macOS asks its owner whether the app may look into a folder:
+  # where the size would stand, and in the opened row
+  asking: macOS đang hỏi bạn
+  askingMeaning: macOS đang hỏi có cho brainrot truy cập dữ liệu của app khác không, vì thư mục này thuộc về một chương trình khác. Hãy tìm câu hỏi đó, có thể nó nằm sau một cửa sổ khác. Khi bạn chưa trả lời thì chưa biết ở đây có bao nhiêu.
 
   # What the entry is, not where it lies
   entryName(map):
@@ -720,6 +728,8 @@ volume:
   checkFailed: Không kiểm tra được có app nào đang dùng chỗ này không, nên chưa dọn gì cả.
   unsafePath: Thư mục không còn đúng như mong đợi, nên chưa dọn gì cả.
   unreadableNow: macOS không cho đọc thư mục này, nên chưa dọn gì cả.
+  # The same question, while a clearing waits for its answer
+  askingNow: macOS đang hỏi có cho brainrot đọc thư mục này không. Hãy trả lời câu hỏi đó, có thể nó nằm sau một cửa sổ khác. Sau đó việc kiểm tra sẽ tiếp tục.
   copiesBusy: "Chưa dọn: các bản sao này đang được dùng hoặc vừa được ghi. Thử lại sau ít phút."
   clearing(plural):
     other: Đang dọn… đã xoá {count} mục, {size}.

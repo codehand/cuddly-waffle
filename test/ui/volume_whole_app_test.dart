@@ -41,6 +41,10 @@ VolumeService realService(
     docker: dockerSocket == null ? () async => null : null,
     dockerSocket: dockerSocket,
     now: now,
+    // The clock of a widget test runs ahead of what really happens in an
+    // isolate. It must not get as far as taking a look that is under way
+    // for a question of macOS.
+    askingAfter: const Duration(minutes: 10),
   );
   addTearDown(service.closeTab);
   return service;

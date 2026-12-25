@@ -64,6 +64,9 @@ class WholeApp {
     ..enabled = true
     ..promptAnswer = true;
 
+  /// With [isLocked] the screen is locked from the start, and without
+  /// [isAllowed] macOS does not let the app see what is in front, as on the
+  /// first day after installing. Either way today gets no records.
   static Future<WholeApp> start(
     WidgetTester tester, {
     required DateTime at,
@@ -71,6 +74,8 @@ class WholeApp {
     Map<String, Object?> stored = const {},
     DateTime? lastReset,
     Size size = const Size(1000, 700),
+    bool isLocked = false,
+    bool isAllowed = true,
   }) async {
     SharedPreferences.setMockInitialValues({
       'last_reset_date': (lastReset ?? at).toIso8601String(),
@@ -81,7 +86,7 @@ class WholeApp {
     for (final MapEntry(:key, :value) in stored.entries) {
       await storage.saveData(key, value);
     }
-    return _open(tester, at, size);
+    return _open(tester, at, size, isLocked: isLocked, isAllowed: isAllowed);
   }
 
   /// Starts with everything that is stored on a Mac. The screen is locked, so
@@ -111,8 +116,11 @@ class WholeApp {
     DateTime at,
     Size size, {
     bool isLocked = false,
+    bool isAllowed = true,
   }) async {
-    final app = WholeApp._(tester)..mac.isLocked = isLocked;
+    final app = WholeApp._(tester)
+      ..mac.isLocked = isLocked
+      ..mac.isAllowed = isAllowed;
     final began = tester.binding.clock.now();
     AppClock.use(() => at.add(tester.binding.clock.now().difference(began)));
 

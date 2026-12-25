@@ -885,6 +885,31 @@ final Map<String, TourStop> _volumeStops = {
     );
     await _openRow(tester, _vietnameseNames[_photoAnalysis]!);
   },
+  // While macOS waits for its owner to say whether the app may look there.
+  'storage, photo analysis while macOS asks': (tester, size) async {
+    await _pumpVolumeView(
+      tester,
+      size,
+      VolumeViewData(
+        measurement: sampleMeasurement(),
+        asking: const {_photoAnalysis},
+      ),
+    );
+    await _openRow(tester, _vietnameseNames[_photoAnalysis]!);
+  },
+  'storage, Unity folder while macOS asks': (tester, size) async {
+    await _pumpVolumeView(
+      tester,
+      size,
+      VolumeViewData(
+        measurement: sampleMeasurement(),
+        searchFolders: sampleSearchFolders,
+        askingFolders: {sampleSearchFolders.first},
+        unityProjects: const [],
+      ),
+    );
+    await _scrollToEnd(tester);
+  },
   // Neither are the places that only some Macs have: the cache of Chrome,
   // the browsers of two more tools and the old versions of Claude Code.
   for (final id in _moreCaches)
@@ -1293,6 +1318,14 @@ final Map<String, TourStop> _clearDialogStops = () {
     'photo analysis, copies kept': _clearDialog(
       copies,
       _run(ClearPhase.done, files: 5210, freed: 47800000000, skipped: 3),
+    ),
+    'photo analysis, while macOS asks': _clearDialog(
+      copies,
+      ClearRun.forTesting(
+        entryId: _photoAnalysis,
+        phase: ClearPhase.checking,
+        isAsking: true,
+      ),
     ),
     'photo analysis, not readable': _clearDialog(
       copies,

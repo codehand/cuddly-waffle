@@ -217,6 +217,7 @@ class _Translations$macos$ru implements Translations$macos$vi {
 	@override String get trash => 'Корзина';
 	@override String get appleIntelligenceAndSiri => 'Apple Intelligence и Siri';
 	@override String get writingTools => 'Инструменты для письма';
+	@override String get fullDiskAccess => 'Полный доступ к диску';
 }
 
 // Path: background
@@ -271,6 +272,7 @@ class _Translations$background$ru implements Translations$background$vi {
 		few: 'В тот день ${count} приложения в фоне, ${app} ${memory}',
 		many: 'В тот день ${count} приложений в фоне, ${app} ${memory}',
 	);
+	@override String get openPlace => 'Приложения в фоне и хранилище';
 }
 
 // Path: focus
@@ -611,7 +613,9 @@ class _Translations$volume$ru implements Translations$volume$vi {
 	@override String openInFinderLabel({required Object name}) => 'Открыть ${name} в Finder';
 	@override String rowLabel({required Object name, required Object size}) => '${name}, ${size}';
 	@override String get unreadable => 'macOS не даёт доступа';
-	@override String unreadableMeaning({required Object button}) => 'macOS не даёт brainrot прочитать эту папку, потому что она принадлежит другой программе, поэтому неизвестно, сколько в ней занято. Если macOS спросит, можно ли brainrot получить доступ к данным других приложений, разрешите и нажмите «${button}».';
+	@override String unreadableMeaning({required Object button, required Object systemSettings, required Object privacyAndSecurity, required Object fullDiskAccess}) => 'macOS не даёт brainrot прочитать эту папку, потому что она принадлежит другой программе, поэтому неизвестно, сколько в ней занято. Если вы не разрешили доступ, когда macOS спрашивала, этот ответ действует, пока brainrot не завершит работу. Чтобы macOS спросила снова, завершите brainrot, откройте его снова и нажмите «${button}». В разделе «${systemSettings}» эту папку открывает только «${privacyAndSecurity}» › «${fullDiskAccess}», но вместе с ней и многое другое, а brainrot это не нужно.';
+	@override String get asking => 'macOS ждёт ответа';
+	@override String get askingMeaning => 'macOS спрашивает, можно ли brainrot получить доступ к данным других приложений, потому что эта папка принадлежит другой программе. Найдите этот вопрос, он может быть за другим окном. Пока вы не ответите, неизвестно, сколько в ней занято.';
 	@override Map<String, String> get entryName => {
 		'go-build': 'Кэш сборки Go',
 		'go-mod': 'Загруженные модули Go',
@@ -811,6 +815,7 @@ class _Translations$volume$ru implements Translations$volume$vi {
 	@override String get checkFailed => 'Не удалось проверить, использует ли какое-нибудь приложение эти файлы, поэтому ничего не очищено.';
 	@override String get unsafePath => 'Папка не такая, как ожидалось, поэтому ничего не очищено.';
 	@override String get unreadableNow => 'macOS не даёт прочитать эту папку, поэтому ничего не очищено.';
+	@override String get askingNow => 'macOS спрашивает, можно ли brainrot прочитать эту папку. Ответьте на этот вопрос, он может быть за другим окном, и проверка продолжится.';
 	@override String get copiesBusy => 'Ничего не очищено: эти копии сейчас используются или только что записаны. Попробуйте снова через несколько минут.';
 	@override String clearing({required num n, required Object count, required Object size}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n,
 		one: 'Очищаем… удалён ${count} объект, ${size}.',

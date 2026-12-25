@@ -61,6 +61,11 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
           self?.apply(MenuBarState(from: args))
         }
         result(nil)
+      case "quitting":
+        // The button of the panel: Dart has stored everything and ends the
+        // process itself. Should that hang, the process still ends.
+        QuitDeadline.start()
+        result(nil)
       default:
         result(FlutterMethodNotImplemented)
       }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:cuddly_waffle/models/focus_streak.dart';
@@ -186,6 +187,73 @@ void main() {
       await app.close();
     });
   }
+
+  // An isolate of the Volume tab may be held where macOS waits for an answer
+  // of its owner, and ending the process could hang on it. So the native
+  // side is told to end it within seconds (QuitDeadline.swift), and only
+  // once nothing is left to store.
+  testWidgets('the button in the panel announces the end to the native '
+      'side only when everything is stored', (tester) async {
+    final app = await startTyping(tester);
+    final order = <String>[];
+    var keysWhenAnnounced = -1;
+    final tray = TrayService.instance;
+    tray.announceEnd = () async {
+      keysWhenAnnounced = (await storedInput()).keyPresses;
+      order.add('announced');
+    };
+    addTearDown(() => tray.announceEnd = MenuBarService.announceEnd);
+    tray.endProcess = (_) => order.add('ended');
+    addTearDown(() => tray.endProcess = exit);
+
+    unawaited(sendFromNative('action', 'quit'));
+    for (var i = 0; i < 20 && order.length < 2; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(order, ['announced', 'ended']);
+    expect(keysWhenAnnounced, 11, reason: 'stored before the clock starts');
+
+    await app.close();
+  });
+
+  group('announcing the end', () {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+    /// What the native side would do with the messages of the menu bar.
+    void native(Future<Object?>? Function(MethodCall call) answer) {
+      messenger.setMockMethodCallHandler(MenuBarService.channel, answer);
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(MenuBarService.channel, null),
+      );
+    }
+
+    testWidgets('asks the native side to start its clock', (tester) async {
+      final calls = <String>[];
+      native((call) async {
+        calls.add(call.method);
+        return null;
+      });
+      await MenuBarService.announceEnd();
+      expect(calls, ['quitting']);
+    });
+
+    testWidgets('does not wait for a native side that does not answer, and '
+        'does not mind one that fails', (tester) async {
+      native((call) => Completer<Object?>().future);
+      var isDone = false;
+      unawaited(MenuBarService.announceEnd().then((_) => isDone = true));
+      await tester.pump(
+        MenuBarService.announceLimit - const Duration(milliseconds: 1),
+      );
+      expect(isDone, isFalse);
+      await tester.pump(const Duration(milliseconds: 2));
+      expect(isDone, isTrue);
+
+      native((call) async => throw PlatformException(code: 'gone'));
+      await MenuBarService.announceEnd();
+    });
+  });
 
   testWidgets('without an answer from the native side, what is added up is '
       'stored', (tester) async {
