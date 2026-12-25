@@ -871,6 +871,140 @@ void main() {
       });
     }
 
+    // Issue #18. "Xoá toàn bộ dữ liệu" while macOS asks removes the stored
+    // measurement, and with it the note that an answer is owed. The look is
+    // still out, so the tab that opens next is told at once that macOS is
+    // asking, by a service that had written the note only when macOS began
+    // to ask. The new measurement ended with its time and without the note:
+    // a fresh measurement in which the place looked like a folder that is
+    // not there.
+    group('when all recorded data was deleted while macOS asked', () {
+      /// A run of the app in which macOS asks, its owner deletes all
+      /// recorded data and opens the tab again, and the round of that tab
+      /// has ended and is stored. Nobody has answered.
+      Future<VolumeService> deletedWhileAsked(
+        Directory home,
+        Question question,
+      ) async {
+        final service = await endedWhileAsked(home, question);
+        await service.deleteRecorded();
+        expect(service.measurement, isNull);
+        expect(storedIn(home), isEmpty, reason: 'the file is gone');
+        expect(service.asking, {id}, reason: 'the look is still out');
+
+        await service.openTab();
+        await idle(service);
+        expect(service.measurement!.at, now, reason: 'the round has ended');
+        await until(() => storedIn(home)['at'] != null, 'stored again');
+        expect(service.asking, {id});
+        expect(question.looks, 1, reason: 'no second look beside the first');
+        return service;
+      }
+
+      test('the new measurement says again which place it has no answer '
+          'for, and nothing else about it', () async {
+        final home = tempHome();
+        copyIn(home);
+        goBuildIn(home);
+        final service = await deletedWhileAsked(home, unanswered(home));
+
+        expect(service.measurement!.unanswered, {id});
+        expect(service.measurement!.bytes.containsKey(id), isFalse);
+        expect(service.measurement!.unreadable, isEmpty);
+        final stored = storedIn(home);
+        expect(stored['unanswered'], [id]);
+        expect(stored['at'], now.millisecondsSinceEpoch);
+        final entries = stored['entries'] as Map<String, dynamic>;
+        expect(entries.containsKey(id), isFalse);
+        expect(entries.containsKey('go-build'), isTrue);
+        expect(stored.containsKey('unreadable'), isFalse);
+      });
+
+      test('the app ends without an answer and is started again: the place '
+          'is looked at again, though the rest is fresh', () async {
+        final home = tempHome();
+        final copy = copyIn(home);
+        final goBuild = goBuildIn(home);
+        final question = unanswered(home);
+        final first = await deletedWhileAsked(home, question);
+        first.closeTab();
+        final measuredBefore = (storedIn(home)['entries'] as Map)['go-build'];
+        fileOf('$goBuild/two.bin', size: 16384);
+
+        // A new run of the app: macOS asks anew, and still nobody answers.
+        final second = started(home, question);
+        await second.openTab();
+        // The row is back at once, as one that is being measured.
+        expect(second.measuring, {id});
+        await until(() => second.asking.contains(id), 'macOS is asking again');
+        await idle(second);
+        expect(second.asking, {id});
+        expect(second.measurement!.unanswered, {id});
+        // Nothing else was measured again: what is stored of it is fresh.
+        expect(second.measurement!.bytes['go-build'], measuredBefore);
+        expect(second.measurement!.at, now);
+        await until(() => question.looks == 2, 'one look in each run');
+
+        // Now the owner allows it, and the row has its size.
+        question.answer();
+        await until(
+          () =>
+              second.asking.isEmpty &&
+              second.measuring.isEmpty &&
+              second.measurement!.bytes.containsKey(id),
+          'measured after the answer',
+        );
+        expect(second.measurement!.bytes[id], allocated(copy));
+        expect(second.measurement!.unanswered, isEmpty);
+        await until(() => unansweredIn(home).isEmpty, 'stored');
+      });
+
+      for (final isAllowed in [true, false]) {
+        test('the answer comes while the tab is closed: the place is looked '
+            'at when the tab opens again, though the rest is fresh '
+            '(${isAllowed ? 'allowed' : 'refused'})', () async {
+          final home = tempHome();
+          final copy = copyIn(home);
+          final goBuild = goBuildIn(home);
+          final question = unanswered(home);
+          final service = await deletedWhileAsked(home, question);
+          final measuredBefore = service.measurement!.bytes['go-build'];
+          service.closeTab();
+
+          // Nothing is measured behind a closed tab, whatever the answer.
+          if (!isAllowed) refuse(home);
+          question.answer();
+          await until(() => service.asking.isEmpty, 'the look is back');
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+          expect(service.measuring, isEmpty, reason: 'the tab is closed');
+          expect(service.measurement!.bytes.containsKey(id), isFalse);
+          expect(service.measurement!.unreadable, isEmpty);
+
+          // What is stored is fresh, so nothing else is measured again. The
+          // place that had to wait is.
+          fileOf('$goBuild/two.bin', size: 16384);
+          await service.openTab();
+          expect(service.measuring, {id});
+          await until(
+            () =>
+                service.measuring.isEmpty &&
+                service.asking.isEmpty &&
+                service.measurement!.unanswered.isEmpty,
+            'looked at when the tab opened again',
+          );
+          if (isAllowed) {
+            expect(service.measurement!.bytes[id], allocated(copy));
+            expect(service.measurement!.unreadable, isEmpty);
+          } else {
+            expect(service.measurement!.bytes.containsKey(id), isFalse);
+            expect(service.measurement!.unreadable, {id});
+          }
+          expect(service.measurement!.bytes['go-build'], measuredBefore);
+          await until(() => unansweredIn(home).isEmpty, 'stored');
+        });
+      }
+    });
+
     test('after a refusal the row says so from what is stored, and the '
         'place is not looked at again', () async {
       final home = tempHome();

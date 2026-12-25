@@ -475,6 +475,15 @@ groups, measured with lstat and cleared only through many checks.
     had not been looked at, no question came, and the total left it out.
     A file from before the note has none and is read as before, and a
     measurement in which everything has its answer is written as before.
+  - *The note is written again.* Not only when macOS begins to ask, but
+    by every measuring that comes to the place while it still asks. At
+    first it was written once (issue #18). "Xoá toàn bộ dữ liệu" removes
+    the stored measurement, and the note with it, while the look stays
+    out. The tab that opened next made a new measurement, was told at
+    once that macOS was asking, and ended with its time and without the
+    note. After a quit, or an answer that came behind a closed tab, the
+    place then looked like a folder that is not there, and its row stayed
+    away until the next measuring.
   - *Clearing.* A clearing of the copies takes the same look first, before
     any of its checks; none of them is left out or done earlier for it.
     While macOS asks, the dialog says so instead of "checking". Calling
@@ -492,6 +501,31 @@ groups, measured with lstat and cleared only through many checks.
     to "where can I change this", and says that the app does not need
     it. There is no button that leads there: the app never asks for that
     access.
+  - *What the question says.* Under its own words, "brainrot would like
+    to access data from other apps", macOS shows the reason that the app
+    gives for it (`NSAppDataUsageDescription`), and nothing when it gives
+    none, as it was until issue #17. The reason has two sentences: the app
+    looks into the cache of photo analysis to measure the unfinished
+    copies left behind there, and clears them only when asked; they hold
+    no photos or documents. "Only when asked" stands there because "to
+    measure and clear" alone could be read as: allow, and they are gone.
+    The words are those of the tab and are kept with them in `lib/i18n`
+    (`volume.askingReason`), but macOS does not read them there. It reads
+    the app on the disk: `InfoPlist.strings` in the folder of a language
+    (`vi.lproj` and so on, built in by the Xcode project), and
+    `Info.plist` when it finds none. A test holds these files to the
+    texts and to the project, and the package script refuses an app that
+    lacks one of them.
+  - *In the language of the Mac.* macOS chooses the file by the languages
+    of the Mac, not by the language chosen in the app, which it does not
+    know. So an app set to Vietnamese on an English Mac has an English
+    reason under the English question, and that fits: the question is of
+    macOS. A Mac in a fifth language gets English, the language the
+    project names for that, and `Info.plist` has the English text too.
+  - *Only this question.* The key is for the data of other apps. The
+    questions about Desktop, Documents and Downloads, which a folder
+    chosen for Unity projects can bring up, have keys of their own and
+    still show no reason.
   - *Quitting.* A look that waits also kept the app from ending. The data
     was stored, and then the Flutter engine waited for the isolate for
     good (`applicationWillTerminate`), until somebody killed the app. Now
@@ -681,13 +715,27 @@ groups, measured with lstat and cleared only through many checks.
   measured; "Đo lại" works; a day without records has the way to the
   Volume tab; and quitting while the question is open ends after about
   3.4 seconds, with the data stored and without a crash report.
-- Not seen in a build: what the tab shows after each of the two answers,
-  that macOS asks again once the app was quit and opened again, the
-  dialog of a clearing that meets the question, and a chosen folder that
-  macOS asks about. For these there are only the tests, in which a file
-  stands in for the question. On macOS 27 the way to give an app access
-  may differ: from 27.3 on, Apple describes a choice of single protected
-  folders under Full Disk Access.
+- Seen there since, with the package that stores the note (the closing
+  comment of issue #7). Quit with the question open and opened again at
+  once: the row comes back and macOS asks again. After "Don't Allow": the
+  row says that macOS does not allow it; "Đo lại" does not bring the
+  question back; quitting, opening the app and measuring again does, as
+  the row says. After "Allow": the size is that of `du`, to the byte.
+- A dialog of macOS stays on the screen after the app that caused it has
+  quit, and the question of the next run waits behind it. So an old
+  dialog may have to be answered before the new one shows.
+- Not seen in a build: "Dọn" pressed while macOS asks, which is the
+  dialog of a clearing that meets the question; quitting with the button
+  of the panel in the menu bar while the question is open; a chosen
+  folder that macOS asks about; "Xoá toàn bộ dữ liệu" while macOS asks
+  and what the tab shows afterwards (issue #18); and the reason in the
+  question itself (issue #17). For the first four there are only the
+  tests, in which a file stands in for the question. For the reason
+  there are the tests of the files and a look into the package: all
+  four files are in `Contents/Resources`, letter for letter. That macOS
+  shows them, and in which language, nobody has seen yet. On macOS 27
+  the way to give an app access may differ: from 27.3 on, Apple describes
+  a choice of single protected folders under Full Disk Access.
 - Between quitting with the question open and the next start, the stored
   measurement has no row for that place. The tab that opens next looks
   again at once, so the row is back as "measuring" and then as asking,

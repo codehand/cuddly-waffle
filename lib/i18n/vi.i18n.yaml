@@ -548,6 +548,12 @@ volume:
   # where the size would stand, and in the opened row
   asking: macOS đang hỏi bạn
   askingMeaning: macOS đang hỏi có cho brainrot truy cập dữ liệu của app khác không, vì thư mục này thuộc về một chương trình khác. Hãy tìm câu hỏi đó, có thể nó nằm sau một cửa sổ khác. Khi bạn chưa trả lời thì chưa biết ở đây có bao nhiêu.
+  # What the question of macOS itself says under its own words, when the app
+  # first looks into the cache of photo analysis. macOS never takes it from
+  # here: it reads NSAppDataUsageDescription from InfoPlist.strings in
+  # macos/Runner/<language>.lproj, in the language of the Mac. A test holds
+  # those files to this text
+  askingReason: brainrot xem bên trong bộ nhớ đệm phân tích ảnh của macOS để đo những bản sao dở dang bị bỏ lại ở đó, và chỉ dọn chúng khi bạn yêu cầu. Trong các bản sao đó không có ảnh hay tài liệu nào.
 
   # What the entry is, not where it lies
   entryName(map):

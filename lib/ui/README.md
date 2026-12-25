@@ -86,6 +86,7 @@ showMoreApps(plural):
   many: Показать ещё {count} приложений
 ```
 
+- A text that macOS shows and not the app, such as the reason in one of its questions, also stands in `lib/i18n`, and the file macOS reads is held to it by a test: see `askingReason` in `volume_strings.dart`. macOS shows it in the language of the Mac, not in the one chosen in the app.
 - A text that one language lacks does not compile. One that nobody translated, a missing plural form and a forgotten `dart run slang` fail in `test/ui/translation_files_test.dart`.
 - Ask for a text where it is drawn or sent, and never keep it: not in a field, a `static final`, a constructor argument with a default, or anything that is stored. After a change of the language `UiApp` rebuilds everything there is, and that is all that happens. The same holds for `UiText`, whose fonts depend on the language.
 - Numbers, sizes, times and dates come from `UiStrings`: `number`, `bytes`, `durationWords`, `durationShort`, `date`. Lists come from `UiStrings.list`, sentences after one another from `UiStrings.sentences`: Japanese has another comma and no space.
@@ -99,9 +100,10 @@ showMoreApps(plural):
 1. `lib/i18n/xx.i18n.yaml` with every text, and its column in the glossary.
 2. A value in `UiLanguage` (`lib/i18n/language.dart`). The choice in "App và quy tắc" follows by itself.
 3. `CFBundleLocalizations` in `macos/Runner/Info.plist` and the two words of `MenuWords` in `macos/Runner/MenuBarPanelView.swift`; `test/ui/native_texts_test.dart` compares them.
-4. A font that has its letters, in `UiText` and in `PanelFonts` of the same Swift file, with its licence.
-5. Its plural forms in `translation_files_test.dart` and its numbers and dates in `formats_test.dart`. Look at slang's rule for it, also with 0: `language.dart` replaces two of them.
-6. Images with `test/ui/languages_golden_test.dart`, and look at them. For the panel in the menu bar: `test/tools/panel_states_test.dart`.
+4. `macos/Runner/xx.lproj/InfoPlist.strings` with the reason that macOS shows in its question about data of other apps (`volume.askingReason`), and its lines in `macos/Runner.xcodeproj/project.pbxproj`, next to those of the other languages. The same test compares them, and `scripts/simple_package.sh` looks for the file in the app.
+5. A font that has its letters, in `UiText` and in `PanelFonts` of `MenuBarPanelView.swift`, with its licence.
+6. Its plural forms in `translation_files_test.dart` and its numbers and dates in `formats_test.dart`. Look at slang's rule for it, also with 0: `language.dart` replaces two of them.
+7. Images with `test/ui/languages_golden_test.dart`, and look at them. For the panel in the menu bar: `test/tools/panel_states_test.dart`.
 
 ## Strip
 

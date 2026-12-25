@@ -1,0 +1,5 @@
+/* Why the app looks into the data of another app. macOS shows this under
+   its question "brainrot would like to access data from other apps", in
+   the language of the Mac. The words are volume.askingReason in
+   lib/i18n/ja.i18n.yaml; test/ui/native_texts_test.dart compares them. */
+"NSAppDataUsageDescription" = "brainrotは、macOSの写真解析のキャッシュに残された未完成のコピーを計測し、指示があったときにだけ消去するために、キャッシュの中身を見ます。コピーに写真や書類は含まれていません。";

@@ -78,6 +78,7 @@ also the word for the volumes of Docker.
 | Tiếng Việt | English | 日本語 | Русский | |
 |---|---|---|---|---|
 | Volume (the tab) | Storage | ストレージ | Хранилище | macOS uses the same words |
+| đo | measure | 計測 | измерить | "Đo lại": measure again, 再計測, измерить снова |
 | dọn | clear | 消去 | очистить | Files that come back by themselves. In Russian only a cache or a folder: browsers and images are «удалить» |
 | xoá | delete | 削除 | удалить | Anything that does not |
 | xoá hẳn | delete for good | 完全に削除 | удалить навсегда | Past the Trash |
@@ -100,6 +101,14 @@ also the word for the volumes of Docker.
 | Chưa thêm | Not added | 追加していません | Не добавлено | A chosen folder that is not searched; the reason follows |
 | Chỉ macOS dọn được | Only macOS can clear this | macOSだけが消去できます | Очистить может только macOS | The part below both groups: what the app measures but never deletes |
 | macOS đang hỏi bạn | macOS is asking you | macOSが回答待ち | macOS ждёт ответа | Where a size would stand while macOS waits for its owner to say whether the app may look into a folder |
+
+One text of this tab is not shown by the app but by macOS, under its question
+whether brainrot may access data from other apps: `volume.askingReason`. It
+uses the words above. macOS reads it from
+`macos/Runner/<language>.lproj/InfoPlist.strings` and shows it in the
+language of the Mac, whatever language the app is set to. Change it in the
+YAML file and in that file at once; `test/ui/native_texts_test.dart` compares
+them, and has the words it must keep.
 
 ## Never translated
 
