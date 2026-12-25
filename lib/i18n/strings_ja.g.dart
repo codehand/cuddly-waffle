@@ -207,6 +207,8 @@ class _Translations$macos$ja implements Translations$macos$vi {
 	@override String get automation => 'オートメーション';
 	@override String get notifications => '通知';
 	@override String get trash => 'ゴミ箱';
+	@override String get appleIntelligenceAndSiri => 'Apple IntelligenceとSiri';
+	@override String get writingTools => '作文ツール';
 }
 
 // Path: background
@@ -584,6 +586,12 @@ class _Translations$volume$ja implements Translations$volume$vi {
 		'photo-analysis': 'macOSの写真解析が残した未完成のコピー',
 		'simulators': 'XcodeのiOSシミュレータ',
 		'docker': 'Docker',
+		'chrome': 'Chromeのキャッシュ',
+		'puppeteer': 'Puppeteerのブラウザ',
+		'camoufox': 'Camoufoxのブラウザ',
+		'claude-code': 'Claude Codeの古いバージョン',
+		'tmp': '/private/tmpの大きなフォルダ',
+		'apple-intelligence': 'Apple Intelligenceのモデル',
 	};
 	@override Map<String, String> get entryObject => {
 		'go-build': 'Goのビルドキャッシュ',
@@ -609,6 +617,12 @@ class _Translations$volume$ja implements Translations$volume$vi {
 		'photo-analysis': 'macOSの写真解析が残した未完成のコピー',
 		'simulators': 'XcodeのiOSシミュレータ',
 		'docker': 'Docker',
+		'chrome': 'Chromeのキャッシュ',
+		'puppeteer': 'Puppeteerのブラウザ',
+		'camoufox': 'Camoufoxのブラウザ',
+		'claude-code': 'Claude Codeの古いバージョン',
+		'tmp': '/private/tmpの大きなフォルダ',
+		'apple-intelligence': 'Apple Intelligenceのモデル',
 	};
 	@override Map<String, String> get consequence => {
 		'go-build': 'Goは最初からビルドし直します。次のビルドは時間がかかります。',
@@ -634,6 +648,12 @@ class _Translations$volume$ja implements Translations$volume$vi {
 		'photo-analysis': '削除するのは、macOSの写真解析が作りかけのまま残したモデルのコピーだけです。写真や書類は含まれていません。完成したモデルはそのまま残り、使用中のコピーや書き込まれたばかりのコピーも残します。',
 		'simulators': 'iOSシミュレータと、その中のデータです。使わないものはXcodeで削除してください。「xcrun simctl delete unavailable」で削除されるのは、このXcodeが対応しなくなったものだけです。',
 		'docker': '削除したイメージは、必要になったら再びビルドするかプルする必要があります。',
+		'chrome': 'Chromeは必要に応じてページや画像を再ダウンロードします。最初のうちはページの表示が少し遅くなります。ブックマーク、履歴、パスワードはここにはありません。消去する前にChromeを終了してください。',
+		'puppeteer': '削除しても安全ですが、次に実行する前に、「npx puppeteer browsers install」でブラウザを再ダウンロードする必要があります。',
+		'camoufox': '削除しても安全ですが、次に実行する前に、「python3 -m camoufox fetch」でブラウザを再ダウンロードする必要があります。',
+		'claude-code': '削除するのは、使われなくなったClaude Codeのバージョンだけです。claudeコマンドが起動するバージョンはそのまま残り、実行中のバージョンや書き込まれたばかりのバージョンも残します。古いバージョンはClaude Codeには不要ですが、戻したい場合は再インストールが必要です。',
+		'tmp': 'プログラムやスクリプトが/private/tmpに残したフォルダです。スクリプトがまだ必要としているか分からないため、このアプリでは削除しません。Finderで確認して、不要だと分かっているものを自分で削除してください。3日以上読み書きされていないファイルは、macOSも自動的に削除します。',
+		'apple-intelligence': 'これらのモデルは、空き容量が必要になったときにmacOSが自動的に削除します。そのため、オフにしたあともしばらくこの数字が変わらないことがあります。',
 	};
 	@override String get dockerPlace => 'OrbStackの仮想マシン内';
 	@override String dockerSummary({required Object images, required Object cache}) => '未使用のイメージ${images} · ビルドキャッシュ${cache}';
@@ -738,6 +758,16 @@ class _Translations$volume$ja implements Translations$volume$vi {
 	@override String copiesKept({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ja'))(n,
 		other: '使用中か書き込まれたばかりのコピーを${count}個残しました。',
 	);
+	@override String get versionsBusy => '消去していません。これらの古いバージョンは実行中か、書き込まれたばかりです。使っているClaude Codeのセッションを終了してから、もう一度お試しください。';
+	@override String versionsKept({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ja'))(n,
+		other: '実行中か書き込まれたばかりのバージョンを${count}個残しました。',
+	);
+	@override String get currentUnknown => 'claudeコマンドがどのバージョンを起動するのか確認できなかったため、何も消去していません。';
+	@override String largeFolders({required Object size}) => '${size}以上のフォルダ';
+	@override String moreFolders({required num n, required Object count, required Object size}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ja'))(n,
+		other: '残り${count}個のフォルダを表示、${size}',
+	);
+	@override String appleIntelligenceAdvice({required Object systemSettings, required Object pane, required Object writingTools}) => 'Apple Intelligenceを使っていない場合は、「${systemSettings}」›「${pane}」でオフにできます。オフにすると、「${writingTools}」やImage Playgroundなど、Apple Intelligenceが必要な機能は使えなくなります。';
 }
 
 // Path: ui.group
@@ -831,6 +861,7 @@ class _Translations$volume$groupTitle$ja implements Translations$volume$groupTit
 	// Translations
 	@override String get clearNow => 'すぐに消去できます';
 	@override String get reviewFirst => '先に確認が必要です';
+	@override String get advice => 'macOSだけが消去できます';
 }
 
 // Path: volume.groupMeaning
@@ -842,6 +873,7 @@ class _Translations$volume$groupMeaning$ja implements Translations$volume$groupM
 	// Translations
 	@override String get clearNow => '必要になれば自動的に作り直されます。次のビルドやダウンロードが遅くなるだけです。';
 	@override String get reviewFirst => 'データや、手作業で入れ直すものが含まれています。確認してから、それぞれのアプリで容量を減らしてください。';
+	@override String get advice => 'このアプリがこれらのファイルを削除することはなく、消去できる容量にも含めていません。';
 }
 
 // Path: volume.dockerPruneMeaning

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/system_settings.dart';
 import '../services/volume_service.dart';
 import 'background_strings.dart';
 import 'background_view.dart';
@@ -6,6 +7,7 @@ import 'controls.dart';
 import 'docker_images.dart';
 import 'docker_model.dart';
 import 'headline.dart';
+import 'large_folders.dart';
 import 'tabular_text.dart';
 import 'ui_strings.dart';
 import 'ui_theme.dart';
@@ -95,6 +97,7 @@ class VolumeViewData {
     this.clearingEnabled = true,
     this.clearingBusy = false,
     this.docker,
+    this.largeFolders = const {},
   });
 
   /// Null before anything was ever measured or loaded.
@@ -116,6 +119,11 @@ class VolumeViewData {
   /// [measurement] may be older, and without an answer there is nothing to
   /// press.
   final DockerState? docker;
+
+  /// The large folders of the places that are shown folder by folder, by
+  /// entry id, as they were found since the tab was opened. The size of the
+  /// row may be older, and without them the row only says how much there is.
+  final Map<String, List<LargeFolder>> largeFolders;
 
   /// Whether a clearing may begin right now.
   bool get mayClear => clearingEnabled && !clearingBusy;
@@ -162,17 +170,21 @@ class _VolumePlaceState extends State<VolumePlace> {
         clearingEnabled: _service.clearingEnabled,
         clearingBusy: !(_service.clearing?.isFinished ?? true),
         docker: _service.docker,
+        largeFolders: _service.largeFolders,
       ),
       onRemeasure: _service.remeasure,
       onClear: (subject) =>
           showClearDialog(context, service: _service, subject: subject),
       onReveal: (id) => _service.revealInFinder(id),
+      onRevealFolder: _service.revealLargeFolder,
+      onOpenSettings: SystemSettings.openAppleIntelligence,
     ),
   );
 }
 
 /// The tab itself: how much could be cleared, the disk as one bar, and the
-/// known places in two groups, largest first.
+/// known places in two groups, largest first. Below them stands what only
+/// macOS can remove, when that is worth a word.
 class VolumeView extends StatefulWidget {
   const VolumeView({
     super.key,
@@ -180,12 +192,21 @@ class VolumeView extends StatefulWidget {
     this.onRemeasure,
     this.onClear,
     this.onReveal,
+    this.onRevealFolder,
+    this.onOpenSettings,
   });
 
   final VolumeViewData data;
   final VoidCallback? onRemeasure;
   final void Function(ClearSubject subject)? onClear;
   final void Function(String id)? onReveal;
+
+  /// Shows one large folder of the entry [id] in the Finder.
+  final void Function(String id, LargeFolder folder)? onRevealFolder;
+
+  /// Opens the page of System Settings that has the switch of Apple
+  /// Intelligence.
+  final VoidCallback? onOpenSettings;
 
   /// Rows shown of a group before "Xem thêm", so both groups start above
   /// the fold of a 1000x700 window.
@@ -258,13 +279,41 @@ class _VolumeViewState extends State<VolumeView> {
             const SizedBox(height: 16),
             _DiskBar(measurement: measurement),
           ],
-          for (final group in VolumeGroup.values) ...[
-            const SizedBox(height: 20),
-            ..._group(group, measurement),
-          ],
+          for (final group in const [
+            VolumeGroup.clearNow,
+            VolumeGroup.reviewFirst,
+          ]) ...[const SizedBox(height: 20), ..._group(group, measurement)],
+          ..._advice(measurement),
         ],
       ],
     );
+  }
+
+  /// What only macOS can remove: its size, and which switch makes it go.
+  /// Nothing stands here while there is nothing to say.
+  List<Widget> _advice(VolumeMeasurement measurement) {
+    const group = VolumeGroup.advice;
+    final entries = measurement.shown(group);
+    if (entries.isEmpty) return const [];
+    final buttonWidth = _buttonWidth(group);
+    return [
+      const SizedBox(height: 20),
+      Semantics(
+        header: true,
+        child: Text(VolumeStrings.groupTitle(group), style: UiText.title),
+      ),
+      const SizedBox(height: 2),
+      Text(VolumeStrings.groupMeaning(group), style: UiText.small),
+      const SizedBox(height: 8),
+      for (final entry in entries)
+        _AdviceCard(
+          key: ValueKey(entry.id),
+          entry: entry,
+          bytes: measurement.sizeOf(entry),
+          buttonWidth: buttonWidth,
+          onOpenSettings: widget.onOpenSettings,
+        ),
+    ];
   }
 
   List<Widget> _group(VolumeGroup group, VolumeMeasurement measurement) {
@@ -321,6 +370,7 @@ class _VolumeViewState extends State<VolumeView> {
                     isUnreadable: measurement.isUnreadable(entry),
                     docker: entry.isDocker ? measurement.docker : null,
                     images: _images(entry),
+                    folders: _folders(entry),
                   ),
               ],
               if (more.isNotEmpty)
@@ -371,6 +421,17 @@ class _VolumeViewState extends State<VolumeView> {
     );
   }
 
+  /// The large folders under the opened row of a place that is shown folder
+  /// by folder, each with its way to the Finder.
+  Widget? _folders(VolumeEntry entry) {
+    final folders = widget.data.largeFolders[entry.id];
+    if (folders == null || folders.isEmpty) return null;
+    return LargeFolders(
+      folders: folders,
+      onReveal: (folder) => widget.onRevealFolder?.call(entry.id, folder),
+    );
+  }
+
   /// Room for the widest button of the group, so that the sizes of all its rows
   /// end at the same edge.
   double _buttonWidth(VolumeGroup group) {
@@ -389,6 +450,12 @@ class _VolumeViewState extends State<VolumeView> {
           if (docker != null && docker.prunable > 0)
             VolumeStrings.dockerPruneButton(docker),
         ],
+        UiText.medium,
+        extra: _besideLabel,
+      ),
+      VolumeGroup.advice => columnWidth(
+        128,
+        [VolumeStrings.openSystemSettings],
         UiText.medium,
         extra: _besideLabel,
       ),
@@ -431,6 +498,8 @@ class _VolumeViewState extends State<VolumeView> {
         semanticLabel: VolumeStrings.openInFinderLabel(entry.id),
         onPressed: () => widget.onReveal?.call(entry.id),
       ),
+      // Its card has the button, see [_AdviceCard].
+      VolumeGroup.advice => null,
     };
   }
 }
@@ -623,6 +692,7 @@ class _EntryDetail extends StatelessWidget {
     required this.isUnreadable,
     required this.docker,
     required this.images,
+    required this.folders,
   });
 
   final VolumeEntry entry;
@@ -633,6 +703,9 @@ class _EntryDetail extends StatelessWidget {
 
   /// The images of the Docker row, while Docker answers.
   final Widget? images;
+
+  /// The large folders of /private/tmp, once they were looked for.
+  final Widget? folders;
 
   @override
   Widget build(BuildContext context) {
@@ -662,8 +735,104 @@ class _EntryDetail extends StatelessWidget {
               child: Text(text, style: UiText.body),
             ),
           ?images,
+          ?folders,
         ],
       ),
     );
   }
+}
+
+/// What only macOS can remove, with the advice that goes with it: always in
+/// full, because the advice is all there is to it. Its button opens System
+/// Settings; nothing here deletes anything.
+class _AdviceCard extends StatelessWidget {
+  const _AdviceCard({
+    super.key,
+    required this.entry,
+    required this.bytes,
+    required this.buttonWidth,
+    required this.onOpenSettings,
+  });
+
+  final VolumeEntry entry;
+  final int bytes;
+
+  /// Room for the button, as the rows of the groups above have theirs.
+  final double buttonWidth;
+  final VoidCallback? onOpenSettings;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      color: UiColors.surface,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 7, 8, 7),
+          child: Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  label: VolumeStrings.rowLabel(entry.id, bytes),
+                  excludeSemantics: true,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          VolumeStrings.name(entry.id),
+                          style: UiText.semibold,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      TabularText(
+                        VolumeStrings.size(bytes),
+                        style: UiText.semibold,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 18),
+              SizedBox(
+                width: buttonWidth,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: UiButton.ghost(
+                    VolumeStrings.openSystemSettings,
+                    onPressed: onOpenSettings,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+          color: UiColors.background,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 3,
+            children: [
+              Text(VolumeStrings.place(entry), style: UiText.small),
+              for (final text in [
+                VolumeStrings.appleIntelligenceAdvice,
+                VolumeStrings.consequence(entry.id),
+              ])
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 620),
+                  child: Text(text, style: UiText.body),
+                ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }

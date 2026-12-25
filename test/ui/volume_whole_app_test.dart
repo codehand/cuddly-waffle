@@ -18,10 +18,15 @@ VolumeService realService(
   String? dockerSocket,
   FakeGradleMac? gradle,
   DateTime Function()? now,
+  String? outside,
+  Future<void> Function(List<String> arguments)? open,
 }) {
   var free = 500;
   final service = VolumeService.forTesting(
     home: home.path,
+    // The folder that stands for `/`, and never the real Finder.
+    outside: outside,
+    open: open ?? (_) async {},
     folder: Directory('${home.path}/store'),
     lsof: () async => [
       for (final file in gradle?.open ?? const <OpenFile>[])
@@ -160,6 +165,72 @@ void main() {
     expect(copy.existsSync(), isFalse);
     expect(model.existsSync(), isTrue);
     expect(Directory(folder).listSync(), hasLength(1));
+    await app.tap(find.text('Đóng'));
+
+    await app.close();
+  });
+
+  testWidgets('the old versions of Claude Code go after a word and the '
+      'current one stays; a folder in /private/tmp is only shown', (
+    tester,
+  ) async {
+    final temp = Directory.systemTemp.createTempSync('volume_versions_app');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    final top = Directory(temp.resolveSymbolicLinksSync());
+    final home = Directory('${top.path}/home')..createSync();
+    final versions = entryOf('claude-code')!.versions!;
+    // Large enough for a row, and really taking up that much.
+    File big(String path) => File(path)
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(Uint8List(60 * 1000 * 1000));
+    final old = big('${home.path}/${versions.folder}/2.1.354');
+    final current = big('${home.path}/${versions.folder}/2.1.356');
+    Link(
+      '${home.path}/${versions.current}',
+    ).createSync(current.path, recursive: true);
+    final left = big('${top.path}/slash/private/tmp/left-by-a-build/out.bin');
+    final opened = <List<String>>[];
+    // An hour later: a version written a moment ago would stay.
+    VolumeService.useForTesting(
+      realService(
+        home,
+        now: () => DateTime.now().add(const Duration(hours: 1)),
+        outside: '${top.path}/slash',
+        open: (arguments) async => opened.add(arguments),
+      ),
+    );
+
+    final app = await WholeApp.start(tester, at: DateTime(2027, 1, 10, 9, 0));
+    app.shell.go(AppPlace.background);
+    await app.settle();
+    await app.tap(find.text('Volume'));
+    await arrives(tester, find.text('Bản cũ của Claude Code'));
+    await arrives(tester, find.text('Thư mục lớn trong /private/tmp'));
+
+    // The folder has its row, its name and its way to the Finder, and the
+    // only button that clears belongs to the versions.
+    await app.tap(find.text('Thư mục lớn trong /private/tmp'));
+    expect(find.text('left-by-a-build'), findsOneWidget);
+    expect(find.text('Dọn'), findsOneWidget);
+    await app.tap(find.text('Mở trong Finder').last);
+    expect(opened, [
+      ['-R', '${top.path}/slash/private/tmp/left-by-a-build'],
+    ]);
+
+    await app.tap(find.text('Dọn'));
+    expect(
+      find.textContaining('~/.local/share/claude/versions'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Bản mà lệnh claude đang trỏ tới được giữ nguyên'),
+      findsOneWidget,
+    );
+    await app.tap(find.text('Xoá hẳn'));
+    await arrives(tester, find.textContaining('Đã giải phóng'));
+    expect(old.existsSync(), isFalse);
+    expect(current.existsSync(), isTrue);
+    expect(left.existsSync(), isTrue);
     await app.tap(find.text('Đóng'));
 
     await app.close();

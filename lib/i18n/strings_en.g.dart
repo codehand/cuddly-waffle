@@ -214,6 +214,8 @@ class _Translations$macos$en implements Translations$macos$vi {
 	@override String get automation => 'Automation';
 	@override String get notifications => 'Notifications';
 	@override String get trash => 'Trash';
+	@override String get appleIntelligenceAndSiri => 'Apple Intelligence & Siri';
+	@override String get writingTools => 'Writing Tools';
 }
 
 // Path: background
@@ -612,6 +614,12 @@ class _Translations$volume$en implements Translations$volume$vi {
 		'photo-analysis': 'Unfinished copies from macOS photo analysis',
 		'simulators': 'Xcode iOS simulators',
 		'docker': 'Docker',
+		'chrome': 'Chrome cache',
+		'puppeteer': 'Puppeteer browsers',
+		'camoufox': 'Camoufox browser',
+		'claude-code': 'Old versions of Claude Code',
+		'tmp': 'Large folders in /private/tmp',
+		'apple-intelligence': 'Apple Intelligence models',
 	};
 	@override Map<String, String> get entryObject => {
 		'go-build': 'the Go build cache',
@@ -637,6 +645,12 @@ class _Translations$volume$en implements Translations$volume$vi {
 		'photo-analysis': 'the unfinished copies from macOS photo analysis',
 		'simulators': 'the Xcode iOS simulators',
 		'docker': 'Docker',
+		'chrome': 'the Chrome cache',
+		'puppeteer': 'the Puppeteer browsers',
+		'camoufox': 'the Camoufox browser',
+		'claude-code': 'the old versions of Claude Code',
+		'tmp': 'the large folders in /private/tmp',
+		'apple-intelligence': 'the Apple Intelligence models',
 	};
 	@override Map<String, String> get consequence => {
 		'go-build': 'Go builds everything from scratch; the next build takes longer.',
@@ -662,6 +676,12 @@ class _Translations$volume$en implements Translations$volume$vi {
 		'photo-analysis': 'Only the unfinished copies of models that macOS photo analysis left behind are deleted; they hold no photos or documents. Finished models stay, and so does any copy that is in use or was written a moment ago.',
 		'simulators': 'These are the iOS simulators and the data in them. To delete the ones you don\'t use, open Xcode; “xcrun simctl delete unavailable” only deletes those that your Xcode no longer supports.',
 		'docker': 'A deleted image has to be built or pulled again when you need it.',
+		'chrome': 'Chrome downloads pages and images again when it needs them; pages load a little slower at first. Bookmarks, history and passwords aren\'t stored here. Quit Chrome before clearing.',
+		'puppeteer': 'Safe to delete, but before the next run you have to download the browsers again with “npx puppeteer browsers install”.',
+		'camoufox': 'Safe to delete, but before the next run you have to download the browser again with “python3 -m camoufox fetch”.',
+		'claude-code': 'Only versions of Claude Code that are no longer used are deleted. The version that the claude command starts stays, and so does any version that is running or was written a moment ago. Claude Code doesn\'t need the old ones; to go back to one, you would have to install it again.',
+		'tmp': 'These are folders that programs and scripts left in /private/tmp. This app doesn\'t delete them, because it can\'t know whether a script still needs them. Look at them in Finder and delete the ones you are sure you no longer need. macOS also deletes files there by itself once nobody has read or changed them for more than three days.',
+		'apple-intelligence': 'macOS removes these models by itself when it needs the space, so after you turn it off, this number may stay the same for a while.',
 	};
 	@override String get dockerPlace => 'In OrbStack\'s virtual machine';
 	@override String dockerSummary({required Object images, required Object cache}) => 'Unused images ${images} · build cache ${cache}';
@@ -784,6 +804,18 @@ class _Translations$volume$en implements Translations$volume$vi {
 		one: '${count} copy was kept because it is in use or was written a moment ago.',
 		other: '${count} copies were kept because they are in use or were written a moment ago.',
 	);
+	@override String get versionsBusy => 'Nothing was cleared: these old versions are running or were written a moment ago. Close the Claude Code sessions that use them, then try again.';
+	@override String versionsKept({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: '${count} version was kept because it is running or was written a moment ago.',
+		other: '${count} versions were kept because they are running or were written a moment ago.',
+	);
+	@override String get currentUnknown => 'Couldn\'t tell which version the claude command starts, so nothing was cleared.';
+	@override String largeFolders({required Object size}) => 'Folders of ${size} or more';
+	@override String moreFolders({required num n, required Object count, required Object size}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: 'Show ${count} more folder, ${size}',
+		other: 'Show ${count} more folders, ${size}',
+	);
+	@override String appleIntelligenceAdvice({required Object systemSettings, required Object pane, required Object writingTools}) => 'Not using Apple Intelligence? Turn it off in ${systemSettings} › ${pane}. Features that need it, such as “${writingTools}” and Image Playground, will then stop working.';
 }
 
 // Path: ui.group
@@ -877,6 +909,7 @@ class _Translations$volume$groupTitle$en implements Translations$volume$groupTit
 	// Translations
 	@override String get clearNow => 'Can be cleared now';
 	@override String get reviewFirst => 'Check before deleting';
+	@override String get advice => 'Only macOS can clear this';
 }
 
 // Path: volume.groupMeaning
@@ -888,6 +921,7 @@ class _Translations$volume$groupMeaning$en implements Translations$volume$groupM
 	// Translations
 	@override String get clearNow => 'Comes back by itself when needed; only the next build or download takes longer.';
 	@override String get reviewFirst => 'Holds data, or things you would have to install again by hand; check first, then clean up in its own app.';
+	@override String get advice => 'This app never deletes these files and doesn\'t count them in what can be cleared.';
 }
 
 // Path: volume.dockerPruneMeaning

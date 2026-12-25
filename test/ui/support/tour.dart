@@ -46,7 +46,13 @@ import '../background_view_golden_test.dart' show sampleData;
 import '../day_view_golden_test.dart' show at, clickAt, dayData, stripPoint;
 import '../rules_view_golden_test.dart' show weekRecords;
 import '../volume_view_golden_test.dart'
-    show fakeApp, sampleDocker, sampleMeasurement, storedService;
+    show
+        fakeApp,
+        sampleDocker,
+        sampleFolders,
+        sampleFoldersBytes,
+        sampleMeasurement,
+        storedService;
 import 'harness.dart';
 import 'sample_days.dart';
 import 'sample_history.dart';
@@ -774,12 +780,15 @@ Future<void> _pumpVolume(
   WidgetTester tester,
   Size size, {
   DockerState? docker,
+  int? macOS,
   void Function(VolumeMeasurement measurement)? change,
 }) async {
   final measurement = sampleMeasurement();
   if (docker != null) measurement.docker = docker.usage;
   change?.call(measurement);
-  VolumeService.useForTesting(storedService(measurement, docker: docker));
+  VolumeService.useForTesting(
+    storedService(measurement, docker: docker, macOS: macOS),
+  );
   BackgroundTabs.current = BackgroundTab.volume;
   await pumpInWindow(
     tester,
@@ -871,6 +880,62 @@ final Map<String, TourStop> _volumeStops = {
     );
     await _openRow(tester, _vietnameseNames[_photoAnalysis]!);
   },
+  // Neither are the places that only some Macs have: the cache of Chrome,
+  // the browsers of two more tools and the old versions of Claude Code.
+  for (final id in _moreCaches)
+    'storage, $id': (tester, size) async {
+      await _pumpVolume(
+        tester,
+        size,
+        change: (measurement) => measurement.bytes[id] = 970000000,
+      );
+      await _openRow(tester, _vietnameseNames[id]!);
+    },
+  // The folders of /private/tmp are only known by name while the tab is
+  // open, so the stored measurement shows the row without them.
+  'storage, tmp without its folders': (tester, size) async {
+    await _pumpVolume(
+      tester,
+      size,
+      change: (measurement) => measurement.bytes[_tmp] = sampleFoldersBytes,
+    );
+    await _openRow(tester, _vietnameseNames[_tmp]!);
+  },
+  'storage, tmp': (tester, size) async {
+    await _pumpVolumeView(tester, size, _withFolders());
+    await _openRow(tester, _vietnameseNames[_tmp]!);
+  },
+  'storage, every folder in tmp': (tester, size) async {
+    await _pumpVolumeView(tester, size, _withFolders());
+    await _openRow(tester, _vietnameseNames[_tmp]!);
+    final more = find.textContaining('Xem thêm 2 thư mục');
+    await tester.ensureVisible(more);
+    await tester.tap(more);
+    await settle(tester);
+  },
+  'storage, one more folder in tmp': (tester, size) async {
+    await _pumpVolumeView(
+      tester,
+      size,
+      _withFolders(sampleFolders.take(6).toList()),
+    );
+    await _openRow(tester, _vietnameseNames[_tmp]!);
+  },
+  // What only macOS can remove stands below both groups.
+  'storage, Apple Intelligence': (tester, size) async {
+    await _pumpVolume(
+      tester,
+      size,
+      macOS: 15,
+      change: (measurement) =>
+          measurement.bytes[VolumeEntry.appleIntelligenceId] = 9700000000,
+    );
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -2000),
+    );
+    await settle(tester);
+  },
   'storage, first measuring': (tester, size) => _pumpVolumeView(
     tester,
     size,
@@ -918,9 +983,31 @@ const Map<String, String> _vietnameseNames = {
   'codebase-memory': 'Chỉ mục của codebase-memory',
   _photoAnalysis: 'Bản sao dở dang của phân tích ảnh macOS',
   VolumeEntry.dockerId: 'Docker',
+  'chrome': 'Bộ nhớ đệm Chrome',
+  'puppeteer': 'Trình duyệt của Puppeteer',
+  'camoufox': 'Trình duyệt của Camoufox',
+  _claudeCode: 'Bản cũ của Claude Code',
+  _tmp: 'Thư mục lớn trong /private/tmp',
 };
 
 const String _photoAnalysis = 'photo-analysis';
+const String _claudeCode = 'claude-code';
+const String _tmp = 'tmp';
+const List<String> _moreCaches = [
+  'chrome',
+  'puppeteer',
+  'camoufox',
+  _claudeCode,
+];
+
+/// The sample with the row of /private/tmp and [folders] under it, as the
+/// tab has them once it looked.
+VolumeViewData _withFolders([List<LargeFolder> folders = sampleFolders]) =>
+    VolumeViewData(
+      measurement: sampleMeasurement()
+        ..bytes[_tmp] = folders.fold(0, (sum, folder) => sum + folder.bytes),
+      largeFolders: {_tmp: folders},
+    );
 
 // --- The dialog that clears -------------------------------------------------------
 
@@ -975,6 +1062,8 @@ final Map<String, TourStop> _clearDialogStops = () {
   final npx = FolderSubject(entryOf('npx')!, 4100000000);
   final gradle = FolderSubject(entryOf('gradle')!, 9800000000);
   final copies = FolderSubject(entryOf(_photoAnalysis)!, 48000000000);
+  final versions = FolderSubject(entryOf(_claudeCode)!, 680000000);
+  final chrome = FolderSubject(entryOf('chrome')!, 970000000);
   final image = ImageSubject(sampleDocker.images[1]);
   final single = ImageSubject(sampleDocker.images.first);
   final docker = DockerPruneSubject(sampleDocker.usage);
@@ -1065,6 +1154,30 @@ final Map<String, TourStop> _clearDialogStops = () {
     'photo analysis, not readable': _clearDialog(
       copies,
       refused(ClearTrouble.unreadable),
+    ),
+    'old versions, every one in use': _clearDialog(
+      versions,
+      _run(ClearPhase.inUse, usedBy: ['2.1.355']),
+    ),
+    'old versions, one kept': _clearDialog(
+      versions,
+      _run(ClearPhase.done, files: 2, freed: 660000000, skipped: 1),
+    ),
+    'old versions, some kept': _clearDialog(
+      versions,
+      _run(ClearPhase.done, files: 1, freed: 330000000, skipped: 3),
+    ),
+    'old versions, many kept': _clearDialog(
+      versions,
+      _run(ClearPhase.done, files: 1, freed: 330000000, skipped: 5),
+    ),
+    'old versions, nobody knows the current one': _clearDialog(
+      versions,
+      refused(ClearTrouble.currentUnknown),
+    ),
+    'Chrome is running': _clearDialog(
+      chrome,
+      _run(ClearPhase.inUse, usedBy: ['Google Chrome']),
     ),
     'clear Docker?': _clearDialog(docker),
     'clear only images?': _clearDialog(

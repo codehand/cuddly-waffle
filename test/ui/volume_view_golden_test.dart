@@ -95,12 +95,38 @@ final DockerState sampleDocker = DockerState(
 const String sampleDigest =
     'sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 
+/// Made-up folders of a made-up /private/tmp, largest first: what a build, a
+/// script and an installer may leave there, and one with a very long name.
+const List<LargeFolder> sampleFolders = [
+  LargeFolder(name: 'render-cache-7f3a', bytes: 2800000000),
+  LargeFolder(name: 'unpacked-backup', bytes: 1030000000),
+  LargeFolder(name: 'build-artifacts-2026-12-18', bytes: 640000000),
+  LargeFolder(name: 'node-compile-cache', bytes: 210000000),
+  LargeFolder(
+    name:
+        'export-of-everything-that-a-script-left-behind-and-nobody-remembers'
+        '-2026-12-01-full-copy-do-not-delete-yet',
+    bytes: 130000000,
+  ),
+  LargeFolder(name: 'tmp.kX9aVq2Lmn', bytes: 95000000),
+  LargeFolder(name: 'com.example.installer', bytes: 60000000),
+];
+
+/// What they take up together, as the row above them says it.
+final int sampleFoldersBytes = sampleFolders.fold(
+  0,
+  (sum, folder) => sum + folder.bytes,
+);
+
 /// A service that shows [measurement] as freshly stored and never measures.
-/// Its Docker answers unless [dockerAnswers] is false.
+/// Its Docker answers unless [dockerAnswers] is false. [macOS] is the version
+/// it believes to run on; without one it says nothing about Apple
+/// Intelligence.
 VolumeService storedService(
   VolumeMeasurement measurement, {
   DockerState? docker,
   bool dockerAnswers = true,
+  int? macOS,
 }) {
   final home = Directory.systemTemp.createTempSync('volume_golden_home');
   addTearDown(() => home.deleteSync(recursive: true));
@@ -110,6 +136,9 @@ VolumeService storedService(
   ).writeAsStringSync(jsonEncode(measurement.toJson()));
   final service = VolumeService.forTesting(
     home: home.path,
+    macOS: macOS,
+    // Never the real Finder.
+    open: (_) async {},
     folder: store,
     now: () => DateTime(2026, 12, 23, 15, 20),
     df: () async => null,

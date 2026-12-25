@@ -25,4 +25,17 @@ abstract final class SystemSettings {
       debugPrint('Opening System Settings failed: $e');
     }
   }
+
+  /// The page with the switch of Apple Intelligence, which macOS 15 calls
+  /// "Apple Intelligence & Siri". It is the page of Siri on a Mac without
+  /// Apple Intelligence.
+  static Future<void> openAppleIntelligence() async {
+    try {
+      await opener(
+        'x-apple.systempreferences:com.apple.Siri-Settings.extension',
+      );
+    } catch (e) {
+      debugPrint('Opening System Settings failed: $e');
+    }
+  }
 }

@@ -58,15 +58,20 @@ class FolderSubject extends ClearSubject {
       ? VolumeStrings.gradleIdle
       : entry.nested != null
       ? VolumeStrings.copiesBusy
+      : entry.versions != null
+      ? VolumeStrings.versionsBusy
       : VolumeStrings.inUse(run.usedBy);
   @override
   String kept(ClearRun run) => entry.nested != null
       ? VolumeStrings.copiesKept(run.skippedInUse)
+      : entry.versions != null
+      ? VolumeStrings.versionsKept(run.skippedInUse)
       : super.kept(run);
   @override
   String refused(ClearRun run) => switch (run.trouble) {
     ClearTrouble.checkFailed => VolumeStrings.checkFailed,
     ClearTrouble.unreadable => VolumeStrings.unreadableNow,
+    ClearTrouble.currentUnknown => VolumeStrings.currentUnknown,
     ClearTrouble.gradleBuilding => VolumeStrings.gradleBuilding,
     ClearTrouble.gradleStays => VolumeStrings.gradleStays(run.usedBy),
     _ => VolumeStrings.unsafePath,

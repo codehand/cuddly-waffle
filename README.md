@@ -46,6 +46,15 @@ Background lists the apps that run while you are not using them, and what they c
 
 Storage measures the caches of developer tools such as Go, Gradle and npm, and can clear them. Docker volumes are counted but never deleted, because they may hold a project's database.
 
+It knows a few more places that fill up on a Mac used for development:
+
+- The cache of Chrome in `~/Library/Caches/Google/Chrome`. It is not cleared while Chrome is running. Bookmarks, history and passwords are stored elsewhere and stay.
+- The browsers that Puppeteer (`~/.cache/puppeteer`) and Camoufox (`~/Library/Caches/camoufox`) downloaded. Like those of Playwright, they have to be downloaded again before the next run, and the row names the command.
+- Old versions of Claude Code in `~/.local/share/claude/versions`, about 300 MB each. The version that `~/.local/bin/claude` points to stays, and so does every version that is still running in some terminal. If the app can't tell which version is the current one, it clears nothing.
+- Large folders in `/private/tmp`, 50 MB or more. These are only listed, each with a button that shows it in Finder. There is no button to clear them, because the app can't know whether a script still needs one.
+
+Apple Intelligence gets a note of its own, apart from everything that can be cleared. Its models take about 10 GB in `/System/Library/AssetsV2`, and only macOS can remove them. If you don't use Apple Intelligence, the note says where to turn it off and opens that page of System Settings. macOS then removes the models when it needs the space, so the number may stay the same for a while. The app never deletes these files and never counts them as clearable. On macOS 27, which no longer has that switch, the note is left out.
+
 It also knows one place of macOS itself. Photo analysis (`mediaanalysisd`) leaves unfinished copies of its models in `~/Library/Containers/com.apple.mediaanalysisd/Data/Library/Caches/com.apple.mediaanalysisd/com.apple.e5rt.e5bundlecache`, which can add up to tens of gigabytes. Storage counts and clears only these copies, named `<hash>.tmp.<number>.bundle`. The finished models stay, and so does a copy that is in use or was written in the last ten minutes. The folder belongs to another program, so macOS may ask whether the app may read it. If macOS says no, the row says so and shows no size.
 
 ### Menu bar

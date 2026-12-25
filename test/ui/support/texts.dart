@@ -5,7 +5,7 @@ import 'package:cuddly_waffle/i18n/language.dart';
 import 'package:cuddly_waffle/ui/tabular_text.dart';
 import 'package:cuddly_waffle/ui/volume_model.dart';
 
-import '../volume_view_golden_test.dart' show sampleDocker;
+import '../volume_view_golden_test.dart' show sampleDocker, sampleFolders;
 
 /// Every text on screen now: what is drawn, what screen readers say, and the
 /// tooltips, also of what lies outside the visible part of a list.
@@ -263,7 +263,11 @@ const List<String> untranslated = [
   'Go', 'Gradle', 'Kotlin', 'npm', 'npx', 'uv', 'Bun', 'Homebrew',
   'goimports', 'Electron', 'electron-builder', 'pip', 'pnpm', 'Xcode',
   'Claude', 'Android', 'Android Studio', 'iOS', 'Codex', 'codebase-memory',
-  'Playwright', 'Docker', 'OrbStack', 'docker',
+  'Playwright', 'Docker', 'OrbStack', 'docker', 'Chrome', 'Puppeteer',
+  'Camoufox', 'Claude Code', 'claude', 'npx puppeteer browsers install',
+  'python3 -m camoufox fetch', //
+  // A place outside the home folder, and what macOS 15 calls its own things
+  '/private/tmp', 'Apple Intelligence', 'Siri', 'Image Playground',
 ];
 
 /// Names in the made-up data of the tests.
@@ -280,6 +284,9 @@ final List<String> madeUpNames = [
     if (entry.patternParent != null)
       '~/${entry.patternParent}/*${entry.patternSuffix}',
     if (entry.nested case final nested?) '~/${nested.root}/${nested.shown}',
+    if (entry.versions case final versions?) '~/${versions.folder}',
+    ...?entry.outside?.roots,
   ],
   for (final image in sampleDocker.images) ...[image.title, ...image.names],
+  for (final folder in sampleFolders) folder.name,
 ];

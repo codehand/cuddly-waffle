@@ -177,6 +177,10 @@ macos:
   automation: Tự động hóa
   notifications: Thông báo
   trash: Thùng rác
+  # The pane and the feature as macOS 15 calls them; macOS 27 has neither
+  # the switch nor this advice
+  appleIntelligenceAndSiri: Apple Intelligence & Siri
+  writingTools: Công cụ viết
 
 # "Chạy ngầm", and its line in the Day view.
 background:
@@ -515,9 +519,11 @@ volume:
   groupTitle:
     clearNow: Dọn được ngay
     reviewFirst: Cần bạn xem trước
+    advice: Chỉ macOS dọn được
   groupMeaning:
     clearNow: Tự tạo lại khi cần; chỉ chậm hơn ở lần build hay lần tải sau.
     reviewFirst: Chứa dữ liệu hoặc thứ phải cài lại thủ công; xem rồi dọn trong app của nó.
+    advice: App này không bao giờ xoá những tệp này và không tính chúng vào phần dọn được.
   emptyGroup: Không có gì đáng kể.
   showMore(plural):
     other: Xem thêm {count} mục, {size}
@@ -560,6 +566,12 @@ volume:
     photo-analysis: Bản sao dở dang của phân tích ảnh macOS
     simulators: Máy ảo iOS của Xcode
     docker: Docker
+    chrome: Bộ nhớ đệm Chrome
+    puppeteer: Trình duyệt của Puppeteer
+    camoufox: Trình duyệt của Camoufox
+    claude-code: Bản cũ của Claude Code
+    tmp: Thư mục lớn trong /private/tmp
+    apple-intelligence: Model của Apple Intelligence
   # The same after "Dọn" and "Mở"
   entryObject(map):
     go-build: bộ nhớ đệm build của Go
@@ -585,6 +597,12 @@ volume:
     photo-analysis: bản sao dở dang của phân tích ảnh macOS
     simulators: máy ảo iOS của Xcode
     docker: Docker
+    chrome: bộ nhớ đệm Chrome
+    puppeteer: trình duyệt của Puppeteer
+    camoufox: trình duyệt của Camoufox
+    claude-code: bản cũ của Claude Code
+    tmp: thư mục lớn trong /private/tmp
+    apple-intelligence: model của Apple Intelligence
   # What happens once the entry is gone
   consequence(map):
     go-build: Go build lại từ đầu; lần build sau chậm hơn.
@@ -610,6 +628,12 @@ volume:
     photo-analysis: Chỉ xoá những bản sao model mà phần phân tích ảnh của macOS tạo dở rồi bỏ lại; trong đó không có ảnh hay tài liệu nào. Model đã hoàn tất được giữ nguyên, và bản sao nào đang được dùng hoặc vừa được ghi thì để lại.
     simulators: Là các máy ảo iOS cùng dữ liệu trong đó. Xoá máy không dùng trong Xcode; lệnh "xcrun simctl delete unavailable" chỉ xoá những máy mà bản Xcode này không còn hỗ trợ.
     docker: Image đã xoá thì phải build hay pull lại khi cần.
+    chrome: Chrome tải lại trang và hình ảnh khi cần; lúc đầu các trang mở chậm hơn một chút. Dấu trang, lịch sử và mật khẩu không nằm ở đây. Hãy thoát Chrome trước khi dọn.
+    puppeteer: Xoá an toàn, nhưng trước lần chạy sau bạn phải chạy "npx puppeteer browsers install" để tải lại trình duyệt.
+    camoufox: Xoá an toàn, nhưng trước lần chạy sau bạn phải chạy "python3 -m camoufox fetch" để tải lại trình duyệt.
+    claude-code: Chỉ xoá những bản Claude Code cũ không còn dùng. Bản mà lệnh claude đang trỏ tới được giữ nguyên, và bản nào đang chạy hoặc vừa được ghi thì để lại. Claude Code không cần đến các bản cũ; muốn quay lại một bản cũ thì phải cài lại.
+    tmp: Là những thư mục mà chương trình và script để lại trong /private/tmp. App này không xoá chúng, vì không biết được còn script nào cần đến hay không. Hãy xem trong Finder rồi tự xoá những thư mục bạn biết chắc là không cần nữa. macOS cũng tự xoá ở đó những tệp đã hơn ba ngày không ai đọc hay sửa.
+    apple-intelligence: macOS tự xoá các model này khi cần chỗ trống, nên sau khi tắt, con số ở đây có thể vẫn giữ nguyên một thời gian.
   dockerPlace: Trong máy ảo của OrbStack
 
   # The Docker row
@@ -716,3 +740,15 @@ volume:
     other: Giữ lại {count} gói vì {programs} đang dùng.
   copiesKept(plural):
     other: Giữ lại {count} bản sao đang được dùng hoặc vừa được ghi.
+  # The old versions of Claude Code: each is a single file
+  versionsBusy: "Chưa dọn: các bản cũ này đang chạy hoặc vừa được ghi. Đóng những phiên Claude Code đang dùng chúng rồi thử lại."
+  versionsKept(plural):
+    other: Giữ lại {count} bản đang chạy hoặc vừa được ghi.
+  # When nobody can tell which version ~/.local/bin/claude leads to
+  currentUnknown: Không xác định được lệnh claude đang trỏ tới bản nào, nên chưa dọn gì cả.
+  # The folders in /private/tmp, one by one; they are only shown
+  largeFolders: Thư mục từ {size} trở lên
+  moreFolders(plural):
+    other: Xem thêm {count} thư mục, {size}
+  # The advice beside the models of Apple Intelligence, with the names macOS gives its things
+  appleIntelligenceAdvice: Không dùng Apple Intelligence? Tắt trong {systemSettings} › {pane}. Khi đó các tính năng cần đến nó, như "{writingTools}" và Image Playground, sẽ ngừng hoạt động.

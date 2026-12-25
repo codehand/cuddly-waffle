@@ -5,6 +5,9 @@
 /// Nothing here touches the disk; volume_service.dart does, and only through
 /// the fixed paths of this catalog. No path ever comes from the interface, a
 /// stored file or the output of a tool.
+///
+/// Nearly all of them lie under the home folder. The few that do not are
+/// [OutsideFolders]: only measured and shown, never cleared.
 library;
 
 import 'dart:math' as math;
@@ -18,6 +21,11 @@ enum VolumeGroup {
   /// Holds data, settings or something to be installed again by hand: only
   /// "Mở trong Finder" and an explanation, never a clear button.
   reviewFirst,
+
+  /// Files that macOS protects and removes itself. The app only says how
+  /// much they take up and which switch of macOS makes them go. It never
+  /// deletes them and never counts them as clearable.
+  advice,
 }
 
 /// One known place on the disk. The paths are fixed relative to the home
@@ -31,6 +39,9 @@ class VolumeEntry {
     this.patternSuffix,
     this.perChild = false,
     this.nested,
+    this.heldBy = const [],
+    this.versions,
+    this.outside,
   });
 
   /// Fixed id; clearing is asked for by this id and nothing else.
@@ -58,11 +69,32 @@ class VolumeEntry {
   /// that folder stays.
   final NestedPattern? nested;
 
+  /// Programs that use the entry for as long as they run, whatever they have
+  /// open at the moment: each is the end of the path of an executable, as
+  /// the kernel knows it. Chrome reads and writes its cache without keeping
+  /// its files open.
+  final List<String> heldBy;
+
+  /// The entry is not a folder to empty but single files in one: the old
+  /// versions of a program; see [VersionFiles].
+  final VersionFiles? versions;
+
+  /// The entry lies outside the home folder. Such a place is only measured
+  /// and shown, whatever its group says; see [OutsideFolders].
+  final OutsideFolders? outside;
+
+  /// Whether the "Dọn" button may ever stand beside this entry.
+  bool get isClearable => group == VolumeGroup.clearNow && outside == null;
+
   /// The Docker entry has no path: its numbers come from the Docker socket,
   /// and its images are cleared through it.
   static const String dockerId = 'docker';
 
   bool get isDocker => id == dockerId;
+
+  /// The models of Apple Intelligence: only macOS removes them, after its
+  /// owner has turned the feature off.
+  static const String appleIntelligenceId = 'apple-intelligence';
 
   /// Gradle's cache: the only one whose holders this app offers to stop.
   static const String gradleId = 'gradle';
@@ -96,7 +128,60 @@ class NestedPattern {
   final Duration quietFor;
 }
 
-/// Every place the tab knows, in two groups. The view orders by size; this
+/// The versions of a program that keeps each one as a single file in one
+/// fixed folder, and a fixed link that names the one it starts. Only regular
+/// files whose whole name matches [name] belong to the entry, and never the
+/// one [current] leads to, one that runs, or one that has a second hard link:
+/// deleting a name of a file that has another frees nothing. Without knowing
+/// which version is the current one, none is touched.
+class VersionFiles {
+  const VersionFiles({
+    required this.folder,
+    required this.current,
+    required this.name,
+    required this.quietFor,
+  });
+
+  /// The folder of the versions, relative to the home folder.
+  final String folder;
+
+  /// The link to the version in use, relative to the home folder. It is only
+  /// read, to know which file to keep.
+  final String current;
+
+  /// The pattern for the whole name of a version.
+  final String name;
+
+  /// How long a version must have stood unchanged before it is cleared: an
+  /// update writes the new one first and moves the link afterwards.
+  final Duration quietFor;
+}
+
+/// Fixed folders outside the home folder, as absolute paths. They are only
+/// measured and shown: nothing in them is ever cleared by this app.
+class OutsideFolders {
+  const OutsideFolders({required this.roots, this.largeChildren = false});
+
+  final List<String> roots;
+
+  /// Not the folders themselves count, but their direct subfolders that
+  /// belong to the user and take up [shownThreshold] or more, each one for
+  /// itself and by its name; see [LargeFolder].
+  final bool largeChildren;
+}
+
+/// One large folder directly in a place of [OutsideFolders]. Its name is
+/// kept in memory only, never stored or logged: it may say what its owner
+/// works on.
+class LargeFolder {
+  const LargeFolder({required this.name, required this.bytes});
+
+  /// The name of the folder itself, without the place it lies in.
+  final String name;
+  final int bytes;
+}
+
+/// Every place the tab knows, in its groups. The view orders by size; this
 /// order only decides ids.
 const List<VolumeEntry> volumeCatalog = [
   // Dọn được ngay: made again by itself when needed.
@@ -175,6 +260,38 @@ const List<VolumeEntry> volumeCatalog = [
     group: VolumeGroup.clearNow,
     paths: ['Library/Caches/ms-playwright'],
   ),
+  // Only the cache: bookmarks, history and passwords of Chrome lie under
+  // Application Support. Refused while Chrome runs, which shows only by its
+  // executable, because it keeps hardly any file of the cache open.
+  VolumeEntry(
+    id: 'chrome',
+    group: VolumeGroup.clearNow,
+    paths: ['Library/Caches/Google/Chrome'],
+    heldBy: ['/Google Chrome.app/Contents/MacOS/Google Chrome'],
+  ),
+  VolumeEntry(
+    id: 'puppeteer',
+    group: VolumeGroup.clearNow,
+    paths: ['.cache/puppeteer'],
+  ),
+  VolumeEntry(
+    id: 'camoufox',
+    group: VolumeGroup.clearNow,
+    paths: ['Library/Caches/camoufox'],
+  ),
+  // Claude Code keeps every version it ever updated to, each as one file of
+  // some 300 MB. The one that ~/.local/bin/claude leads to stays, and so
+  // does every one that still runs in some terminal.
+  VolumeEntry(
+    id: 'claude-code',
+    group: VolumeGroup.clearNow,
+    versions: VersionFiles(
+      folder: '.local/share/claude/versions',
+      current: '.local/bin/claude',
+      name: r'^[0-9]+\.[0-9]+\.[0-9]+$',
+      quietFor: Duration(minutes: 10),
+    ),
+  ),
   // The photo analysis of macOS (mediaanalysisd) compiles its models into a
   // cache in its own container and never removes a copy it did not finish:
   // <macOS build>/<hash>/<hash>.tmp.<number>.bundle. Only those belong to the
@@ -223,6 +340,25 @@ const List<VolumeEntry> volumeCatalog = [
     paths: ['Library/Developer/CoreSimulator/Devices'],
   ),
   VolumeEntry(id: VolumeEntry.dockerId, group: VolumeGroup.reviewFirst),
+  // What programs and scripts left in /private/tmp. Nobody can know whether
+  // one of them still needs its folder, so these are only shown.
+  VolumeEntry(
+    id: 'tmp',
+    group: VolumeGroup.reviewFirst,
+    outside: OutsideFolders(roots: ['/private/tmp'], largeChildren: true),
+  ),
+
+  // Chỉ macOS dọn được: only measured, for the advice that goes with it.
+  VolumeEntry(
+    id: VolumeEntry.appleIntelligenceId,
+    group: VolumeGroup.advice,
+    outside: OutsideFolders(
+      roots: [
+        '/System/Library/AssetsV2/com_apple_MobileAsset_UAF_FM_GenerativeModels',
+        '/System/Library/AssetsV2/com_apple_MobileAsset_UAF_FM_Visual',
+      ],
+    ),
+  ),
 ];
 
 /// The entry with [id], or null; clearing refuses an id it does not know.
@@ -235,6 +371,25 @@ VolumeEntry? entryOf(String id) {
 
 /// Below this a place is left out of the view: too small to matter.
 const int shownThreshold = 50 * 1000 * 1000;
+
+/// Below this nothing is said about what only macOS can remove: turning off
+/// a feature of macOS is not worth it for less.
+const int adviceThreshold = 1000 * 1000 * 1000;
+
+/// The first number of a version of macOS as the kernel says it, "15.3.1".
+/// Null for anything else, and for none.
+int? macOSMajorOf(String? version) {
+  if (version == null) return null;
+  final match = RegExp(r'^(\d+)(\.\d+)*$').firstMatch(version.trim());
+  return match == null ? null : int.tryParse(match.group(1)!);
+}
+
+/// Whether macOS [major] has the switch that turns Apple Intelligence off.
+/// It came with macOS 15, and macOS 27 has none any more. A version nobody
+/// could read counts as without: advice must not send its reader to look for
+/// a switch that is not there.
+bool hasAppleIntelligenceSwitch(int? major) =>
+    major != null && major >= 15 && major < 27;
 
 /// One measuring of the disk: when, the volume, and the bytes of every entry
 /// that exists. Only ids and sizes, never a file name.
@@ -296,7 +451,7 @@ class VolumeMeasurement {
   int get clearableBytes {
     var sum = 0;
     for (final entry in volumeCatalog) {
-      if (entry.group != VolumeGroup.clearNow) continue;
+      if (!entry.isClearable) continue;
       final size = bytes[entry.id] ?? 0;
       if (size >= shownThreshold) sum += size;
     }
@@ -320,19 +475,24 @@ class VolumeMeasurement {
   bool isUnreadable(VolumeEntry entry) => unreadable.contains(entry.id);
 
   /// The rows of one group, largest first, leaving out what does not exist
-  /// or is smaller than [shownThreshold]. What could not be read comes
-  /// before them: nobody knows its size, and it may be the largest.
-  List<VolumeEntry> shown(VolumeGroup group) =>
-      [
-        for (final entry in volumeCatalog)
-          if (entry.group == group &&
-              (isUnreadable(entry) || _weightOf(entry) >= shownThreshold))
-            entry,
-      ]..sort((a, b) {
-        if (isUnreadable(a) != isUnreadable(b)) return isUnreadable(a) ? -1 : 1;
-        final byWeight = _weightOf(b).compareTo(_weightOf(a));
-        return byWeight != 0 ? byWeight : a.id.compareTo(b.id);
-      });
+  /// or is smaller than [shownThreshold], and for [VolumeGroup.advice] than
+  /// [adviceThreshold]. What could not be read comes before them: nobody
+  /// knows its size, and it may be the largest.
+  List<VolumeEntry> shown(VolumeGroup group) {
+    final atLeast = group == VolumeGroup.advice
+        ? adviceThreshold
+        : shownThreshold;
+    return [
+      for (final entry in volumeCatalog)
+        if (entry.group == group &&
+            (isUnreadable(entry) || _weightOf(entry) >= atLeast))
+          entry,
+    ]..sort((a, b) {
+      if (isUnreadable(a) != isUnreadable(b)) return isUnreadable(a) ? -1 : 1;
+      final byWeight = _weightOf(b).compareTo(_weightOf(a));
+      return byWeight != 0 ? byWeight : a.id.compareTo(b.id);
+    });
+  }
 
   Map<String, dynamic> toJson() => {
     'at': at?.millisecondsSinceEpoch,
@@ -494,6 +654,10 @@ enum ClearTrouble {
   /// Docker stopped answering or failed while it was deleting; what became
   /// of it is unknown.
   dockerFailed,
+
+  /// Nobody could tell which version of the program is the one in use, so
+  /// none of them was touched.
+  currentUnknown,
 
   /// Docker did not answer the questions before deleting an image, so
   /// nothing was deleted.

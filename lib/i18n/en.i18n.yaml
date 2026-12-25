@@ -161,6 +161,8 @@ macos:
   automation: Automation
   notifications: Notifications
   trash: Trash
+  appleIntelligenceAndSiri: Apple Intelligence & Siri
+  writingTools: Writing Tools
 
 background:
   place: Background
@@ -490,9 +492,11 @@ volume:
   groupTitle:
     clearNow: Can be cleared now
     reviewFirst: Check before deleting
+    advice: Only macOS can clear this
   groupMeaning:
     clearNow: Comes back by itself when needed; only the next build or download takes longer.
     reviewFirst: Holds data, or things you would have to install again by hand; check first, then clean up in its own app.
+    advice: This app never deletes these files and doesn't count them in what can be cleared.
   emptyGroup: Nothing worth mentioning.
   showMore(plural):
     one: Show {count} more item, {size}
@@ -532,6 +536,12 @@ volume:
     photo-analysis: Unfinished copies from macOS photo analysis
     simulators: Xcode iOS simulators
     docker: Docker
+    chrome: Chrome cache
+    puppeteer: Puppeteer browsers
+    camoufox: Camoufox browser
+    claude-code: Old versions of Claude Code
+    tmp: Large folders in /private/tmp
+    apple-intelligence: Apple Intelligence models
   entryObject(map):
     go-build: the Go build cache
     go-mod: the downloaded Go modules
@@ -556,6 +566,12 @@ volume:
     photo-analysis: the unfinished copies from macOS photo analysis
     simulators: the Xcode iOS simulators
     docker: Docker
+    chrome: the Chrome cache
+    puppeteer: the Puppeteer browsers
+    camoufox: the Camoufox browser
+    claude-code: the old versions of Claude Code
+    tmp: the large folders in /private/tmp
+    apple-intelligence: the Apple Intelligence models
   consequence(map):
     go-build: Go builds everything from scratch; the next build takes longer.
     go-mod: Go downloads the modules again when it needs them; for private ones you need access.
@@ -580,6 +596,12 @@ volume:
     photo-analysis: Only the unfinished copies of models that macOS photo analysis left behind are deleted; they hold no photos or documents. Finished models stay, and so does any copy that is in use or was written a moment ago.
     simulators: These are the iOS simulators and the data in them. To delete the ones you don't use, open Xcode; “xcrun simctl delete unavailable” only deletes those that your Xcode no longer supports.
     docker: A deleted image has to be built or pulled again when you need it.
+    chrome: Chrome downloads pages and images again when it needs them; pages load a little slower at first. Bookmarks, history and passwords aren't stored here. Quit Chrome before clearing.
+    puppeteer: Safe to delete, but before the next run you have to download the browsers again with “npx puppeteer browsers install”.
+    camoufox: Safe to delete, but before the next run you have to download the browser again with “python3 -m camoufox fetch”.
+    claude-code: Only versions of Claude Code that are no longer used are deleted. The version that the claude command starts stays, and so does any version that is running or was written a moment ago. Claude Code doesn't need the old ones; to go back to one, you would have to install it again.
+    tmp: These are folders that programs and scripts left in /private/tmp. This app doesn't delete them, because it can't know whether a script still needs them. Look at them in Finder and delete the ones you are sure you no longer need. macOS also deletes files there by itself once nobody has read or changed them for more than three days.
+    apple-intelligence: macOS removes these models by itself when it needs the space, so after you turn it off, this number may stay the same for a while.
   dockerPlace: In OrbStack's virtual machine
 
   dockerSummary: Unused images {images} · build cache {cache}
@@ -699,3 +721,13 @@ volume:
   copiesKept(plural):
     one: "{count} copy was kept because it is in use or was written a moment ago."
     other: "{count} copies were kept because they are in use or were written a moment ago."
+  versionsBusy: "Nothing was cleared: these old versions are running or were written a moment ago. Close the Claude Code sessions that use them, then try again."
+  versionsKept(plural):
+    one: "{count} version was kept because it is running or was written a moment ago."
+    other: "{count} versions were kept because they are running or were written a moment ago."
+  currentUnknown: Couldn't tell which version the claude command starts, so nothing was cleared.
+  largeFolders: Folders of {size} or more
+  moreFolders(plural):
+    one: Show {count} more folder, {size}
+    other: Show {count} more folders, {size}
+  appleIntelligenceAdvice: Not using Apple Intelligence? Turn it off in {systemSettings} › {pane}. Features that need it, such as “{writingTools}” and Image Playground, will then stop working.

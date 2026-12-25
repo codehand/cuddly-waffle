@@ -19,23 +19,36 @@ groups, measured with lstat and cleared only through many checks.
   the home folder, hard-coded in the catalog. No path ever comes from
   the interface, a stored file or the output of a tool. Clearing is
   asked for by entry id. (Images of Docker have no path here; they go by
-  the names that Docker itself gives them, see below.) Three runtime expansions exist, all bounded and
+  the names that Docker itself gives them, see below.) Four runtime expansions exist, all bounded and
   re-verified like fixed paths: the children of `~/Library/Caches`
   ending in `.ShipIt` (one leftover folder per Electron app), the
-  subfolders of `~/.npm/_npx`, which are independent of each other, and
-  the unfinished copies in the cache of photo analysis, see below. A
+  subfolders of `~/.npm/_npx`, which are independent of each other, the
+  unfinished copies in the cache of photo analysis, and the old versions
+  of Claude Code, see below. A
   test walks the whole catalog and fails on any path that is home
   itself, directly under home, outside the known cache places, or
   anywhere near the folders macOS protects — also so that measuring can
   never trigger a permission prompt. The cache of photo analysis is the
-  one exception, and the test names it in full.
+  one exception to that, and the folder of the versions of Claude Code is
+  the one place under `~/.local`, which is no cache place; the test names
+  both in full.
+- **Two places outside the home folder**, as fixed absolute paths:
+  `/private/tmp` and the two folders in which macOS keeps the models of
+  Apple Intelligence. They are only measured and shown. An entry with
+  such a place is never clearable, whatever its group says: `startClear`
+  refuses it, the sum of what can be cleared leaves it out, and a test
+  names every such path in full. The service takes the folder that stands
+  for `/` as a constructor parameter like the home folder, so tests have
+  their own `/private/tmp`; without one, and so under `FLUTTER_TEST`, no
+  place outside the home folder is looked at.
 - **Two groups.** "Dọn được ngay" is made again by the tool when needed;
   every row has its "Dọn" button. "Cần bạn xem trước" holds data,
   settings or things reinstalled only by hand (virtual machines,
   emulators, simulators, tool runtimes and indexes); it gets "Mở trong
-  Finder" and one line on how to clear it in its own app. Playwright's
-  browsers are in the first group although `npx playwright install` has
-  to be run before the next test; their text says so.
+  Finder" and one line on how to clear it in its own app. The browsers of
+  Playwright, Puppeteer and Camoufox are in the first group although a
+  command has to be run before the next test; their texts name it. Below
+  both stands what only macOS can remove, see "Apple Intelligence".
 - **Docker** is read from its socket with a time limit, and only while a
   daemon process runs, because the docker command itself would start
   OrbStack. Every request the app can make stands in docker_socket.dart.
@@ -141,6 +154,80 @@ groups, measured with lstat and cleared only through many checks.
     no size and no button, and stands first, because nobody knows how
     large it is. The app never opens a folder for itself that was closed
     to it.
+- **The cache of Chrome** (`~/Library/Caches/Google/Chrome`) is the only
+  entry that a program uses without showing it. Chrome opens the files of
+  its cache when it needs them and closes them again: on one Mac a
+  running Chrome with many tabs had a single file of it open. So the
+  catalog names Chrome's executable, and the entry is refused while any
+  process runs whose executable, asked from the kernel, ends in
+  `/Google Chrome.app/Contents/MacOS/Google Chrome`, wherever the app is
+  installed. Chrome Beta and Canary have caches of their own and do not
+  count. Bookmarks, history and passwords lie under Application Support
+  and are not part of the entry.
+- **The old versions of Claude Code** are the only entry that deletes
+  single files instead of emptying folders. The installer keeps every
+  version as one file of some 300 MB in `~/.local/share/claude/versions`,
+  and `~/.local/bin/claude` is a link to the one in use.
+  - *Which.* Only regular files of the user in that folder, on the volume
+    of the home folder, whose whole name is three numbers with dots
+    between them. Every other name, every folder and the folder itself
+    are never touched. A symbolic link with the name of a version refuses
+    the whole entry, like a link in the place of a cache.
+  - *The current version stays.* It is known by following the link with
+    `stat`, the only link the Volume code ever follows, and only to learn
+    which file it names: the version that is that very file (same device
+    and inode) is left out. If the link is missing, leads nowhere, cannot
+    be read or leads to a file that is not in this folder, nothing is
+    counted and nothing is cleared, and the dialog says so. A link that
+    leads elsewhere means another installation is in use, and nobody
+    knows what the files here are to it.
+  - *A second hard link.* A version that has another name somewhere is
+    left out of the size and is not deleted: removing one name of it
+    frees nothing. The app bundle beside the versions holds such a name.
+  - *In use.* Each version for itself, as with `_npx`: one that runs
+    stays, the others go. A session started through the link names only
+    the link on its command line, so three signs count: the file is open
+    or mapped (`lsof`, which is how such a session is found), a command
+    line names it, or the kernel says it is the executable of a process.
+    A version also stays when it was written in the last ten minutes,
+    because an update writes the new file first and moves the link after.
+  - *Deleting.* The isolate runs the whole search again right before every
+    file: the folder, the link, and the file, which has to be the very
+    one that was checked. A version that became the current one in
+    between, got a second name, was replaced under its name or written to
+    stays and is counted as left behind.
+- **The large folders of `/private/tmp`** are only shown: the app cannot
+  know whether a script still needs one, and macOS removes files there
+  itself once they were not read or changed for three days
+  (`/usr/libexec/tmp_cleaner`). The row stands in "Cần bạn xem trước" and
+  counts the direct subfolders that belong to the user, are real folders
+  on the volume of `/private/tmp` and take up 50 MB or more; files that
+  lie in the place itself are not listed. The opened row lists them by
+  name, each with "Mở trong Finder". These names may say what their owner
+  works on, so like the names of images they are kept in memory only: the
+  stored measurement has the sum, and when the tab opens with a fresh
+  stored measurement, this one row is measured again to have them. The
+  Finder is only ever asked for a folder that the service found itself and
+  that still is a folder of the user; no name comes from the interface.
+- **Apple Intelligence** is advice, not a place to clear. macOS keeps the
+  models in `/System/Library/AssetsV2/com_apple_MobileAsset_UAF_FM_GenerativeModels`
+  and `…_UAF_FM_Visual`, about 10 GB together, and protects them; only
+  macOS removes them, after its owner has turned Apple Intelligence off,
+  and then not at once but when it needs the space. So the app measures
+  the two folders and, from 1 GB on, shows their size in a part of its
+  own below both groups, with where the switch is, what stops working, a
+  button that opens that page of System Settings
+  (`com.apple.Siri-Settings.extension`), and the sentence that the number
+  may stay the same for a while. The size is never part of what can be
+  cleared. macOS 27 has no such switch any more, and before macOS 15
+  there was none, so there the folders are not measured and a size from
+  before is dropped; a version that cannot be read counts as without.
+  The version is asked from the kernel (`kern.osproductversion`), because
+  what Dart knows about the system is a sentence in the language of the
+  Mac, and a program built for an older macOS may be told an older number
+  there.
+  The names of the page and of Writing Tools are those of macOS 15.3,
+  read from its own files, and follow the language of the Mac.
 - **The home folder is a constructor parameter.** The app passes
   `$HOME`; every test builds a temporary home and the real clearing code
   runs against it. Under `FLUTTER_TEST` the shared service refuses to
@@ -255,6 +342,27 @@ groups, measured with lstat and cleared only through many checks.
 - The shape of the names is the one of macOS 15.3. If a later macOS names
   its unfinished copies differently, the row stays away and nothing is
   cleared.
+- The link that says which version of Claude Code is in use is read by
+  path, like everything else. A program that moves it in the instant
+  between the last look and the deletion can still lose that version;
+  the ten quiet minutes cover an update, which is the one program that
+  moves it.
+- A version of Claude Code that an update is still downloading under
+  another name is not seen at all, and the shape of the names is the one
+  of Claude Code 2.1. If a later installer names its versions
+  differently or keeps them elsewhere, the row stays away and nothing is
+  cleared.
+- Chrome installed under another name, or a Chromium that was told to use
+  Chrome's cache folder, is not recognised by its executable; then only
+  the open files protect the cache, as for every other entry.
+- Opening the tab walks through the user's folders in `/private/tmp`
+  every time, also when everything else is shown from the stored
+  measurement. Large files that lie directly in `/private/tmp` are not
+  shown.
+- The advice about Apple Intelligence rests on two folder names of
+  macOS 15. On a Mac where macOS keeps the models elsewhere, nothing is
+  said. Whether reading these folders can bring up a question of macOS
+  in a build without Full Disk Access has not been tried.
 - The page builds afresh on every visit (staysAlive is false), so the
   chosen tab lives in `BackgroundTabs.current` for as long as the app
   runs, like a zoom level.

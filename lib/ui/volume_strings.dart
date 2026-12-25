@@ -2,6 +2,7 @@ import '../i18n/strings.g.dart';
 import 'background_strings.dart';
 import 'docker_model.dart';
 import 'headline.dart';
+import 'rules_strings.dart';
 import 'ui_strings.dart';
 import 'volume_model.dart';
 
@@ -50,10 +51,12 @@ abstract final class VolumeStrings {
   static String groupTitle(VolumeGroup group) => switch (group) {
     VolumeGroup.clearNow => t.volume.groupTitle.clearNow,
     VolumeGroup.reviewFirst => t.volume.groupTitle.reviewFirst,
+    VolumeGroup.advice => t.volume.groupTitle.advice,
   };
   static String groupMeaning(VolumeGroup group) => switch (group) {
     VolumeGroup.clearNow => t.volume.groupMeaning.clearNow,
     VolumeGroup.reviewFirst => t.volume.groupMeaning.reviewFirst,
+    VolumeGroup.advice => t.volume.groupMeaning.advice,
   };
   static String get emptyGroup => t.volume.emptyGroup;
 
@@ -98,7 +101,8 @@ abstract final class VolumeStrings {
   /// the dialog, so nobody deletes on a guess.
   static String consequence(String id) => t.volume.consequence[id] ?? '';
 
-  /// Where the entry lies, shown in the opened row with ~ for home.
+  /// Where the entry lies, shown in the opened row with ~ for home. The few
+  /// places outside the home folder stand there in full.
   static String place(VolumeEntry entry) {
     if (entry.isDocker) return t.volume.dockerPlace;
     return UiStrings.list([
@@ -106,8 +110,35 @@ abstract final class VolumeStrings {
       if (entry.patternParent != null)
         '~/${entry.patternParent}/*${entry.patternSuffix}',
       if (entry.nested case final nested?) '~/${nested.root}/${nested.shown}',
+      if (entry.versions case final versions?) '~/${versions.folder}',
+      ...?entry.outside?.roots,
     ]);
   }
+
+  // The large folders of /private/tmp, which are only shown
+  /// Above the list, with the size from which a folder is in it.
+  static String get largeFolders =>
+      t.volume.largeFolders(size: size(shownThreshold, sign: false));
+  static String moreFolders(int folders, int bytes) => t.volume.moreFolders(
+    n: folders,
+    count: UiStrings.number(folders),
+    size: size(bytes),
+  );
+
+  /// What a screen reader says of the button beside one folder.
+  static String openFolderLabel(LargeFolder folder) =>
+      t.volume.openInFinderLabel(name: folder.name);
+
+  // What only macOS can remove
+  static String get openSystemSettings => RulesStrings.openSystemSettings;
+
+  /// Where the switch is and what stops working without it, with the names
+  /// macOS itself gives them.
+  static String get appleIntelligenceAdvice => t.volume.appleIntelligenceAdvice(
+    systemSettings: UiStrings.ofMac.systemSettings,
+    pane: UiStrings.ofMac.appleIntelligenceAndSiri,
+    writingTools: UiStrings.ofMac.writingTools,
+  );
 
   // The Docker row
   /// What can be cleared, part by part. Null unless there are two: a single
@@ -294,6 +325,13 @@ abstract final class VolumeStrings {
   static String get copiesBusy => t.volume.copiesBusy;
   static String copiesKept(int copies) =>
       t.volume.copiesKept(n: copies, count: UiStrings.number(copies));
+
+  // The old versions of Claude Code: what keeps one is a session in some
+  // terminal, which its owner can end.
+  static String get versionsBusy => t.volume.versionsBusy;
+  static String versionsKept(int versions) =>
+      t.volume.versionsKept(n: versions, count: UiStrings.number(versions));
+  static String get currentUnknown => t.volume.currentUnknown;
 
   static String clearing(int files, int bytes) => t.volume.clearing(
     n: files,
