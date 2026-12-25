@@ -160,6 +160,7 @@ format:
   megabytes: "{number}\_МБ"
   kilobytes: "{number}\_КБ"
   bytes: "{number}\_Б"
+  celsius: "{degrees}\_°C"
 
 macos:
   systemSettings: Системные настройки
@@ -221,6 +222,22 @@ background:
     few: В тот день {count} приложения в фоне, {app} {memory}
     many: В тот день {count} приложений в фоне, {app} {memory}
   openPlace: Приложения в фоне и хранилище
+
+  processor: Процессор
+  hottestToday: максимум за сегодня — {temperature} в {time}
+  temperature: Температура
+  heat:
+    normal: нормальная
+    warm: повышенная
+    hot: высокая
+    veryHot: очень высокая
+  highestLevelToday: максимум за сегодня — {level}, в {time}
+  temperatureStrip: Температура процессора сегодня
+  levelStrip: Температура Mac сегодня
+  hourValue: "{hour}, {value}"
+  hourRange: "{hour}, от {low} до {high}"
+  hourNotMeasured: "{hour}, нет измерений"
+  stripStep: "{span}, {value}"
 
 focus:
   chooserEyebrow: Фокус

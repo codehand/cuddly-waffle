@@ -149,6 +149,7 @@ format:
   megabytes: "{number} MB"
   kilobytes: "{number} KB"
   bytes: "{number} B"
+  celsius: "{degrees}°C"
 
 macos:
   systemSettings: システム設定
@@ -200,6 +201,22 @@ background:
   pastDayLine(plural):
     other: この日はバックグラウンドで{count}個、{app} {memory}
   openPlace: バックグラウンドのアプリとストレージ
+
+  processor: プロセッサ
+  hottestToday: 今日の最高は{temperature}（{time}）
+  temperature: 温度
+  heat:
+    normal: 通常
+    warm: やや高い
+    hot: 高い
+    veryHot: 非常に高い
+  highestLevelToday: 今日の最高は「{level}」（{time}）
+  temperatureStrip: 今日のプロセッサ温度
+  levelStrip: 今日のMacの温度
+  hourValue: "{hour}、{value}"
+  hourRange: "{hour}、{low}〜{high}"
+  hourNotMeasured: "{hour}、計測なし"
+  stripStep: "{span}、{value}"
 
 focus:
   chooserEyebrow: 集中

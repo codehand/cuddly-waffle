@@ -110,11 +110,13 @@ String _withoutNames(String text) => _words(text).replaceAll(
   ' ',
 );
 
-/// Words that Vietnamese has from English.
+/// Words that Vietnamese has from English, and a unit that every language
+/// with a space before it writes alike.
 const Set<String> _sameEverywhere = {
   'ui.focusType.pomodoro',
   'background.columnApp',
   'rules.columnApp',
+  'format.celsius',
 };
 
 final RegExp _pluralForm = RegExp(

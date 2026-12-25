@@ -1,6 +1,8 @@
 import '../i18n/strings.g.dart';
 import 'background_model.dart';
+import 'day_model.dart';
 import 'headline.dart';
+import 'temperature_model.dart';
 import 'ui_strings.dart';
 
 /// Text of the "Chạy ngầm" view and its line in the Day view.
@@ -112,6 +114,83 @@ abstract final class BackgroundStrings {
         app: facts.topApp,
         memory: memory(facts.topMemory),
       );
+
+  // How hot the Mac is
+
+  /// Before the degrees: what they are the temperature of.
+  static String get processor => t.background.processor;
+
+  /// Before the level of macOS, which is about the Mac as a whole.
+  static String get temperature => t.background.temperature;
+
+  /// "56 °C", in whole degrees: the sensors are no finer than that.
+  static String celsius(double celsius) =>
+      t.format.celsius(degrees: celsius.round());
+
+  static String heatLevel(HeatLevel level) => switch (level) {
+    HeatLevel.normal => t.background.heat.normal,
+    HeatLevel.warm => t.background.heat.warm,
+    HeatLevel.hot => t.background.heat.hot,
+    HeatLevel.veryHot => t.background.heat.veryHot,
+  };
+
+  /// What a sample or a step of the strip says: its degrees, and only
+  /// without them the level in words. Null when it says nothing.
+  static String? heatValue({double? celsius, HeatLevel? level}) =>
+      celsius != null
+      ? BackgroundStrings.celsius(celsius)
+      : level != null
+      ? heatLevel(level)
+      : null;
+
+  /// "cao nhất hôm nay 71 °C lúc 14:20". Without degrees the highest level
+  /// of macOS, and nothing while that never left normal: a day that was
+  /// normal throughout has no highest worth a line.
+  static String? hottestToday(Iterable<TemperatureSample> samples) {
+    if (hottestOf(samples) case final hottest?) {
+      return t.background.hottestToday(
+        temperature: celsius(hottest.celsius!),
+        time: UiStrings.clock(hottest.time),
+      );
+    }
+    final highest = highestLevelOf(samples);
+    if (highest == null || highest.level == HeatLevel.normal) return null;
+    return t.background.highestLevelToday(
+      level: heatLevel(highest.level!),
+      time: UiStrings.clock(highest.time),
+    );
+  }
+
+  /// What a screen reader calls the strip.
+  static String temperatureStrip({required bool inDegrees}) =>
+      inDegrees ? t.background.temperatureStrip : t.background.levelStrip;
+
+  /// One hour of the strip for a screen reader: "14h, từ 48 °C đến 71 °C".
+  static String temperatureHour(TemperatureHour hour) {
+    final name = UiStrings.hour(hour.hour);
+    final low = hour.low;
+    final high = hour.high;
+    if (low != null && high != null) {
+      final from = celsius(low);
+      final to = celsius(high);
+      return from == to
+          ? t.background.hourValue(hour: name, value: to)
+          : t.background.hourRange(hour: name, low: from, high: to);
+    }
+    return switch (hour.level) {
+      null => t.background.hourNotMeasured(hour: name),
+      final level => t.background.hourValue(
+        hour: name,
+        value: heatLevel(level),
+      ),
+    };
+  }
+
+  /// A step of the strip under the pointer: "14:20 đến 14:25, 71 °C".
+  static String temperatureStep(TemperatureCell cell) => t.background.stripStep(
+    span: UiStrings.span(TimeSpan(cell.start, cell.end)),
+    value: heatValue(celsius: cell.celsius, level: cell.level) ?? '',
+  );
 
   /// "6,5 GB", "659 MB". A leading ≈ marks an estimated number.
   static String memory(int bytes, {bool approximate = false}) =>

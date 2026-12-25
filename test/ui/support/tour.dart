@@ -19,6 +19,7 @@ import 'package:cuddly_waffle/services/storage_service.dart';
 import 'package:cuddly_waffle/services/volume_service.dart';
 import 'package:cuddly_waffle/ui/announcer.dart';
 import 'package:cuddly_waffle/ui/background_view.dart';
+import 'package:cuddly_waffle/ui/temperature_strip.dart';
 import 'package:cuddly_waffle/ui/day_controller.dart';
 import 'package:cuddly_waffle/ui/day_model.dart';
 import 'package:cuddly_waffle/ui/day_view.dart';
@@ -42,7 +43,8 @@ import 'package:cuddly_waffle/ui/week_view.dart';
 
 import '../../support/fake_notifications.dart';
 import '../../support/storage.dart';
-import '../background_view_golden_test.dart' show sampleData;
+import '../background_view_golden_test.dart'
+    show sampleData, sampleHotNight, sampleTemperature;
 import '../day_view_golden_test.dart' show at, clickAt, dayData, stripPoint;
 import '../rules_view_golden_test.dart' show weekRecords;
 import '../volume_view_golden_test.dart'
@@ -762,6 +764,31 @@ final Map<String, TourStop> _backgroundStops = {
     await tester.tap(find.textContaining('Công cụ'));
     await settle(tester);
   },
+  // How hot the Mac is: in words where no sensor is usable, a step of the
+  // strip under the pointer, and a day that was measured from midnight on.
+  'background, heat in words': (tester, size) => pumpInWindow(
+    tester,
+    BackgroundView(
+      data: sampleData(temperature: sampleTemperature(inDegrees: false)),
+    ),
+    size: size,
+    place: AppPlace.background,
+  ),
+  'background, a step of the heat strip': (tester, size) async {
+    await _pumpBackground(tester, size);
+    // 14:22 of the hours from 7 to 20.
+    final strip = tester.getRect(find.byType(TemperatureStrip));
+    await _hover(
+      tester,
+      Offset(strip.left + strip.width * 442 / 780, strip.center.dy),
+    );
+  },
+  'background, a hot night': (tester, size) => pumpInWindow(
+    tester,
+    BackgroundView(data: sampleData(temperature: sampleHotNight())),
+    size: size,
+    place: AppPlace.background,
+  ),
   'background, nothing there': (tester, size) => pumpInWindow(
     tester,
     const BackgroundView(

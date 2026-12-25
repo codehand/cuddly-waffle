@@ -287,10 +287,22 @@ enum BackgroundSampler {
   /// `chooseFolder` is for the Volume tab of the same place: it opens the
   /// folder chooser of macOS and answers with the path that was chosen, or
   /// with nothing; see FolderChooser.
+  ///
+  /// `temperature` says how hot the Mac is: `level` is what macOS itself
+  /// says (ProcessInfo.thermalState, 0 to 3), `sensors` every temperature
+  /// sensor that answered; see TemperatureSensors. The sensors have a queue
+  /// of their own, so that a reading that takes long, or never comes back,
+  /// holds up neither the sample of the processes nor the main thread.
   final class BackgroundAppsChannel: NSObject {
     private let channel: FlutterMethodChannel
     private let queue = DispatchQueue(
       label: "brainrot.background-apps", qos: .utility)
+    private let sensorQueue = DispatchQueue(
+      label: "brainrot.temperature-sensors", qos: .utility)
+
+    /// Whether a reading of the sensors is out. Only the main thread, where
+    /// calls arrive and answers leave, touches it.
+    private var isReadingSensors = false
 
     init(messenger: FlutterBinaryMessenger) {
       channel = FlutterMethodChannel(
@@ -303,6 +315,8 @@ enum BackgroundSampler {
             let processes = BackgroundSampler.sample()
             DispatchQueue.main.async { result(["processes": processes]) }
           }
+        case "temperature":
+          self?.readTemperature(result)
         case "storageDirectory":
           result(BackgroundAppsChannel.storageDirectory())
         case "chooseFolder":
@@ -314,6 +328,25 @@ enum BackgroundSampler {
           ) { path in result(path) }
         default:
           result(FlutterMethodNotImplemented)
+        }
+      }
+    }
+
+    private func readTemperature(_ result: @escaping FlutterResult) {
+      // Public, and it costs nothing, so it never waits for the sensors.
+      let level = ProcessInfo.processInfo.thermalState.rawValue
+      // The reading before this one is still out: it took longer than the
+      // minute between two samples, or hangs. No second one behind it.
+      guard !isReadingSensors else {
+        result(["level": level])
+        return
+      }
+      isReadingSensors = true
+      sensorQueue.async {
+        let sensors = TemperatureSensors.read()
+        DispatchQueue.main.async { [weak self] in
+          self?.isReadingSensors = false
+          result(["level": level, "sensors": sensors])
         }
       }
     }

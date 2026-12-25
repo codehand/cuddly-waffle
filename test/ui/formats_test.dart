@@ -3,6 +3,7 @@ import 'package:cuddly_waffle/i18n/language.dart';
 import 'package:cuddly_waffle/ui/background_strings.dart';
 import 'package:cuddly_waffle/ui/history_strings.dart';
 import 'package:cuddly_waffle/ui/rules_strings.dart';
+import 'package:cuddly_waffle/ui/temperature_model.dart';
 import 'package:cuddly_waffle/ui/ui_strings.dart';
 import 'package:cuddly_waffle/ui/volume_strings.dart';
 
@@ -312,4 +313,143 @@ void main() {
       ],
     },
   );
+
+  TemperatureSample reading(
+    int hour,
+    int minute,
+    double? celsius, [
+    HeatLevel? level,
+  ]) => TemperatureSample(
+    time: DateTime(2026, 12, 23, hour, minute),
+    celsius: celsius,
+    level: level,
+  );
+  final inDegrees = [
+    reading(9, 15, 38.4, HeatLevel.normal),
+    reading(14, 20, 70.6, HeatLevel.warm),
+    reading(15, 20, 56.2),
+  ];
+  final inWords = [
+    reading(9, 15, null, HeatLevel.normal),
+    reading(14, 20, null, HeatLevel.hot),
+    reading(15, 20, null, HeatLevel.warm),
+  ];
+  inEvery(
+    'how hot the Mac is',
+    () => [
+      BackgroundStrings.processor,
+      BackgroundStrings.celsius(56.2),
+      BackgroundStrings.celsius(99.5),
+      BackgroundStrings.hottestToday(inDegrees)!,
+      BackgroundStrings.temperature,
+      HeatLevel.values.map(BackgroundStrings.heatLevel).join(' / '),
+      BackgroundStrings.hottestToday(inWords)!,
+      BackgroundStrings.temperatureStrip(inDegrees: true),
+      BackgroundStrings.temperatureStrip(inDegrees: false),
+      BackgroundStrings.temperatureHour(
+        const TemperatureHour(14, low: 47.6, high: 70.6),
+      ),
+      // The same number twice says it once.
+      BackgroundStrings.temperatureHour(
+        const TemperatureHour(9, low: 38.2, high: 38.4),
+      ),
+      BackgroundStrings.temperatureHour(const TemperatureHour(11)),
+      BackgroundStrings.temperatureHour(
+        const TemperatureHour(14, level: HeatLevel.hot),
+      ),
+      BackgroundStrings.temperatureStep(
+        TemperatureCell(
+          DateTime(2026, 12, 23, 14, 20),
+          DateTime(2026, 12, 23, 14, 25),
+          celsius: 70.6,
+          level: HeatLevel.warm,
+        ),
+      ),
+    ],
+    {
+      UiLanguage.vi: [
+        'Bộ xử lý',
+        '56_°C',
+        '100_°C',
+        'cao nhất hôm nay 71_°C lúc 14:20',
+        'Nhiệt độ',
+        'bình thường / ấm / nóng / rất nóng',
+        'cao nhất hôm nay là nóng, lúc 14:20',
+        'Nhiệt độ bộ xử lý hôm nay',
+        'Nhiệt độ của máy hôm nay',
+        '14h, từ 48_°C đến 71_°C',
+        '9h, 38_°C',
+        '11h, không đo',
+        '14h, nóng',
+        '14:20 đến 14:25, 71_°C',
+      ],
+      UiLanguage.en: [
+        'Processor',
+        '56_°C',
+        '100_°C',
+        'highest today 71_°C at 14:20',
+        'Temperature',
+        'normal / warm / hot / very hot',
+        'highest today was hot, at 14:20',
+        'Processor temperature today',
+        "Your Mac's temperature today",
+        '14:00, 48_°C to 71_°C',
+        '9:00, 38_°C',
+        '11:00, not measured',
+        '14:00, hot',
+        '14:20 to 14:25, 71_°C',
+      ],
+      UiLanguage.ja: [
+        'プロセッサ',
+        '56°C',
+        '100°C',
+        '今日の最高は71°C（14:20）',
+        '温度',
+        '通常 / やや高い / 高い / 非常に高い',
+        '今日の最高は「高い」（14:20）',
+        '今日のプロセッサ温度',
+        '今日のMacの温度',
+        '14時、48°C〜71°C',
+        '9時、38°C',
+        '11時、計測なし',
+        '14時、高い',
+        '14:20〜14:25、71°C',
+      ],
+      UiLanguage.ru: [
+        'Процессор',
+        '56_°C',
+        '100_°C',
+        'максимум за сегодня — 71_°C в 14:20',
+        'Температура',
+        'нормальная / повышенная / высокая / очень высокая',
+        'максимум за сегодня — высокая, в 14:20',
+        'Температура процессора сегодня',
+        'Температура Mac сегодня',
+        '14:00, от 48_°C до 71_°C',
+        '9:00, 38_°C',
+        '11:00, нет измерений',
+        '14:00, высокая',
+        '14:20–14:25, 71_°C',
+      ],
+    },
+  );
+
+  test('a day that macOS called normal throughout has no highest worth a '
+      'line, and degrees come before any level', () {
+    Language.instance.reset(UiLanguage.vi);
+    expect(
+      BackgroundStrings.hottestToday([
+        reading(9, 15, null, HeatLevel.normal),
+        reading(9, 16, null, HeatLevel.normal),
+      ]),
+      isNull,
+    );
+    expect(BackgroundStrings.hottestToday(const []), isNull);
+    expect(
+      plain(BackgroundStrings.heatValue(celsius: 44.4, level: HeatLevel.hot)!),
+      '44_°C',
+    );
+    expect(BackgroundStrings.heatValue(level: HeatLevel.veryHot), 'rất nóng');
+    expect(BackgroundStrings.heatValue(), isNull);
+  });
 }
