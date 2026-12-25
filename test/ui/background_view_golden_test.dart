@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cuddly_waffle/models/focus_streak.dart';
@@ -8,6 +9,8 @@ import 'package:cuddly_waffle/ui/day_controller.dart';
 import 'package:cuddly_waffle/ui/day_model.dart';
 import 'package:cuddly_waffle/ui/day_strip.dart';
 import 'package:cuddly_waffle/ui/day_view.dart';
+import 'package:cuddly_waffle/ui/temperature_model.dart';
+import 'package:cuddly_waffle/ui/temperature_strip.dart';
 import 'package:cuddly_waffle/ui/ui_strings.dart';
 
 import 'support/harness.dart';
@@ -58,7 +61,83 @@ BackgroundRow row(
   processes: processes,
 );
 
-BackgroundViewData sampleData() => BackgroundViewData(
+/// A made-up day of temperatures, one reading a minute from 9:15 to 15:20:
+/// a long build in the morning, the Mac asleep over lunch, the highest of
+/// the day at 14:20 and a new rise just now. The numbers are invented.
+///
+/// Without [inDegrees] it is the same day on a Mac whose sensors the app
+/// does not know: only what macOS says, in three of its four levels.
+List<TemperatureSample> sampleTemperatures({bool inDegrees = true}) {
+  double celsiusAt(int minute) {
+    double bump(int from, int peak, int to, double height) {
+      if (minute <= from || minute >= to) return 0;
+      return minute <= peak
+          ? height * (minute - from) / (peak - from)
+          : height * (to - minute) / (to - peak);
+    }
+
+    return 39 +
+        (minute * 7 % 5) * 0.6 +
+        bump(630, 655, 675, 22) +
+        bump(845, 860, 880, 32) +
+        bump(905, 920, 960, 17);
+  }
+
+  return [
+    for (var minute = 9 * 60 + 15; minute <= 15 * 60 + 20; minute++)
+      // Asleep from 12:05 to 12:50.
+      if (minute < 12 * 60 + 5 || minute >= 12 * 60 + 50)
+        TemperatureSample(
+          time: DateTime(2026, 12, 23, minute ~/ 60, minute % 60),
+          celsius: inDegrees ? celsiusAt(minute) : null,
+          level: !inDegrees && celsiusAt(minute) >= 66
+              ? HeatLevel.hot
+              : !inDegrees && celsiusAt(minute) >= 50
+              ? HeatLevel.warm
+              : HeatLevel.normal,
+        ),
+  ];
+}
+
+TemperatureViewData sampleTemperature({bool inDegrees = true}) {
+  final samples = sampleTemperatures(inDegrees: inDegrees);
+  return TemperatureViewData(
+    day: DateTime(2026, 12, 23),
+    samples: samples,
+    now: samples.last,
+    clock: DateTime(2026, 12, 23, 15, 20),
+  );
+}
+
+/// A day on a Mac that never sleeps and got very hot at night, when nobody
+/// worked: measured from midnight on, with the app closed in the morning.
+TemperatureViewData sampleHotNight() {
+  final samples = [
+    for (var minute = 0; minute <= 15 * 60 + 20; minute++)
+      // The app was closed from 8:10 to 10:40.
+      if (minute < 8 * 60 + 10 || minute >= 10 * 60 + 40)
+        TemperatureSample(
+          time: DateTime(2026, 12, 23, minute ~/ 60, minute % 60),
+          celsius: minute >= 130 && minute < 215
+              ? 97 + (minute % 4) * 0.5
+              : 41 + (minute * 3 % 4) * 0.5,
+          level: minute >= 130 && minute < 215
+              ? HeatLevel.veryHot
+              : HeatLevel.normal,
+        ),
+  ];
+  return TemperatureViewData(
+    day: DateTime(2026, 12, 23),
+    samples: samples,
+    now: samples.last,
+    clock: DateTime(2026, 12, 23, 15, 20),
+  );
+}
+
+BackgroundViewData sampleData({
+  TemperatureViewData? temperature,
+}) => BackgroundViewData(
+  temperature: temperature ?? sampleTemperature(),
   apps: [
     row(
       'OrbStack',
@@ -347,6 +426,58 @@ void main() {
     // In a narrow window the line moves onto its own row.
     await pumpInWindow(tester, view(), size: const Size(700, 700));
     await expectGolden('day_background_line_700');
+  });
+
+  goldenTest('how hot the Mac is, in words where no sensor is usable', (
+    tester,
+  ) async {
+    await pumpInWindow(
+      tester,
+      BackgroundView(
+        data: sampleData(temperature: sampleTemperature(inDegrees: false)),
+      ),
+    );
+    await expectGolden('background_heat_in_words_1000');
+
+    await pumpInWindow(
+      tester,
+      BackgroundView(
+        data: sampleData(temperature: sampleTemperature(inDegrees: false)),
+      ),
+      size: const Size(700, 700),
+    );
+    await expectGolden('background_heat_in_words_700');
+  });
+
+  goldenTest('a night that was hot lies on the strip, and the hours the app '
+      'did not measure stay empty', (tester) async {
+    await pumpInWindow(
+      tester,
+      BackgroundView(data: sampleData(temperature: sampleHotNight())),
+      size: const Size(700, 700),
+    );
+    await expectGolden('background_heat_at_night_700');
+  });
+
+  goldenTest('a step of the strip under the pointer says what it was', (
+    tester,
+  ) async {
+    await pumpInWindow(tester, BackgroundView(data: sampleData()));
+    final strip = tester.getRect(find.byType(TemperatureStrip));
+    final range = tester
+        .widget<TemperatureStrip>(find.byType(TemperatureStrip))
+        .range;
+    final share =
+        DateTime(2026, 12, 23, 14, 22).difference(range.start).inSeconds /
+        range.duration.inSeconds;
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(
+      Offset(strip.left + share * strip.width, strip.center.dy),
+    );
+    await tester.pumpAndSettle();
+    await expectGolden('background_heat_step_1000');
   });
 
   goldenTest('reading and failed states', (tester) async {

@@ -200,6 +200,7 @@ class _Translations$format$ru implements Translations$format$vi {
 	@override String megabytes({required Object number}) => '${number} МБ';
 	@override String kilobytes({required Object number}) => '${number} КБ';
 	@override String bytes({required Object number}) => '${number} Б';
+	@override String celsius({required Object degrees}) => '${degrees} °C';
 }
 
 // Path: macos
@@ -273,6 +274,17 @@ class _Translations$background$ru implements Translations$background$vi {
 		many: 'В тот день ${count} приложений в фоне, ${app} ${memory}',
 	);
 	@override String get openPlace => 'Приложения в фоне и хранилище';
+	@override String get processor => 'Процессор';
+	@override String hottestToday({required Object temperature, required Object time}) => 'максимум за сегодня — ${temperature} в ${time}';
+	@override String get temperature => 'Температура';
+	@override late final _Translations$background$heat$ru heat = _Translations$background$heat$ru._(_root);
+	@override String highestLevelToday({required Object level, required Object time}) => 'максимум за сегодня — ${level}, в ${time}';
+	@override String get temperatureStrip => 'Температура процессора сегодня';
+	@override String get levelStrip => 'Температура Mac сегодня';
+	@override String hourValue({required Object hour, required Object value}) => '${hour}, ${value}';
+	@override String hourRange({required Object hour, required Object low, required Object high}) => '${hour}, от ${low} до ${high}';
+	@override String hourNotMeasured({required Object hour}) => '${hour}, нет измерений';
+	@override String stripStep({required Object span, required Object value}) => '${span}, ${value}';
 }
 
 // Path: focus
@@ -940,6 +952,19 @@ class _Translations$background$sort$ru implements Translations$background$sort$v
 	@override String get cpu => 'ЦП';
 	@override String get memory => 'Память';
 	@override String get background => 'В фоне';
+}
+
+// Path: background.heat
+class _Translations$background$heat$ru implements Translations$background$heat$vi {
+	_Translations$background$heat$ru._(this._root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get normal => 'нормальная';
+	@override String get warm => 'повышенная';
+	@override String get hot => 'высокая';
+	@override String get veryHot => 'очень высокая';
 }
 
 // Path: history.yesterday

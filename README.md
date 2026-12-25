@@ -40,9 +40,9 @@ Every app has one row with its group, its limit per day and when to remind you. 
 
 ### Background and storage
 
-<img src="test/ui/goldens/en_background_1000.png" width="49%" alt="Apps running in the background, with CPU time and memory."> <img src="test/ui/goldens/en_storage_1000.png" width="49%" alt="Storage: caches that can be cleared now, and things to check before deleting.">
+<img src="test/ui/goldens/en_background_1000.png" width="49%" alt="Apps running in the background, with CPU time and memory, under the temperature of the processor today."> <img src="test/ui/goldens/en_storage_1000.png" width="49%" alt="Storage: caches that can be cleared now, and things to check before deleting.">
 
-Background lists the apps that run while you are not using them, and what they cost in CPU time and memory. You can't quit anything from there.
+Background lists the apps that run while you are not using them, and what they cost in CPU time and memory. Above the list it shows how hot the processor is now, the highest it was measured today, and today as a strip. On a Mac whose sensors it doesn't know, it says in words what macOS says. You can't quit anything from there.
 
 Storage measures the caches of developer tools such as Go, Gradle and npm, and can clear them. Docker volumes are counted but never deleted, because they may hold a project's database.
 
