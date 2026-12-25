@@ -112,7 +112,9 @@ void main() {
     testWidgets('the time with the screen off is not use of the app that '
         'was in front', (tester) async {
       final app = await open(tester);
-      await app.pass(const Duration(minutes: 2));
+      // The tracker looks every five seconds. The screen goes off between
+      // two looks, more than two seconds after the last one.
+      await app.pass(const Duration(minutes: 2, seconds: 2, milliseconds: 500));
       expect(MacOSAppTracker.instance.currentApp, 'Orca');
 
       await sendFromNative('action', 'screenOff');
