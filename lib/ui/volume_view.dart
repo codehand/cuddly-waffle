@@ -290,6 +290,7 @@ class _VolumeViewState extends State<VolumeView> {
   }
 
   /// What only macOS can remove: its size, and which switch makes it go.
+  /// Where macOS does not let the app look, it stands here without a size.
   /// Nothing stands here while there is nothing to say.
   List<Widget> _advice(VolumeMeasurement measurement) {
     const group = VolumeGroup.advice;
@@ -310,6 +311,7 @@ class _VolumeViewState extends State<VolumeView> {
           key: ValueKey(entry.id),
           entry: entry,
           bytes: measurement.sizeOf(entry),
+          isUnreadable: measurement.isUnreadable(entry),
           buttonWidth: buttonWidth,
           onOpenSettings: widget.onOpenSettings,
         ),
@@ -720,7 +722,12 @@ class _EntryDetail extends StatelessWidget {
         children: [
           Text(VolumeStrings.place(entry), style: UiText.small),
           for (final text in [
-            if (isUnreadable) VolumeStrings.unreadableMeaning,
+            // Only the container of another program can be opened by its
+            // owner; for every other folder nothing is promised.
+            if (isUnreadable)
+              entry.nested != null
+                  ? VolumeStrings.unreadableMeaning
+                  : VolumeStrings.unreadableFolder,
             if (docker != null) ...[
               ?VolumeStrings.dockerSummary(docker),
               if (docker.prunable > 0) VolumeStrings.dockerPruneMeaning(docker),
@@ -745,17 +752,27 @@ class _EntryDetail extends StatelessWidget {
 /// What only macOS can remove, with the advice that goes with it: always in
 /// full, because the advice is all there is to it. Its button opens System
 /// Settings; nothing here deletes anything.
+///
+/// Without Full Disk Access macOS does not let an app look into these
+/// folders. The card then has no size and says so, and the app never asks
+/// for that access.
 class _AdviceCard extends StatelessWidget {
   const _AdviceCard({
     super.key,
     required this.entry,
     required this.bytes,
+    required this.isUnreadable,
     required this.buttonWidth,
     required this.onOpenSettings,
   });
 
   final VolumeEntry entry;
+
+  /// 0 while [isUnreadable]: nobody knows the size then.
   final int bytes;
+
+  /// macOS did not let the folders be listed.
+  final bool isUnreadable;
 
   /// Room for the button, as the rows of the groups above have theirs.
   final double buttonWidth;
@@ -789,11 +806,16 @@ class _AdviceCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      TabularText(
-                        VolumeStrings.size(bytes),
-                        style: UiText.semibold,
-                      ),
+                      // Without a size the first sentence below says why:
+                      // beside a button this wide there is no room for it in
+                      // every language.
+                      if (!isUnreadable) ...[
+                        const SizedBox(width: 10),
+                        TabularText(
+                          VolumeStrings.size(bytes),
+                          style: UiText.semibold,
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -822,8 +844,12 @@ class _AdviceCard extends StatelessWidget {
             children: [
               Text(VolumeStrings.place(entry), style: UiText.small),
               for (final text in [
+                // The reason for the missing size first, then the advice,
+                // which holds whether the models are still there or not.
+                if (isUnreadable) VolumeStrings.appleIntelligenceUnmeasured,
                 VolumeStrings.appleIntelligenceAdvice,
-                VolumeStrings.consequence(entry.id),
+                // About the number above, so only where there is one.
+                if (!isUnreadable) VolumeStrings.consequence(entry.id),
               ])
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 620),

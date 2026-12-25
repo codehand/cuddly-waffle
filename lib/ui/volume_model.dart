@@ -23,8 +23,9 @@ enum VolumeGroup {
   reviewFirst,
 
   /// Files that macOS protects and removes itself. The app only says how
-  /// much they take up and which switch of macOS makes them go. It never
-  /// deletes them and never counts them as clearable.
+  /// much they take up, where macOS lets it measure that, and which switch
+  /// of macOS makes them go. It never deletes them and never counts them as
+  /// clearable.
   advice,
 }
 
@@ -439,7 +440,9 @@ class VolumeMeasurement {
 
   /// The ids of entries whose folder is there but may not be read: macOS
   /// keeps the container of another program closed until the owner allows
-  /// it. Such an entry has no size, and its row says why.
+  /// it, and lets an app see that the folders of the models of Apple
+  /// Intelligence are there, but not what is in them. Such an entry has no
+  /// size, never a size of zero, and its row says why.
   final Set<String> unreadable;
 
   DockerUsage? docker;

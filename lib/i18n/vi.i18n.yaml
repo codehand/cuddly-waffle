@@ -752,3 +752,7 @@ volume:
     other: Xem thêm {count} thư mục, {size}
   # The advice beside the models of Apple Intelligence, with the names macOS gives its things
   appleIntelligenceAdvice: Không dùng Apple Intelligence? Tắt trong {systemSettings} › {pane}. Khi đó các tính năng cần đến nó, như "{writingTools}" và Image Playground, sẽ ngừng hoạt động.
+  # Instead of a size, where macOS does not let the app look into the folders of the models. It has to stay true after Apple Intelligence was turned off
+  appleIntelligenceUnmeasured: macOS không cho brainrot xem bên trong các thư mục này, nên không biết model của Apple Intelligence đang chiếm bao nhiêu. Khi Apple Intelligence đang bật, chúng thường chiếm vài GB; khi đã tắt, macOS tự xoá chúng lúc cần chỗ trống.
+  # In the opened row of a folder that could not be read and is in no container of another program
+  unreadableFolder: brainrot không đọc được thư mục này, nên chưa biết ở đây có bao nhiêu.

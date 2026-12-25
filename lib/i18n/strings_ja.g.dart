@@ -768,6 +768,8 @@ class _Translations$volume$ja implements Translations$volume$vi {
 		other: '残り${count}個のフォルダを表示、${size}',
 	);
 	@override String appleIntelligenceAdvice({required Object systemSettings, required Object pane, required Object writingTools}) => 'Apple Intelligenceを使っていない場合は、「${systemSettings}」›「${pane}」でオフにできます。オフにすると、「${writingTools}」やImage Playgroundなど、Apple Intelligenceが必要な機能は使えなくなります。';
+	@override String get appleIntelligenceUnmeasured => 'macOSがbrainrotにこれらのフォルダの中身を見せないため、Apple Intelligenceのモデルがどれだけの容量を使っているか分かりません。Apple Intelligenceがオンの間は通常数GBを使いますが、オフにすると、空き容量が必要になったときにmacOSが自動的に削除します。';
+	@override String get unreadableFolder => 'brainrotがこのフォルダを読み取れなかったため、どれだけあるか分かりません。';
 }
 
 // Path: ui.group

@@ -219,15 +219,50 @@ groups, measured with lstat and cleared only through many checks.
   button that opens that page of System Settings
   (`com.apple.Siri-Settings.extension`), and the sentence that the number
   may stay the same for a while. The size is never part of what can be
-  cleared. macOS 27 has no such switch any more, and before macOS 15
-  there was none, so there the folders are not measured and a size from
-  before is dropped; a version that cannot be read counts as without.
-  The version is asked from the kernel (`kern.osproductversion`), because
-  what Dart knows about the system is a sentence in the language of the
-  Mac, and a program built for an older macOS may be told an older number
-  there.
-  The names of the page and of Writing Tools are those of macOS 15.3,
-  read from its own files, and follow the language of the Mac.
+  cleared.
+  - *Without Full Disk Access there is no size.* macOS tells every app
+    that the two folders are there (`lstat`), but lets only one with Full
+    Disk Access list them or open anything in them; every other one gets
+    "Operation not permitted", without a question. This was tried from an
+    app without any permission, started with `open`. A terminal with Full
+    Disk Access reads them, which hid it at first. Nothing else gives the
+    size either: `getattrlist` has only the folder's own length, the
+    folders keep no statistics about what is below them, and their catalog
+    cannot be opened.
+  - *What is shown then.* The same part with the same button, without a
+    number, and a sentence that says that macOS does not let the app look
+    inside. That the folders are there does not prove that the models
+    still are, for instance after the switch was turned off. So that
+    sentence says what holds while Apple Intelligence is on and what holds
+    once it is off, and the sentence about the number is left out. The app
+    never asks for Full Disk Access; where it has it anyway, everything is
+    as above.
+  - *Which versions.* macOS 27 has no such switch any more, and before
+    macOS 15
+    there was none, so there the folders are not measured and a size or a
+    refusal from before is dropped; a version that cannot be read counts
+    as without. The version is asked from the kernel
+    (`kern.osproductversion`), because what Dart knows about the system is
+    a sentence in the language of the Mac, and a program built for an
+    older macOS may be told an older number there.
+  - The names of the page and of Writing Tools are those of macOS 15.3,
+    read from its own files, and follow the language of the Mac.
+- **A folder that may not be listed is not an empty one.** Measuring used
+  to pass by every folder it could not list, so a place that macOS keeps
+  closed was stored with the few bytes of its empty-looking folder, and
+  its row went away without a word. A refusal ("Operation not permitted"
+  or "Permission denied") now adds no number, not even zero. When none of
+  the folders of an entry gave a number and one of them was refused, the
+  entry is stored as unreadable: its row says that macOS did not allow
+  it, has no size and no button, and stands first. This holds for every
+  kind of entry: plain folders, the folder of the versions of Claude Code
+  (where clearing then says so too), `/private/tmp` itself, and the
+  folders of the models, for which a refusal anywhere below counts,
+  because a sum of the rest would be a number that is too small. In the
+  caches under the home folder a folder further down that cannot be
+  listed is still only left out: the rest is worth showing and clearing.
+  Only the container of photo analysis has the sentence about allowing
+  access; every other row says no more than that it could not be read.
 - **The home folder is a constructor parameter.** The app passes
   `$HOME`; every test builds a temporary home and the real clearing code
   runs against it. Under `FLUTTER_TEST` the shared service refuses to
@@ -361,8 +396,16 @@ groups, measured with lstat and cleared only through many checks.
   shown.
 - The advice about Apple Intelligence rests on two folder names of
   macOS 15. On a Mac where macOS keeps the models elsewhere, nothing is
-  said. Whether reading these folders can bring up a question of macOS
-  in a build without Full Disk Access has not been tried.
+  said.
+- Without Full Disk Access, which is how nearly every Mac runs the app,
+  the advice about Apple Intelligence has no size and does not go away by
+  itself: it is shown for as long as the two folders are there, which may
+  well be after the switch was turned off and macOS has removed the
+  models. Its words are chosen to stay true then. The app could see how many entries
+  the folder inside each has, by its link count, but it does not build on
+  the layout of a folder that belongs to macOS.
+- One of the user's own folders in `/private/tmp` that cannot be listed
+  is not among the large ones: nobody knows its size.
 - The page builds afresh on every visit (staysAlive is false), so the
   chosen tab lives in `BackgroundTabs.current` for as long as the app
   runs, like a zoom level.

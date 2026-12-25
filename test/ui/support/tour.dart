@@ -936,6 +936,32 @@ final Map<String, TourStop> _volumeStops = {
     );
     await settle(tester);
   },
+  // Without Full Disk Access macOS does not let the app look into the
+  // folders of the models, so that is how most Macs show the advice.
+  'storage, Apple Intelligence not measured': (tester, size) async {
+    await _pumpVolume(
+      tester,
+      size,
+      macOS: 15,
+      change: (measurement) =>
+          measurement.unreadable.add(VolumeEntry.appleIntelligenceId),
+    );
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -2000),
+    );
+    await settle(tester);
+  },
+  // A cache that could not be read is no container of another program, and
+  // its row says less.
+  'storage, a cache that could not be read': (tester, size) async {
+    await _pumpVolume(
+      tester,
+      size,
+      change: (measurement) => measurement.unreadable.add('puppeteer'),
+    );
+    await _openRow(tester, _vietnameseNames['puppeteer']!);
+  },
   'storage, first measuring': (tester, size) => _pumpVolumeView(
     tester,
     size,

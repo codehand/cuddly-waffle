@@ -780,3 +780,5 @@ volume:
     few: Показать ещё {count} папки, {size}
     many: Показать ещё {count} папок, {size}
   appleIntelligenceAdvice: Не пользуетесь Apple Intelligence? Его можно выключить в разделе «{systemSettings}» › «{pane}». После этого перестанут работать функции, которым он нужен, например «{writingTools}» и Image Playground.
+  appleIntelligenceUnmeasured: macOS не даёт brainrot заглянуть в эти папки, поэтому неизвестно, сколько занимают модели Apple Intelligence. Пока Apple Intelligence включён, это обычно несколько гигабайт; после выключения macOS сама удаляет их, когда ей нужно место.
+  unreadableFolder: brainrot не удалось прочитать эту папку, поэтому неизвестно, сколько в ней занято.

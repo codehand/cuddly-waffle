@@ -770,6 +770,77 @@ n/Users/x/.gradle/caches
       expect(measurement.clearableBytes, clearable + 680000000 + 970000000);
     });
 
+    test('what only macOS can remove is shown without a size where macOS '
+        'does not let the app measure it', () {
+      const id = VolumeEntry.appleIntelligenceId;
+      final entry = entryOf(id)!;
+      final measurement = sample()..unreadable.clear();
+      final clearable = measurement.clearableBytes;
+      // A refusal is kept as what it is, never as a number.
+      measurement.unreadable.add(id);
+      expect(measurement.bytes.containsKey(id), isFalse);
+      expect(measurement.shown(VolumeGroup.advice), [entry]);
+      expect(measurement.isUnreadable(entry), isTrue);
+      expect(measurement.sizeOf(entry), 0);
+      expect(measurement.clearableBytes, clearable);
+      for (final group in [VolumeGroup.clearNow, VolumeGroup.reviewFirst]) {
+        expect(measurement.shown(group), isNot(contains(entry)));
+      }
+      final read = VolumeMeasurement.fromJson(
+        jsonDecode(jsonEncode(measurement.toJson())) as Map<String, dynamic>,
+      );
+      expect(read.unreadable, {id});
+      expect(read.bytes.containsKey(id), isFalse);
+      expect(read.shown(VolumeGroup.advice), [entry]);
+
+      // The words for it hold whether the models are still there or not,
+      // and none of them asks for an access the app does not need.
+      addTearDown(() {
+        // As flutter_test_config.dart sets it for every test.
+        Language.languagesOfMacForTesting = ['vi-VN'];
+        Language.instance.reset();
+      });
+      for (final language in UiLanguage.values) {
+        Language.languagesOfMacForTesting = [language.name];
+        Language.instance.reset(language);
+        for (final text in [
+          VolumeStrings.appleIntelligenceUnmeasured,
+          VolumeStrings.appleIntelligenceAdvice,
+          VolumeStrings.unreadableFolder,
+          VolumeStrings.groupMeaning(VolumeGroup.advice),
+        ]) {
+          expect(text, isNotEmpty, reason: language.name);
+          for (final access in [
+            'Full Disk Access',
+            'Toàn quyền truy cập ổ đĩa',
+            'フルディスクアクセス',
+            'Доступ к диску',
+            'доступ к диску',
+          ]) {
+            expect(text, isNot(contains(access)), reason: language.name);
+          }
+        }
+        final unmeasured = VolumeStrings.appleIntelligenceUnmeasured;
+        expect(unmeasured, contains('macOS'), reason: language.name);
+        expect(unmeasured, contains('Apple Intelligence'));
+      }
+      Language.instance.reset(UiLanguage.en);
+      expect(
+        VolumeStrings.appleIntelligenceUnmeasured,
+        allOf(
+          contains("doesn't let brainrot look into these folders"),
+          contains("can't tell how much"),
+          // What holds while it is on, and what holds once it is off.
+          contains('While Apple Intelligence is on'),
+          contains('once it is off, macOS removes them by itself'),
+        ),
+      );
+      expect(
+        VolumeStrings.unreadableFolder,
+        "brainrot couldn't read this folder, so its size is unknown.",
+      );
+    });
+
     test('the first number of the version of macOS, as the kernel says '
         'it', () {
       expect(macOSMajorOf('15.3.1'), 15);

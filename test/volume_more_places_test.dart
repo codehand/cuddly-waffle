@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -521,18 +522,30 @@ void main() {
       );
     });
 
-    test('a folder that may not be read has no size, and nothing in it is '
-        'cleared', () async {
+    test('a folder that may not be read has no size, says so, and nothing '
+        'in it is cleared', () async {
       final home = tempHome();
       installIn(home);
       Process.runSync('/bin/chmod', ['000', folderOf(home)]);
       final service = serviceOf(home, now: later);
       await measured(service);
+      // Not missing and not empty: there, and closed.
       expect(service.measurement!.bytes.containsKey(claude), isFalse);
+      expect(service.measurement!.unreadable, {claude});
+      expect(service.measurement!.shown(VolumeGroup.clearNow), [
+        entryOf(claude),
+      ]);
+      expect(service.measurement!.clearableBytes, 0);
       final run = await finished(service.startClear(claude));
       expect(run.phase, ClearPhase.refused);
+      expect(run.trouble, ClearTrouble.unreadable);
       Process.runSync('/bin/chmod', ['755', folderOf(home)]);
       expect(namesIn(home), hasLength(4));
+      // Open again, it is measured as before.
+      service.remeasure();
+      await idle(service);
+      expect(service.measurement!.unreadable, isEmpty);
+      expect(service.measurement!.bytes[claude], greaterThan(0));
     });
 
     test('without knowing what runs nothing is cleared', () async {
@@ -762,6 +775,43 @@ void main() {
       }
     });
 
+    test('a place that may not be listed has a row that says so, and a link '
+        'or a file in its place has none', () async {
+      final home = tempHome();
+      final slash = tempHome();
+      final place = '${slash.path}/private/tmp';
+      fileOf('$place/small/a.bin', size: 1 << 20);
+      final service = serviceOf(home, outside: slash.path);
+      await measured(service);
+      expect(service.measurement!.bytes.containsKey(tmp), isFalse);
+      expect(service.measurement!.unreadable, isEmpty);
+
+      Process.runSync('/bin/chmod', ['000', place]);
+      service.remeasure();
+      await idle(service);
+      expect(service.measurement!.unreadable, {tmp});
+      expect(service.measurement!.bytes.containsKey(tmp), isFalse);
+      expect(service.largeFolders[tmp], isEmpty);
+      expect(service.measurement!.shown(VolumeGroup.reviewFirst), [
+        entryOf(tmp),
+      ]);
+      Process.runSync('/bin/chmod', ['755', place]);
+
+      // What is no folder cannot refuse to be one.
+      for (final change in <void Function(String place)>[
+        (place) => Link(place).createSync('${slash.path}/elsewhere'),
+        (place) => fileOf(place),
+      ]) {
+        final other = tempHome();
+        Directory('${other.path}/private').createSync();
+        change('${other.path}/private/tmp');
+        final none = serviceOf(tempHome(), outside: other.path);
+        await measured(none);
+        expect(none.measurement!.unreadable, isEmpty);
+        expect(none.measurement!.bytes.containsKey(tmp), isFalse);
+      }
+    });
+
     test('without a folder that stands for / no place outside the home '
         'folder is looked at', () async {
       final service = serviceOf(tempHome(), macOS: 15);
@@ -807,6 +857,7 @@ void main() {
         service.measurement!.bytes[models],
         allocatedIn(generative) + allocatedIn(visual),
       );
+      expect(service.measurement!.unreadable, isEmpty);
       // Too little to say anything about, and never something to clear.
       expect(service.measurement!.shown(VolumeGroup.advice), isEmpty);
       expect(service.measurement!.clearableBytes, 0);
@@ -830,55 +881,235 @@ void main() {
       await measured(service);
       expect(service.measurement!.bytes[models], allocatedIn(generative));
 
-      // None at all: a Mac without Apple Intelligence.
-      final without = serviceOf(
-        tempHome(),
-        outside: tempHome().path,
-        macOS: 26,
-      );
-      await measured(without);
-      expect(without.measurement!.bytes.containsKey(models), isFalse);
+      // None at all: a Mac without Apple Intelligence. Not there is not the
+      // same as not allowed: nothing is said then. Once without anything,
+      // once with only the folder that the two would lie in.
+      final bare = tempHome();
+      final onlyParent = tempHome();
+      Directory(
+        '${onlyParent.path}/System/Library/AssetsV2/com_apple_MobileAsset_Other',
+      ).createSync(recursive: true);
+      for (final outside in [bare, onlyParent]) {
+        final without = serviceOf(tempHome(), outside: outside.path, macOS: 26);
+        await measured(without);
+        expect(without.measurement!.bytes.containsKey(models), isFalse);
+        expect(without.measurement!.unreadable, isEmpty);
+        expect(without.measurement!.shown(VolumeGroup.advice), isEmpty);
+        expect(without.measurement!.at, isNotNull);
+      }
+    });
+
+    test('where macOS does not let the folders be listed their size is '
+        'unknown, never zero, and still worth a word', () async {
+      // Without Full Disk Access macOS says that these folders are there and
+      // answers "Operation not permitted" to every look into them. A folder
+      // without any permission is as close as a test gets: the two folders
+      // themselves, only the folder inside each, only one of the two, and
+      // one folder deep inside.
+      for (final (why, closedOf)
+          in <(String, List<String> Function(List<String> folders))>[
+            ('both folders', (folders) => folders),
+            (
+              'the folder inside each',
+              (folders) => [
+                for (final folder in folders) '$folder/purpose_auto',
+              ],
+            ),
+            ('one of the two', (folders) => [folders.last]),
+            (
+              'one folder deep inside',
+              (folders) => ['${folders.first}/purpose_auto/1a2b.asset'],
+            ),
+          ]) {
+        final home = tempHome();
+        final slash = tempHome();
+        final folders = foldersIn(slash);
+        for (final folder in folders) {
+          fileOf('$folder/purpose_auto/1a2b.asset/AssetData/model.bin');
+        }
+        final entry = entryOf(models)!;
+        final service = serviceOf(home, outside: slash.path, macOS: 15);
+        await measured(service);
+        expect(service.measurement!.bytes[models], greaterThan(0), reason: why);
+        expect(service.measurement!.unreadable, isEmpty, reason: why);
+
+        final closed = closedOf(folders);
+        for (final path in closed) {
+          Process.runSync('/bin/chmod', ['000', path]);
+        }
+        service.remeasure();
+        await idle(service);
+        final measurement = service.measurement!;
+        expect(measurement.unreadable, {models}, reason: why);
+        expect(
+          measurement.bytes.containsKey(models),
+          isFalse,
+          reason: '$why: a refusal is no size, least of all a size of zero',
+        );
+        // Shown although nobody knows how much it is, and nothing to clear.
+        expect(measurement.shown(VolumeGroup.advice), [entry], reason: why);
+        expect(measurement.sizeOf(entry), 0);
+        expect(measurement.clearableBytes, 0);
+        expect(() => service.startClear(models), throwsArgumentError);
+
+        // Stored as what it is: among what could not be read, with no number.
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        final stored =
+            jsonDecode(
+                  File(
+                    '${home.path}/.volume-store/volume.json',
+                  ).readAsStringSync(),
+                )
+                as Map<String, dynamic>;
+        expect(stored['unreadable'], [models], reason: why);
+        expect(
+          (stored['entries'] as Map<String, dynamic>).containsKey(models),
+          isFalse,
+          reason: why,
+        );
+
+        // Allowed, as an app with Full Disk Access is, the size is back.
+        for (final path in closed) {
+          Process.runSync('/bin/chmod', ['755', path]);
+        }
+        service.remeasure();
+        await idle(service);
+        expect(service.measurement!.unreadable, isEmpty, reason: why);
+        expect(service.measurement!.bytes[models], greaterThan(0), reason: why);
+        expect(
+          File(
+            '${folders.first}/purpose_auto/1a2b.asset/AssetData/model.bin',
+          ).existsSync(),
+          isTrue,
+        );
+      }
     });
 
     test('are not looked at where macOS has no switch for them, and a size '
-        'from before is forgotten', () async {
-      final home = tempHome();
-      final slash = tempHome();
-      fileOf('${foldersIn(slash).first}/purpose_auto/model.bin');
-      final now = DateTime(2026, 12, 23, 9, 0);
-      final before = serviceOf(
-        home,
-        outside: slash.path,
-        macOS: 26,
-        now: () => now,
-      );
-      await measured(before);
-      expect(before.measurement!.bytes[models], greaterThan(0));
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      final file = File('${home.path}/.volume-store/volume.json');
-      final stored = file.readAsStringSync();
-      expect(stored, contains('"$models"'));
+        'or a refusal from before is forgotten', () async {
+      // Once measured, once refused, as macOS 26 left it in the store.
+      for (final isClosed in [false, true]) {
+        final home = tempHome();
+        final slash = tempHome();
+        final folder = foldersIn(slash).first;
+        fileOf('$folder/purpose_auto/model.bin');
+        if (isClosed) Process.runSync('/bin/chmod', ['000', folder]);
+        final now = DateTime(2026, 12, 23, 9, 0);
+        final before = serviceOf(
+          home,
+          outside: slash.path,
+          macOS: 26,
+          now: () => now,
+        );
+        await measured(before);
+        expect(before.measurement!.unreadable, isClosed ? {models} : isEmpty);
+        expect(before.measurement!.bytes.containsKey(models), !isClosed);
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        final file = File('${home.path}/.volume-store/volume.json');
+        final stored = file.readAsStringSync();
+        expect(stored, contains('"$models"'));
 
-      // macOS 27 took the switch away; before 15 there was none; and a
-      // version nobody could read counts as without.
-      for (final macOS in [27, 28, 14, null]) {
-        // Shown from what is stored, then measured from the beginning.
-        for (final age in [Duration.zero, const Duration(hours: 2)]) {
-          file.writeAsStringSync(stored);
-          final service = serviceOf(
-            home,
-            outside: slash.path,
-            macOS: macOS,
-            now: () => now.add(age),
-          );
-          await measured(service);
-          expect(
-            service.measurement!.bytes.containsKey(models),
-            isFalse,
-            reason: 'macOS $macOS after $age',
-          );
+        // macOS 27 took the switch away; before 15 there was none; and a
+        // version nobody could read counts as without.
+        for (final macOS in [27, 28, 14, null]) {
+          // Shown from what is stored, then measured from the beginning.
+          for (final age in [Duration.zero, const Duration(hours: 2)]) {
+            file.writeAsStringSync(stored);
+            final service = serviceOf(
+              home,
+              outside: slash.path,
+              macOS: macOS,
+              now: () => now.add(age),
+            );
+            await measured(service);
+            final reason = 'macOS $macOS after $age, closed: $isClosed';
+            final measurement = service.measurement!;
+            expect(
+              measurement.bytes.containsKey(models),
+              isFalse,
+              reason: reason,
+            );
+            expect(measurement.unreadable, isEmpty, reason: reason);
+            expect(
+              measurement.shown(VolumeGroup.advice),
+              isEmpty,
+              reason: reason,
+            );
+          }
         }
       }
+    });
+  });
+
+  group('a cache that may not be listed is not an empty one', () {
+    test('Chrome, Puppeteer and Camoufox: no size and no zero, a row that '
+        'says so, and the size again once it is open', () async {
+      for (final id in ['chrome', 'puppeteer', 'camoufox']) {
+        final home = tempHome();
+        final entry = entryOf(id)!;
+        final root = '${home.path}/${entry.paths.single}';
+        fileOf('$root/deep/a.bin', size: 1 << 20);
+        final service = serviceOf(home);
+        await measured(service);
+        expect(service.measurement!.bytes[id], allocatedIn(root), reason: id);
+
+        Process.runSync('/bin/chmod', ['000', root]);
+        service.remeasure();
+        await idle(service);
+        final measurement = service.measurement!;
+        expect(measurement.unreadable, {id});
+        expect(measurement.bytes.containsKey(id), isFalse, reason: id);
+        expect(measurement.shown(VolumeGroup.clearNow), [entry], reason: id);
+        expect(measurement.clearableBytes, 0, reason: id);
+
+        Process.runSync('/bin/chmod', ['755', root]);
+        service.remeasure();
+        await idle(service);
+        expect(service.measurement!.unreadable, isEmpty, reason: id);
+        expect(service.measurement!.bytes[id], allocatedIn(root), reason: id);
+      }
+    });
+
+    test(
+      'a folder further down that may not be listed is only left out',
+      () async {
+        final home = tempHome();
+        final root = '${home.path}/.cache/puppeteer';
+        fileOf('$root/chrome/a.bin', size: 1 << 20);
+        fileOf('$root/closed/b.bin', size: 1 << 20);
+        Process.runSync('/bin/chmod', ['000', '$root/closed']);
+        final service = serviceOf(home);
+        await measured(service);
+        expect(service.measurement!.unreadable, isEmpty);
+        expect(
+          service.measurement!.bytes['puppeteer'],
+          lstatPath(root)!.allocatedBytes +
+              allocatedIn('$root/chrome') +
+              lstatPath('$root/closed')!.allocatedBytes,
+        );
+      },
+    );
+
+    test('of several folders the ones that can be read still count', () async {
+      final home = tempHome();
+      final caches = '${home.path}/Library/Caches';
+      fileOf('$caches/orca-updater/pending.zip', size: 1 << 20);
+      fileOf('$caches/com.foo.ShipIt/update.zip', size: 1 << 20);
+      Process.runSync('/bin/chmod', ['000', '$caches/com.foo.ShipIt']);
+      final service = serviceOf(home);
+      await measured(service);
+      expect(service.measurement!.unreadable, isEmpty);
+      expect(
+        service.measurement!.bytes['updaters'],
+        allocatedIn('$caches/orca-updater'),
+      );
+
+      // None of them: then nobody knows anything about the entry.
+      Process.runSync('/bin/chmod', ['000', '$caches/orca-updater']);
+      service.remeasure();
+      await idle(service);
+      expect(service.measurement!.unreadable, {'updaters'});
+      expect(service.measurement!.bytes.containsKey('updaters'), isFalse);
     });
   });
 

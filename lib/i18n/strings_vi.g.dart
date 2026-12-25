@@ -1539,6 +1539,12 @@ class Translations$volume$vi {
 
 	/// vi: 'Không dùng Apple Intelligence? Tắt trong {systemSettings} › {pane}. Khi đó các tính năng cần đến nó, như "{writingTools}" và Image Playground, sẽ ngừng hoạt động.'
 	String appleIntelligenceAdvice({required Object systemSettings, required Object pane, required Object writingTools}) => 'Không dùng Apple Intelligence? Tắt trong ${systemSettings} › ${pane}. Khi đó các tính năng cần đến nó, như "${writingTools}" và Image Playground, sẽ ngừng hoạt động.';
+
+	/// vi: 'macOS không cho brainrot xem bên trong các thư mục này, nên không biết model của Apple Intelligence đang chiếm bao nhiêu. Khi Apple Intelligence đang bật, chúng thường chiếm vài GB; khi đã tắt, macOS tự xoá chúng lúc cần chỗ trống.'
+	String get appleIntelligenceUnmeasured => 'macOS không cho brainrot xem bên trong các thư mục này, nên không biết model của Apple Intelligence đang chiếm bao nhiêu. Khi Apple Intelligence đang bật, chúng thường chiếm vài GB; khi đã tắt, macOS tự xoá chúng lúc cần chỗ trống.';
+
+	/// vi: 'brainrot không đọc được thư mục này, nên chưa biết ở đây có bao nhiêu.'
+	String get unreadableFolder => 'brainrot không đọc được thư mục này, nên chưa biết ở đây có bao nhiêu.';
 }
 
 // Path: ui.group

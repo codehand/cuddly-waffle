@@ -932,6 +932,9 @@ class VolumeService extends ChangeNotifier {
       case 'current':
         run._refuse(ClearTrouble.currentUnknown);
         return;
+      case 'unreadable':
+        run._refuse(ClearTrouble.unreadable);
+        return;
       default:
         run._refuse(ClearTrouble.unsafePath);
         return;
@@ -1249,7 +1252,9 @@ class VolumeService extends ChangeNotifier {
       // advise any more.
       if (!hasAppleIntelligenceSwitch(_macOS)) {
         for (final entry in volumeCatalog) {
-          if (entry.group == VolumeGroup.advice) stored.bytes.remove(entry.id);
+          if (entry.group != VolumeGroup.advice) continue;
+          stored.bytes.remove(entry.id);
+          stored.unreadable.remove(entry.id);
         }
       }
       _measurement = stored;
@@ -1542,7 +1547,7 @@ bool _refusesListing(String path) {
 }
 
 /// "Operation not permitted", as macOS answers for the container of another
-/// program, or "Permission denied".
+/// program and for the folders it keeps to itself, or "Permission denied".
 bool _isRefusal(FileSystemException error) =>
     error.osError?.errorCode == 1 || error.osError?.errorCode == 13;
 
@@ -1587,9 +1592,10 @@ typedef OldVersion = ({
 
 /// What [findOldVersions] saw in the folder of a [VersionFiles]. [trouble] is
 /// null when all is well, 'current' when nobody can tell which version is the
-/// one in use, and 'unsafe' when the folder is not a real folder of the user
-/// or a link stands in it under the name of a version. With any trouble
-/// nothing is found, so nothing is counted and nothing cleared.
+/// one in use, 'unreadable' when the folder is there but may not be listed,
+/// and 'unsafe' when it is not a real folder of the user or a link stands in
+/// it under the name of a version. With any trouble nothing is found, so
+/// nothing is counted and nothing cleared.
 typedef VersionSearch = ({List<OldVersion> found, String? trouble});
 
 /// Looks for the old versions of [versions] under [home]: regular files of
@@ -1616,8 +1622,8 @@ VersionSearch findOldVersions(String home, VersionFiles versions) {
   final List<FileSystemEntity> children;
   try {
     children = Directory(folder).listSync(followLinks: false);
-  } on FileSystemException {
-    return answer('unsafe');
+  } on FileSystemException catch (error) {
+    return answer(_isRefusal(error) ? 'unreadable' : 'unsafe');
   }
   // If the link cannot be read, no version is safe to delete.
   final current = statFollowing('$home/${versions.current}');
@@ -1724,9 +1730,10 @@ typedef MeasureRequest = ({
 });
 
 /// Measures an entry in an isolate. Answers with `[bytes, unreadable, names,
-/// sizes]`: the bytes are null when there is nothing to measure, and the last
-/// two are the large folders of a place that is shown folder by folder, null
-/// for every other.
+/// sizes]`: the bytes are null when there is nothing to measure or macOS did
+/// not let the folders be listed, which `unreadable` tells apart, and the
+/// last two are the large folders of a place that is shown folder by folder,
+/// null for every other.
 void measureIsolate((SendPort, MeasureRequest) message) {
   final (answer, request) = message;
   answer.send(atLowPriority(() => _measure(request)));
@@ -1737,21 +1744,18 @@ List<Object?> _measure(MeasureRequest request) {
   if (request.nested case final nested?) {
     final search = findNested(home, nested);
     if (search.unreadable) return [null, true, null, null];
-    return [
-      _allocatedBytes(home, [
-        for (final folder in search.found) folder.relative,
-      ]),
-      false,
-      null,
-      null,
-    ];
+    final measured = _allocatedBytes(home, [
+      for (final folder in search.found) folder.relative,
+    ]);
+    return [measured.bytes, measured.unreadable, null, null];
   }
   if (request.versions case final versions?) {
-    final found = findOldVersions(home, versions).found;
+    final search = findOldVersions(home, versions);
+    if (search.trouble == 'unreadable') return [null, true, null, null];
     return [
-      found.isEmpty
+      search.found.isEmpty
           ? null
-          : found.fold<int>(0, (sum, file) => sum + file.bytes),
+          : search.found.fold<int>(0, (sum, file) => sum + file.bytes),
       false,
       null,
       null,
@@ -1762,54 +1766,110 @@ List<Object?> _measure(MeasureRequest request) {
       for (final place in request.outside)
         ...findLargeFolders(place, shownThreshold),
     ];
+    // A place that is not there has no row. One that is there but closed has
+    // a row that says so.
+    final isClosed =
+        folders.isEmpty &&
+        request.outside.any(
+          (place) =>
+              (lstatPath(place)?.isDirectory ?? false) &&
+              _refusesListing(place),
+        );
     return [
       folders.isEmpty
           ? null
           : folders.fold<int>(0, (sum, folder) => sum + folder.bytes),
-      false,
+      isClosed,
       <String>[for (final folder in folders) folder.name],
       <int>[for (final folder in folders) folder.bytes],
     ];
   }
-  if (request.outside.isNotEmpty) {
-    return [_allocatedOutside(request.outside), false, null, null];
-  }
-  return [_allocatedBytes(home, request.relatives), false, null, null];
+  final measured = request.outside.isNotEmpty
+      ? _allocatedOutside(request.outside)
+      : _allocatedBytes(home, request.relatives);
+  return [measured.bytes, measured.unreadable, null, null];
 }
+
+/// Where macOS did not let a folder be listed while it was measured. Such a
+/// folder is not empty: what it holds is unknown, and whoever measures has to
+/// say so. It must never become a size of zero.
+class _Refused {
+  /// The folder that was to be measured could not be listed itself.
+  bool atRoot = false;
+
+  /// A folder somewhere below it could not.
+  bool below = false;
+
+  bool get anywhere => atRoot || below;
+}
+
+/// What a measuring found: bytes, or with [unreadable] that the folders are
+/// there but macOS did not let them be listed. Bytes are null then, and also
+/// when there is nothing to measure.
+typedef _Measured = ({int? bytes, bool unreadable});
 
 /// Allocated blocks, each hard link once, never following a link, never
 /// crossing to another volume.
-int? _allocatedBytes(String home, List<String> relatives) {
+///
+/// A folder of the entry that may not be listed adds nothing, not even a
+/// zero. When none of them gave a number and one was refused, the entry is
+/// unreadable. A folder further down that may not be listed is only left out:
+/// the rest is still worth showing and clearing.
+_Measured _allocatedBytes(String home, List<String> relatives) {
   int? total;
+  var isRefused = false;
   final seen = <(int, int)>{};
   for (final relative in relatives) {
     if (verifyRoot(home, relative) != null) continue;
     final root = '$home/$relative';
     final facts = lstatPath(root);
     if (facts == null) continue;
-    total = (total ?? 0) + _allocatedUnder(root, facts, seen);
+    final refused = _Refused();
+    final bytes = _allocatedUnder(root, facts, seen, refused);
+    if (refused.atRoot) {
+      isRefused = true;
+      continue;
+    }
+    total = (total ?? 0) + bytes;
   }
-  return total;
+  return total == null && isRefused
+      ? (bytes: null, unreadable: true)
+      : (bytes: total, unreadable: false);
 }
 
 /// The same for fixed folders outside the home folder, which belong to
 /// macOS: each has to be a real folder, whoever owns it. Only for showing a
 /// size; nothing there is ever touched.
-int? _allocatedOutside(List<String> roots) {
+///
+/// macOS lets an app without Full Disk Access see that such a folder is
+/// there, but not list it or anything in it. A refusal anywhere makes the
+/// whole size unknown: a sum of the rest would be a number that is too small,
+/// and below the threshold it would hide what it is about.
+_Measured _allocatedOutside(List<String> roots) {
   int? total;
+  final refused = _Refused();
   final seen = <(int, int)>{};
   for (final root in roots) {
     final facts = lstatPath(root);
     if (facts == null || !facts.isDirectory) continue;
-    total = (total ?? 0) + _allocatedUnder(root, facts, seen);
+    total = (total ?? 0) + _allocatedUnder(root, facts, seen, refused);
   }
-  return total;
+  return refused.anywhere
+      ? (bytes: null, unreadable: true)
+      : (bytes: total, unreadable: false);
 }
 
 /// What the folder [root] with the facts [facts] and everything in it takes
 /// up. A file with several names counts once among all the folders that
-/// share [seen].
-int _allocatedUnder(String root, StatFacts facts, Set<(int, int)> seen) {
+/// share [seen]. A folder that is gone meanwhile counts as nothing; one that
+/// macOS does not let be listed counts as nothing too, but [refused] then
+/// says where that happened.
+int _allocatedUnder(
+  String root,
+  StatFacts facts,
+  Set<(int, int)> seen, [
+  _Refused? refused,
+]) {
   var total = facts.allocatedBytes;
   final stack = <String>[root];
   while (stack.isNotEmpty) {
@@ -1817,8 +1877,17 @@ int _allocatedUnder(String root, StatFacts facts, Set<(int, int)> seen) {
     List<FileSystemEntity> children;
     try {
       children = Directory(dir).listSync(followLinks: false);
+    } on FileSystemException catch (error) {
+      if (refused != null && _isRefusal(error)) {
+        if (dir == root) {
+          refused.atRoot = true;
+        } else {
+          refused.below = true;
+        }
+      }
+      continue;
     } catch (_) {
-      continue; // Unreadable or gone meanwhile: counts as nothing.
+      continue;
     }
     for (final child in children) {
       final childFacts = lstatPath(child.path);

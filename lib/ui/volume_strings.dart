@@ -86,9 +86,14 @@ abstract final class VolumeStrings {
   /// Where the size would stand, for a folder that macOS keeps closed.
   static String get unreadable => t.volume.unreadable;
 
-  /// Why there is no size, and what the owner can do about it.
+  /// Why there is no size, and what the owner can do about it, for the
+  /// folder in the container of another program.
   static String get unreadableMeaning =>
       t.volume.unreadableMeaning(button: remeasure);
+
+  /// Why there is no size, for every other folder: it could not be read, and
+  /// nothing is promised about how to change that.
+  static String get unreadableFolder => t.volume.unreadableFolder;
 
   /// The name of an entry: what it is, not where it lies.
   static String name(String id) => t.volume.entryName[id] ?? id;
@@ -131,6 +136,12 @@ abstract final class VolumeStrings {
 
   // What only macOS can remove
   static String get openSystemSettings => RulesStrings.openSystemSettings;
+
+  /// Instead of a size, where macOS does not let the app look into the
+  /// folders of the models. That they are there does not say that the models
+  /// still are, so this has to stay true after the switch was turned off.
+  static String get appleIntelligenceUnmeasured =>
+      t.volume.appleIntelligenceUnmeasured;
 
   /// Where the switch is and what stops working without it, with the names
   /// macOS itself gives them.

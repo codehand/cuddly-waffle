@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cuddly_waffle/i18n/language.dart';
 import 'package:cuddly_waffle/services/system_settings.dart';
 import 'package:cuddly_waffle/services/volume_service.dart';
 import 'package:cuddly_waffle/ui/tabular_text.dart';
@@ -64,6 +66,24 @@ VolumeViewData withFolders() => VolumeViewData(
 
 VolumeViewData withModels([int bytes = 9700000000]) =>
     VolumeViewData(measurement: sampleMeasurement()..bytes[models] = bytes);
+
+/// As on a Mac where the app has no Full Disk Access: macOS says that the
+/// folders of the models are there, and nothing about what is in them.
+VolumeViewData withUnmeasuredModels() =>
+    VolumeViewData(measurement: sampleMeasurement()..unreadable.add(models));
+
+const String unmeasured =
+    'macOS không cho brainrot xem bên trong các thư mục này, nên không biết '
+    'model của Apple Intelligence đang chiếm bao nhiêu. Khi Apple '
+    'Intelligence đang bật, chúng thường chiếm vài GB; khi đã tắt, macOS tự '
+    'xoá chúng lúc cần chỗ trống.';
+const String advice =
+    'Không dùng Apple Intelligence? Tắt trong Cài đặt hệ thống › '
+    'Apple Intelligence & Siri. Khi đó các tính năng cần đến nó, như '
+    '"Công cụ viết" và Image Playground, sẽ ngừng hoạt động.';
+const String numberMayStay =
+    'macOS tự xoá các model này khi cần chỗ trống, nên sau khi tắt, '
+    'con số ở đây có thể vẫn giữ nguyên một thời gian.';
 
 /// A size in the column of sizes, which is drawn digit by digit.
 Finder sizeText(String size) => find.byWidgetPredicate(
@@ -186,6 +206,60 @@ void main() {
         );
         await tester.pumpWidget(const SizedBox());
       }
+    });
+  });
+
+  group('a cache that could not be read', () {
+    testWidgets('has a row that says so, without a size and without a '
+        'button, and promises nothing about how to open it', (tester) async {
+      const name = 'Trình duyệt của Puppeteer';
+      const refused = 'macOS không cho đọc';
+      final asked = await pumpView(
+        tester,
+        VolumeViewData(
+          measurement: sampleMeasurement()..unreadable.add('puppeteer'),
+        ),
+      );
+      expect(find.text(refused), findsOneWidget);
+      // Before every row with a size: nobody knows how large it is.
+      expect(
+        tester.getRect(find.text(name)).top,
+        lessThan(tester.getRect(find.text('Bộ nhớ đệm build của Go')).top),
+      );
+      // One row less has a button, and no button belongs to this one.
+      final buttons = find.widgetWithText(TextButton, 'Dọn');
+      expect(buttons, findsNWidgets(VolumeView.rowsBeforeMore - 1));
+      for (final element in buttons.evaluate().toList()) {
+        await tester.tap(find.byWidget(element.widget));
+      }
+      expect(
+        [
+          for (final subject in asked.cleared)
+            (subject as FolderSubject).entry.id,
+        ],
+        ['go-build', 'go-mod', 'gradle'],
+      );
+      // Not counted: nothing is promised for it.
+      expect(
+        find.text(
+          VolumeStrings.diskClearable(sampleMeasurement().clearableBytes),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'brainrot không đọc được thư mục này, nên chưa biết ở đây có bao '
+          'nhiêu.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('~/.cache/puppeteer'), findsOneWidget);
+      // The words for the container of another program are not for this.
+      expect(find.textContaining('chương trình khác'), findsNothing);
+      expect(find.textContaining('hãy cho phép'), findsNothing);
     });
   });
 
@@ -469,21 +543,10 @@ void main() {
           findsOneWidget,
         );
         // In full, without anything to open: the advice is all there is.
-        expect(
-          find.text(
-            'Không dùng Apple Intelligence? Tắt trong Cài đặt hệ thống › '
-            'Apple Intelligence & Siri. Khi đó các tính năng cần đến nó, như '
-            '"Công cụ viết" và Image Playground, sẽ ngừng hoạt động.',
-          ),
-          findsOneWidget,
-        );
-        expect(
-          find.text(
-            'macOS tự xoá các model này khi cần chỗ trống, nên sau khi tắt, '
-            'con số ở đây có thể vẫn giữ nguyên một thời gian.',
-          ),
-          findsOneWidget,
-        );
+        expect(find.text(advice), findsOneWidget);
+        expect(find.text(numberMayStay), findsOneWidget);
+        // Measured, so nothing is said about not being allowed to.
+        expect(find.text(unmeasured), findsNothing);
         expect(
           find.textContaining('com_apple_MobileAsset_UAF_FM_GenerativeModels'),
           findsOneWidget,
@@ -504,6 +567,109 @@ void main() {
         expect(asked.cleared, isEmpty);
         expect(asked.revealed, isEmpty);
         await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    goldenTest('where macOS does not let the app measure the models, it '
+        'stands there all the same, without a size, and says why', (
+      tester,
+    ) async {
+      for (final width in [1000, 700]) {
+        final asked = await pumpView(
+          tester,
+          withUnmeasuredModels(),
+          size: Size(width.toDouble(), 700),
+        );
+        // Nothing of it in what can be cleared.
+        expect(
+          find.text(
+            VolumeStrings.diskClearable(sampleMeasurement().clearableBytes),
+          ),
+          findsOneWidget,
+        );
+        await scrollToEnd(tester);
+        expect(find.text(adviceTitle), findsOneWidget);
+        expect(find.text(modelsName), findsOneWidget);
+        final card = find.ancestor(
+          of: find.text(modelsName),
+          matching: find.byType(Column),
+        );
+        // No size, and no zero in its place.
+        expect(
+          find.descendant(of: card.first, matching: find.byType(TabularText)),
+          findsNothing,
+        );
+        expect(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is Semantics && widget.properties.label == modelsName,
+          ),
+          findsOneWidget,
+          reason: 'a screen reader hears the name, and no size',
+        );
+        // First why there is no size, then the advice. The sentence about
+        // the number is left out: there is none.
+        expect(find.text(unmeasured), findsOneWidget);
+        expect(find.text(advice), findsOneWidget);
+        expect(find.text(numberMayStay), findsNothing);
+        expect(
+          tester.getRect(find.text(unmeasured)).bottom,
+          lessThanOrEqualTo(tester.getRect(find.text(advice)).top),
+        );
+        expect(
+          find.textContaining('com_apple_MobileAsset_UAF_FM_GenerativeModels'),
+          findsOneWidget,
+        );
+        // Nobody is asked for an access the app does not need, and there is
+        // nothing to measure again for.
+        expect(find.textContaining('hãy cho phép'), findsNothing);
+        expect(find.textContaining('Đo lại"'), findsNothing);
+        await expectGolden('volume_advice_unmeasured_$width');
+
+        // One button, and it only opens System Settings.
+        expect(
+          find.descendant(of: card.first, matching: find.byType(TextButton)),
+          findsOneWidget,
+        );
+        await tester.tap(find.widgetWithText(TextButton, openSettings));
+        expect(asked.settings, 1);
+        expect(asked.cleared, isEmpty);
+        expect(asked.revealed, isEmpty);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('in every language the card without a size keeps its name '
+        'whole, also in the narrow window', (tester) async {
+      addTearDown(() => Language.instance.reset());
+      for (final language in UiLanguage.values) {
+        Language.instance.reset(language);
+        for (final width in [1000, 700]) {
+          await pumpView(
+            tester,
+            withUnmeasuredModels(),
+            size: Size(width.toDouble(), 700),
+          );
+          final reason = '${language.name} at $width';
+          final name = find.text(VolumeStrings.name(models));
+          expect(name, findsOneWidget, reason: reason);
+          expect(
+            tester.renderObject<RenderParagraph>(name).didExceedMaxLines,
+            isFalse,
+            reason: reason,
+          );
+          expect(
+            find.text(VolumeStrings.appleIntelligenceUnmeasured),
+            findsOneWidget,
+            reason: reason,
+          );
+          final button = find.widgetWithText(
+            TextButton,
+            VolumeStrings.openSystemSettings,
+          );
+          expect(tester.getRect(button).right, lessThan(width), reason: reason);
+          await tester.pumpWidget(const SizedBox());
+        }
       }
     });
 
@@ -533,29 +699,48 @@ void main() {
         VolumeService.useForTesting(null);
         BackgroundTabs.current = BackgroundTab.running;
       });
-      final measurement = sampleMeasurement()..bytes[models] = 9700000000;
-
-      // macOS 27 has no switch, so the size that was stored is not shown.
-      for (final (macOS, isShown) in [(15, true), (26, true), (27, false)]) {
-        VolumeService.useForTesting(storedService(measurement, macOS: macOS));
-        BackgroundTabs.current = BackgroundTab.volume;
-        await pumpInWindow(tester, const BackgroundTabs());
-        await scrollToEnd(tester);
-        expect(
-          find.text(adviceTitle),
-          isShown ? findsOneWidget : findsNothing,
-          reason: 'macOS $macOS',
-        );
-        if (isShown) {
-          await tester.tap(find.widgetWithText(TextButton, openSettings));
-          await tester.pump();
+      // Measured, as with Full Disk Access, and refused, as without.
+      for (final measurement in [
+        sampleMeasurement()..bytes[models] = 9700000000,
+        sampleMeasurement()..unreadable.add(models),
+      ]) {
+        final isMeasured = measurement.bytes.containsKey(models);
+        // macOS 27 has no switch, so what was stored is not shown.
+        for (final (macOS, isShown) in [(15, true), (26, true), (27, false)]) {
+          VolumeService.useForTesting(storedService(measurement, macOS: macOS));
+          BackgroundTabs.current = BackgroundTab.volume;
+          await pumpInWindow(tester, const BackgroundTabs());
+          await scrollToEnd(tester);
+          final reason = 'macOS $macOS, measured: $isMeasured';
+          expect(
+            find.text(adviceTitle),
+            isShown ? findsOneWidget : findsNothing,
+            reason: reason,
+          );
+          expect(
+            find.text(unmeasured),
+            isShown && !isMeasured ? findsOneWidget : findsNothing,
+            reason: reason,
+          );
+          expect(
+            sizeText('≈9,7 GB'),
+            isShown && isMeasured ? findsOneWidget : findsNothing,
+            reason: reason,
+          );
+          if (isShown) {
+            await tester.tap(find.widgetWithText(TextButton, openSettings));
+            await tester.pump();
+          }
+          await tester.pumpWidget(const SizedBox());
         }
-        await tester.pumpWidget(const SizedBox());
       }
-      expect(opened, [
-        'x-apple.systempreferences:com.apple.Siri-Settings.extension',
-        'x-apple.systempreferences:com.apple.Siri-Settings.extension',
-      ]);
+      expect(
+        opened,
+        List.filled(
+          4,
+          'x-apple.systempreferences:com.apple.Siri-Settings.extension',
+        ),
+      );
     });
   });
 }

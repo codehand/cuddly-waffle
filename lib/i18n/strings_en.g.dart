@@ -816,6 +816,8 @@ class _Translations$volume$en implements Translations$volume$vi {
 		other: 'Show ${count} more folders, ${size}',
 	);
 	@override String appleIntelligenceAdvice({required Object systemSettings, required Object pane, required Object writingTools}) => 'Not using Apple Intelligence? Turn it off in ${systemSettings} › ${pane}. Features that need it, such as “${writingTools}” and Image Playground, will then stop working.';
+	@override String get appleIntelligenceUnmeasured => 'macOS doesn\'t let brainrot look into these folders, so it can\'t tell how much the models of Apple Intelligence take up. While Apple Intelligence is on, that is usually several gigabytes; once it is off, macOS removes them by itself when it needs the space.';
+	@override String get unreadableFolder => 'brainrot couldn\'t read this folder, so its size is unknown.';
 }
 
 // Path: ui.group
