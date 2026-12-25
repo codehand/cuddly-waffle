@@ -305,11 +305,9 @@ void main() {
         contains('self?.onAction?(PanelViewController.screenOffAction)'),
       );
       // A sign has no words: it needs a tooltip and a name for screen readers.
-      expect(panel, contains('screenOff.toolTip = state.screenOff'));
-      expect(
-        panel,
-        contains('screenOff.setAccessibilityLabel(state.screenOff)'),
-      );
+      // That the button gets both, and only when the words change, is run
+      // in test/menu_bar_panel_words_test.dart.
+      expect(panel, contains('screenOff.words = state.screenOff'));
       final dart = File(
         'lib/services/menu_bar_service.dart',
       ).readAsStringSync();
