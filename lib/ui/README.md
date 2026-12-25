@@ -57,9 +57,11 @@ The time comes from `AppClock.now()` everywhere, never from `DateTime.now()`. Te
 
 `DailyResetService.beforeReset` runs before old records are removed, whoever starts the reset. The shell saves the exact times there.
 
-`RecordedData.delete` is behind "Xoá toàn bộ dữ liệu". A new kind of recorded data needs its key in `RecordedData.keys`, or a call of its own in `RecordedData.delete` when it lives outside the preferences, as the background days of `BackgroundAppsService` and the last measuring and the chosen folders of `VolumeService` do. Run it through `DayController.whileIdle`, as `RulesController` does, or a load that is under way writes a score back.
+`RecordedData.delete` is behind "Xoá toàn bộ dữ liệu". A new kind of recorded data needs its key in `RecordedData.keys`, or a call of its own in `RecordedData.delete` when it lives outside the preferences, as the background days and the temperatures of `BackgroundAppsService` and the last measuring and the chosen folders of `VolumeService` do. Run it through `DayController.whileIdle`, as `RulesController` does, or a load that is under way writes a score back.
 
 What runs in the background comes from `BackgroundAppsService` (samples once a minute) and `background_model.dart` (grouping and counting, pure); the place "Chạy ngầm" opens from the `BackgroundDayLine` under "App đã dùng", which every day has, also one without records. Background time is only shown; it never touches records, scores or the strip. See docs/decisions/background-apps.md.
+
+Above its table the place shows how hot the Mac is: `TemperatureBlock` (`temperature_strip.dart`) with the processor's temperature now, the highest measured today and today as a strip. `BackgroundAppsService` asks for it with every sample (`temperatureNow`, `temperaturesOf(day)`), and `temperature_model.dart` (pure) decides which sensors count, what is impossible, and what the strip and a screen reader get. The sensors are read through functions Apple does not document, so read docs/decisions/temperature.md before changing any of it: a number is never guessed, and without a known sensor the view says in words what macOS says. Temperature is only shown, like background time. To see the words on a Mac with known sensors, start a release build with `BRAINROT_TEMPERATURE_IN_WORDS=1`.
 
 The place's second tab, "Volume", shows what known caches take up and clears the safe ones: `VolumeService` (measuring, the checks, the deleting), `DockerSocket` (every request to Docker), `GradleDaemons` (the only two programs the app may stop, and when), `volume_model.dart` (the fixed list of places, pure), `docker_model.dart` and `gradle_model.dart` (what Docker and Gradle's processes say, pure), `volume_view.dart`, `docker_images.dart`, `large_folders.dart`, `unity_folders.dart` and `volume_dialog.dart`. It deletes files and images and can stop an idle Gradle, so read docs/decisions/volume-tab.md before changing it. One kind of place is not fixed: the `Library` folders of Unity projects, which are looked for in folders that the owner chooses with the folder chooser of macOS (`FolderChooser.swift`, `chooseFolder` on the channel of `BackgroundAppsChannel`); the same note says what such a folder and such a project have to pass. Tests give the service a temporary home folder, and a temporary folder that stands for `/` where they need the few places outside the home folder; `VolumeService.instance` knows neither under `flutter test`. To try a release build by hand, set `BRAINROT_VOLUME_READONLY=1` (measures only) or `BRAINROT_VOLUME_HOME` (another home folder).
 
@@ -121,6 +123,8 @@ StripAxis(palette: StripPalette.dark, step: const Duration(minutes: 5), labelOf:
 // Menu bar panel: native, not this widget. StatusItemController.swift draws
 // the same strip from blocks that menu_bar_service.dart sends ready-made.
 ```
+
+`TemperatureStrip` is a strip of its own for the heat of the Mac, with its own colours (`UiColors.heat`); `StripScale` and `StripAxis` put its hours where those of a `DayStrip` are.
 
 `plannedSessions` draws dashed outlines.
 

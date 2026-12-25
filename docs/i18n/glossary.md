@@ -69,6 +69,10 @@ clear: what goes, that it cannot be undone, and what stays.
 | tiến trình phụ | helper process | 補助プロセス | вспомогательный процесс | |
 | bộ nhớ | memory | メモリ | память | RAM, never the disk |
 | thời gian CPU | CPU time | CPU時間 | время ЦП | As Activity Monitor says it |
+| bộ xử lý | processor | プロセッサ | процессор | The chip, where "CPU" would be the time |
+| nhiệt độ | temperature | 温度 | температура | Of the processor in degrees, "56 °C"; of the Mac as a whole where only macOS's level is known |
+| bình thường, ấm, nóng, rất nóng | normal, warm, hot, very hot | 通常、やや高い、高い、非常に高い | нормальная, повышенная, высокая, очень высокая | The four levels macOS has for its heat. Japanese and Russian say how high the temperature is, which is how they say it of a device |
+| không đo | not measured | 計測なし | нет измерений | An hour in which the app took no reading: the Mac slept or the app was closed |
 
 ## The storage tab
 

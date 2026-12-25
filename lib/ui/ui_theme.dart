@@ -39,6 +39,32 @@ abstract final class UiColors {
     AppGroup.distracting => distracting,
     AppGroup.other => other,
   };
+
+  /// The strip of the Mac's temperature, from the coolest to the hottest:
+  /// one hue that only gets darker, in even steps, since it shows how much
+  /// and not what kind. It is neither blue nor orange, which mean work and
+  /// distraction; every step is told apart from both, also by eyes that
+  /// confuse red and green.
+  ///
+  /// The first step is pale on purpose: it stands for a processor cooler
+  /// than a Mac at rest, so that an ordinary hour is calm and a hot one
+  /// stands out. From the second step on, where the levels of macOS begin,
+  /// a step has twice the contrast of [track], which is what an hour without
+  /// a reading shows.
+  static const List<Color> heat = [
+    Color(0xFFEFC1DE),
+    Color(0xFFDD86C1),
+    Color(0xFFC449A2),
+    Color(0xFF952279),
+    Color(0xFF60104C),
+  ];
+
+  /// The colour at [share] of the way through [heat], 0 to 1.
+  static Color heatAt(double share) {
+    final place = share.clamp(0.0, 1.0) * (heat.length - 1);
+    final step = place.floor().clamp(0, heat.length - 2);
+    return Color.lerp(heat[step], heat[step + 1], place - step)!;
+  }
 }
 
 /// Text styles of the interface, in the font of the current language. Colours

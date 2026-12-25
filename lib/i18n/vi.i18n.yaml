@@ -166,6 +166,8 @@ format:
   megabytes: "{number} MB"
   kilobytes: "{number} KB"
   bytes: "{number} B"
+  # A temperature: "56 °C"
+  celsius: "{degrees}\_°C"
 
 # What macOS 27 calls its own things, letter for letter. These follow the
 # language of the Mac, not of the app, so a sentence can get them in another
@@ -227,6 +229,28 @@ background:
     other: Hôm đó {count} app chạy ngầm, {app} {memory}
   # The same line on a day of which nothing is known: where it leads
   openPlace: App chạy ngầm và Volume
+
+  # How hot the Mac is, above the table: "Bộ xử lý  56 °C  cao nhất hôm nay
+  # 71 °C lúc 14:20". {temperature} is "71 °C".
+  processor: Bộ xử lý
+  hottestToday: cao nhất hôm nay {temperature} lúc {time}
+  # Without a sensor the app knows there are no degrees, only what macOS
+  # itself says, in words: "Nhiệt độ  bình thường"
+  temperature: Nhiệt độ
+  heat:
+    normal: bình thường
+    warm: ấm
+    hot: nóng
+    veryHot: rất nóng
+  highestLevelToday: cao nhất hôm nay là {level}, lúc {time}
+  # What a screen reader calls the strip under it, and says of one hour
+  temperatureStrip: Nhiệt độ bộ xử lý hôm nay
+  levelStrip: Nhiệt độ của máy hôm nay
+  hourValue: "{hour}, {value}"
+  hourRange: "{hour}, từ {low} đến {high}"
+  hourNotMeasured: "{hour}, không đo"
+  # A step of the strip under the pointer: "14:20 đến 14:25, 71 °C"
+  stripStep: "{span}, {value}"
 
 focus:
   # Choosing a session

@@ -192,6 +192,7 @@ class _Translations$format$ja implements Translations$format$vi {
 	@override String megabytes({required Object number}) => '${number} MB';
 	@override String kilobytes({required Object number}) => '${number} KB';
 	@override String bytes({required Object number}) => '${number} B';
+	@override String celsius({required Object degrees}) => '${degrees}°C';
 }
 
 // Path: macos
@@ -255,6 +256,17 @@ class _Translations$background$ja implements Translations$background$vi {
 		other: 'この日はバックグラウンドで${count}個、${app} ${memory}',
 	);
 	@override String get openPlace => 'バックグラウンドのアプリとストレージ';
+	@override String get processor => 'プロセッサ';
+	@override String hottestToday({required Object temperature, required Object time}) => '今日の最高は${temperature}（${time}）';
+	@override String get temperature => '温度';
+	@override late final _Translations$background$heat$ja heat = _Translations$background$heat$ja._(_root);
+	@override String highestLevelToday({required Object level, required Object time}) => '今日の最高は「${level}」（${time}）';
+	@override String get temperatureStrip => '今日のプロセッサ温度';
+	@override String get levelStrip => '今日のMacの温度';
+	@override String hourValue({required Object hour, required Object value}) => '${hour}、${value}';
+	@override String hourRange({required Object hour, required Object low, required Object high}) => '${hour}、${low}〜${high}';
+	@override String hourNotMeasured({required Object hour}) => '${hour}、計測なし';
+	@override String stripStep({required Object span, required Object value}) => '${span}、${value}';
 }
 
 // Path: focus
@@ -850,6 +862,19 @@ class _Translations$background$sort$ja implements Translations$background$sort$v
 	@override String get cpu => 'CPU';
 	@override String get memory => 'メモリ';
 	@override String get background => 'バックグラウンド';
+}
+
+// Path: background.heat
+class _Translations$background$heat$ja implements Translations$background$heat$vi {
+	_Translations$background$heat$ja._(this._root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get normal => '通常';
+	@override String get warm => 'やや高い';
+	@override String get hot => '高い';
+	@override String get veryHot => '非常に高い';
 }
 
 // Path: history.yesterday

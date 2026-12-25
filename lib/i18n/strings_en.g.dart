@@ -199,6 +199,7 @@ class _Translations$format$en implements Translations$format$vi {
 	@override String megabytes({required Object number}) => '${number} MB';
 	@override String kilobytes({required Object number}) => '${number} KB';
 	@override String bytes({required Object number}) => '${number} B';
+	@override String celsius({required Object degrees}) => '${degrees} °C';
 }
 
 // Path: macos
@@ -267,6 +268,17 @@ class _Translations$background$en implements Translations$background$vi {
 		other: 'That day: ${count} background apps, ${app} ${memory}',
 	);
 	@override String get openPlace => 'Background apps and storage';
+	@override String get processor => 'Processor';
+	@override String hottestToday({required Object temperature, required Object time}) => 'highest today ${temperature} at ${time}';
+	@override String get temperature => 'Temperature';
+	@override late final _Translations$background$heat$en heat = _Translations$background$heat$en._(_root);
+	@override String highestLevelToday({required Object level, required Object time}) => 'highest today was ${level}, at ${time}';
+	@override String get temperatureStrip => 'Processor temperature today';
+	@override String get levelStrip => 'Your Mac\'s temperature today';
+	@override String hourValue({required Object hour, required Object value}) => '${hour}, ${value}';
+	@override String hourRange({required Object hour, required Object low, required Object high}) => '${hour}, ${low} to ${high}';
+	@override String hourNotMeasured({required Object hour}) => '${hour}, not measured';
+	@override String stripStep({required Object span, required Object value}) => '${span}, ${value}';
 }
 
 // Path: focus
@@ -899,6 +911,19 @@ class _Translations$background$sort$en implements Translations$background$sort$v
 	@override String get cpu => 'CPU';
 	@override String get memory => 'Memory';
 	@override String get background => 'Background';
+}
+
+// Path: background.heat
+class _Translations$background$heat$en implements Translations$background$heat$vi {
+	_Translations$background$heat$en._(this._root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get normal => 'normal';
+	@override String get warm => 'warm';
+	@override String get hot => 'hot';
+	@override String get veryHot => 'very hot';
 }
 
 // Path: history.yesterday
