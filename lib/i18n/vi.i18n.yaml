@@ -439,6 +439,12 @@ menuBar:
   runningItemLabel: "{type}, {remaining}"
   stripLabelEmpty: Dải hôm nay, chưa có dữ liệu
   stripLabel: "Dải hôm nay: làm việc {work}, dùng máy {total}"
+  # The button with the sign that turns the screen off: its tooltip and
+  # its name for screen readers, the menu bar item while its five seconds
+  # run, and the line in the panel when macOS did not do it
+  screenOff: Tắt màn hình
+  screenOffIn: Màn hình tắt sau {time}. Bấm để huỷ.
+  screenOffFailed: Không tắt được màn hình. macOS không thực hiện lệnh này.
 
   limitNearTitle: Sắp hết giờ cho {app}
   limitNearBody: Còn {time} trong giới hạn hôm nay.

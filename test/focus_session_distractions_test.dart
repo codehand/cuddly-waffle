@@ -181,6 +181,51 @@ void main() {
       expect(session.distractionsTracked, isTrue);
     });
 
+    test('with the screen off in a distracting app, the session goes on '
+        'and its visit does not reach across the dark time', () async {
+      await service.startFocusSession(
+        type: FocusType.work,
+        targetDuration: const Duration(minutes: 25),
+        blockedApps: ['Google Chrome'],
+      );
+      final began = clock.current;
+      await tick('Xcode', times: 6);
+      await tick('Google Chrome', times: 6); // ~1 minute in the browser
+      final off = clock.current;
+      // The screen is off for ten minutes: nothing is in front, the Mac and
+      // the ticks go on.
+      await tick(null, times: 60);
+      final on = clock.current;
+      await tick('Google Chrome', times: 6); // ~1 more minute, same app
+      final left = clock.current;
+      await tick('Xcode', times: 3);
+
+      final session = service.currentSession!;
+      expect(session.isActive, isTrue, reason: 'only the screen was off');
+      expect(session.pausedDuration, Duration.zero,
+          reason: 'the Mac did not sleep');
+      // Its time went on through the dark.
+      expect(
+        session.actualFocusTime,
+        greaterThan(on.difference(began)),
+      );
+      expect(session.distractionCount, 1,
+          reason: 'the same app before and after is one distraction');
+      // About two minutes in the browser, not twelve.
+      expect(session.distractedTime, greaterThan(const Duration(seconds: 90)));
+      expect(session.distractedTime, lessThan(const Duration(seconds: 135)));
+
+      // Two pieces on the strip, and the dark time between them.
+      expect(session.distractions, hasLength(2));
+      final before = session.distractions[0];
+      final after = session.distractions[1];
+      expect(before.appName, 'Google Chrome');
+      expect(after.appName, 'Google Chrome');
+      expect(before.end, off);
+      expect(after.start.isAfter(on), isTrue);
+      expect(after.end, left);
+    });
+
     test('a session where the app could never be read stores no score',
         () async {
       await service.startFocusSession(

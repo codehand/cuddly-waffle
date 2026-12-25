@@ -951,6 +951,15 @@ class Translations$menuBar$vi {
 	/// vi: 'Dải hôm nay: làm việc {work}, dùng máy {total}'
 	String stripLabel({required Object work, required Object total}) => 'Dải hôm nay: làm việc ${work}, dùng máy ${total}';
 
+	/// vi: 'Tắt màn hình'
+	String get screenOff => 'Tắt màn hình';
+
+	/// vi: 'Màn hình tắt sau {time}. Bấm để huỷ.'
+	String screenOffIn({required Object time}) => 'Màn hình tắt sau ${time}. Bấm để huỷ.';
+
+	/// vi: 'Không tắt được màn hình. macOS không thực hiện lệnh này.'
+	String get screenOffFailed => 'Không tắt được màn hình. macOS không thực hiện lệnh này.';
+
 	/// vi: 'Sắp hết giờ cho {app}'
 	String limitNearTitle({required Object app}) => 'Sắp hết giờ cho ${app}';
 

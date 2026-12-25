@@ -13,6 +13,7 @@ import '../ui/ui_strings.dart';
 import 'app_clock.dart';
 import 'before_quit.dart';
 import 'focus_session_service.dart';
+import 'screen_off_service.dart';
 import 'tray_service.dart';
 
 /// The menu bar item: today's working time beside the brain icon, and a
@@ -22,6 +23,10 @@ import 'tray_service.dart';
 /// Every block, fraction and string crosses the channel ready-made, so the
 /// block rules stay in Dart, and the strip in the panel is the same one the
 /// window shows.
+///
+/// The third button of the panel turns the screen off after five seconds,
+/// which [ScreenOffService] counts. In those seconds the item shows them in
+/// the place of the time, and a click on it cancels.
 class MenuBarService {
   MenuBarService._();
   static MenuBarService? _instance;
@@ -34,6 +39,7 @@ class MenuBarService {
   Timer? _ticker;
   String? _lastSent;
   bool _initialized = false;
+  bool _saidFailure = false;
 
   /// Replaces what each panel action does; for tests only.
   @visibleForTesting
@@ -45,7 +51,25 @@ class MenuBarService {
     _initialized = true;
     channel.setMethodCallHandler(_onCall);
     Language.instance.addListener(_push);
+    ScreenOffService.instance.addListener(_onScreenOff);
     await _push(force: true);
+  }
+
+  /// Every second of the countdown, its end, and a failure. A failure cannot
+  /// wait until somebody opens the panel, so the panel opens to say it: no
+  /// notification, which macOS may not let through, and nothing in a window
+  /// that may be hidden.
+  Future<void> _onScreenOff() async {
+    final failed = ScreenOffService.instance.hasFailed;
+    final isNew = failed && !_saidFailure;
+    _saidFailure = failed;
+    await _push();
+    if (!isNew) return;
+    try {
+      await channel.invokeMethod<void>('showPanel');
+    } catch (e) {
+      debugPrint('Opening the panel failed: ${e.runtimeType}');
+    }
   }
 
   /// Follows [today]; the shell calls this once it exists.
@@ -64,6 +88,8 @@ class MenuBarService {
     _today = null;
     _ticker?.cancel();
     _ticker = null;
+    // Nobody is left to see the seconds or to cancel them.
+    ScreenOffService.instance.reset();
   }
 
   /// How long [announceEnd] waits for the native side at most. Its answer
@@ -120,6 +146,10 @@ class MenuBarService {
         case 'end':
           await sessions.endCurrentSession();
           _today?.refreshSoon();
+        case 'screenOff':
+          ScreenOffService.instance.start();
+        case 'cancelScreenOff':
+          ScreenOffService.instance.cancel();
       }
     }
     await _push();
@@ -144,10 +174,14 @@ class MenuBarService {
 
   Future<void> _push({bool force = false}) async {
     if (!_initialized) return;
+    final screenOff = ScreenOffService.instance;
     final payload = menuBarPayload(
       summary: _today?.data?.summary,
       now: AppClock.now(),
       session: FocusSessionService.instance.currentSession,
+      screenOffIn: screenOff.secondsLeft,
+      screenOffCountdown: screenOff.countdown,
+      screenOffFailed: screenOff.hasFailed,
     );
     final encoded = jsonEncode(payload);
     if (!force && encoded == _lastSent) return;
@@ -176,10 +210,18 @@ Duration sessionRemaining(FocusSession session, DateTime now) {
 /// Block fractions use the same wall-clock mapping as the strip in the
 /// window, so both show a block at the same place even on days when the
 /// clock changes.
+///
+/// While the screen is about to go off, [screenOffIn] has the seconds that
+/// are left and [screenOffCountdown] the number of that countdown: the item
+/// then shows the seconds, whatever else runs, and a click on it cancels.
+/// [screenOffFailed] puts a line into the panel that says so.
 Map<String, Object?> menuBarPayload({
   required DaySummary? summary,
   required DateTime now,
   FocusSession? session,
+  int? screenOffIn,
+  int? screenOffCountdown,
+  bool screenOffFailed = false,
 }) {
   final day = summary?.day ?? startOfDay(now);
   final hours = summary?.hours ?? HourRange.standard;
@@ -202,10 +244,14 @@ Map<String, Object?> menuBarPayload({
   return {
     // For the fonts of the panel.
     'language': Language.instance.current.name,
-    'title': running
+    'title': screenOffIn != null
+        ? MenuBarStrings.screenOffSeconds(screenOffIn)
+        : running
         ? MenuBarStrings.countdown(left)
         : (work == Duration.zero ? '' : UiStrings.durationShort(work)),
-    'itemLabel': running
+    'itemLabel': screenOffIn != null
+        ? MenuBarStrings.screenOffIn(screenOffIn)
+        : running
         ? MenuBarStrings.runningItemLabel(
             UiStrings.focusType(session.type),
             left,
@@ -227,6 +273,10 @@ Map<String, Object?> menuBarPayload({
     'secondaryAction': running ? 'end' : 'open',
     'open': MenuBarStrings.open,
     'quit': MenuBarStrings.quit,
+    // The button with the sign: its tooltip and its name for screen readers.
+    'screenOff': MenuBarStrings.screenOff,
+    'screenOffCountdown': screenOffIn == null ? null : screenOffCountdown,
+    'notice': screenOffFailed ? MenuBarStrings.screenOffFailed : '',
     'axisStart': UiStrings.clock(range.start),
     'axisEnd': UiStrings.clock(range.end),
     'stripLabel': MenuBarStrings.stripLabel(work, total),

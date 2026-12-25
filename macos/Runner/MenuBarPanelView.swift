@@ -24,6 +24,13 @@ struct MenuBarState {
   var stripLabel = ""
   var now: CGFloat?
   var blocks: [StripBlock] = []
+  /// What the third button does, for its tooltip and for screen readers.
+  var screenOff = ""
+  /// The number of the countdown after which the screen goes off, while one
+  /// runs. The item then shows its seconds, and a click on it cancels.
+  var screenOffCountdown: Int?
+  /// What went wrong and has to be said, above the heading; mostly empty.
+  var notice = ""
 
   init() {}
 
@@ -42,6 +49,9 @@ struct MenuBarState {
     axisStart = args["axisStart"] as? String ?? ""
     axisEnd = args["axisEnd"] as? String ?? ""
     stripLabel = args["stripLabel"] as? String ?? ""
+    screenOff = args["screenOff"] as? String ?? ""
+    screenOffCountdown = args["screenOffCountdown"] as? Int
+    notice = args["notice"] as? String ?? ""
     if let fraction = args["now"] as? Double { now = CGFloat(fraction) }
     if let list = args["blocks"] as? [[String: Any]] {
       blocks = list.compactMap { entry in
@@ -177,18 +187,49 @@ enum PanelFonts {
   }
 }
 
-/// The panel under the menu bar item: working time, today's strip, and two
-/// buttons. apply(_:) swaps everything for a new state.
+/// The sign for turning the screen off: on its button in the panel, and in
+/// the menu bar while the seconds run.
+enum PanelIcons {
+  static func screenOff(size: CGFloat) -> NSImage? {
+    NSImage(systemSymbolName: "powersleep", accessibilityDescription: nil)?
+      .withSymbolConfiguration(.init(pointSize: size, weight: .medium))
+  }
+
+  /// [image] in one colour, for a button that is drawn by hand.
+  static func tinted(_ image: NSImage, _ color: NSColor) -> NSImage {
+    NSImage(size: image.size, flipped: false) { rect in
+      image.draw(in: rect)
+      color.set()
+      rect.fill(using: .sourceAtop)
+      return true
+    }
+  }
+}
+
+/// The panel under the menu bar item: working time, today's strip, two
+/// buttons with words and one with a sign, which turns the screen off.
+/// apply(_:) swaps everything for a new state.
 final class PanelViewController: NSViewController {
+  /// The action of the third button; Dart counts the seconds.
+  static let screenOffAction = "screenOff"
+
+  /// 320 in docs/design/day-strip.html, which has two buttons. With the
+  /// third one the row needs 345 in English ("Focus for 25 minutes", "Open
+  /// app") and 321 in Russian; a row that does not fit would cut its words.
+  static let width: CGFloat = 348
+  private static let margin: CGFloat = 16
+
   var onAction: ((String) -> Void)?
   var onClose: (() -> Void)?
 
+  private let notice = NSTextField(wrappingLabelWithString: "")
   private let heading = NSTextField(labelWithString: "")
   private let strip = StripView()
   private let axisLeft = NSTextField(labelWithString: "")
   private let axisRight = NSTextField(labelWithString: "")
   private let primary = PanelButton(style: .primary)
   private let secondary = PanelButton(style: .ghost)
+  private let screenOff = PanelButton(style: .ghost)
   private let column = NSStackView()
   private var state = MenuBarState()
 
@@ -197,6 +238,11 @@ final class PanelViewController: NSViewController {
     let content = PanelKeyView()
     content.onCancel = { [weak self] in self?.onClose?() }
     content.translatesAutoresizingMaskIntoConstraints = false
+
+    notice.textColor = PanelColors.ink
+    notice.preferredMaxLayoutWidth =
+      PanelViewController.width - 2 * PanelViewController.margin
+    notice.isSelectable = false
 
     heading.textColor = PanelColors.ink
     heading.lineBreakMode = .byTruncatingTail
@@ -217,6 +263,10 @@ final class PanelViewController: NSViewController {
       guard let self else { return }
       self.onAction?(self.state.secondaryAction)
     }
+    screenOff.icon = PanelIcons.screenOff(size: 15)
+    screenOff.onPress = { [weak self] in
+      self?.onAction?(PanelViewController.screenOffAction)
+    }
     // Return starts the session or pauses it, Escape closes; see
     // PanelKeyView for Escape.
     primary.keyEquivalent = "\r"
@@ -228,13 +278,19 @@ final class PanelViewController: NSViewController {
     let buttons = NSStackView(views: [primary, secondary])
     buttons.orientation = .horizontal
     buttons.spacing = 8
+    // At the far end of the row: it is not about the session.
+    buttons.addView(screenOff, in: .trailing)
     primary.setContentHuggingPriority(.defaultLow, for: .horizontal)
     secondary.setContentHuggingPriority(.defaultHigh, for: .horizontal)
+    screenOff.setContentHuggingPriority(.required, for: .horizontal)
 
-    for view in [heading, strip, axis, buttons] { column.addArrangedSubview(view) }
+    for view in [notice, heading, strip, axis, buttons] {
+      column.addArrangedSubview(view)
+    }
     column.orientation = .vertical
     column.alignment = .leading
     column.spacing = 0
+    column.setCustomSpacing(10, after: notice)
     column.setCustomSpacing(14, after: heading)
     column.setCustomSpacing(5, after: strip)
     column.setCustomSpacing(14, after: axis)
@@ -242,11 +298,13 @@ final class PanelViewController: NSViewController {
     content.addSubview(column)
 
     NSLayoutConstraint.activate([
-      content.widthAnchor.constraint(equalToConstant: 320),
+      content.widthAnchor.constraint(
+        equalToConstant: PanelViewController.width),
       column.topAnchor.constraint(equalTo: content.topAnchor, constant: 16),
       column.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 16),
       column.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -16),
       column.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -16),
+      notice.widthAnchor.constraint(equalTo: column.widthAnchor),
       heading.widthAnchor.constraint(equalTo: column.widthAnchor),
       strip.widthAnchor.constraint(equalTo: column.widthAnchor),
       axis.widthAnchor.constraint(equalTo: column.widthAnchor),
@@ -268,6 +326,11 @@ final class PanelViewController: NSViewController {
         size: 11, weight: .regular, language: language)
     }
     for button in [primary, secondary] { button.language = language }
+    notice.font = PanelFonts.font(
+      size: 13, weight: .medium, language: language)
+    notice.stringValue = state.notice
+    // A hidden line takes no room in the column.
+    notice.isHidden = state.notice.isEmpty
     heading.stringValue = state.heading
     strip.blocks = state.blocks
     strip.now = state.now
@@ -276,10 +339,14 @@ final class PanelViewController: NSViewController {
     axisRight.stringValue = state.axisEnd
     primary.title = state.primary
     secondary.title = state.secondary
+    // A sign has no words of its own: these are what it is called.
+    screenOff.toolTip = state.screenOff
+    screenOff.setAccessibilityLabel(state.screenOff)
     // Not view.fittingSize: that never gets smaller than the size it was given
     // before, and the lines of Onest are lower than those of Be Vietnam Pro.
     preferredContentSize = NSSize(
-      width: 320, height: column.fittingSize.height + 2 * 16)
+      width: PanelViewController.width,
+      height: column.fittingSize.height + 2 * PanelViewController.margin)
   }
 }
 
@@ -346,7 +413,7 @@ final class StripView: NSView {
   }
 }
 
-/// The two buttons of the panel, drawn like UiButton in lib/ui/controls.dart:
+/// The buttons of the panel, drawn like UiButton in lib/ui/controls.dart:
 /// primary is ink on white text, ghost is white with a hairline border.
 final class PanelButton: NSButton {
   enum Style { case primary, ghost }
@@ -355,6 +422,19 @@ final class PanelButton: NSButton {
 
   /// Of the title; set it first.
   var language = "vi"
+
+  /// A sign in the place of a title. The button is then as wide as it is
+  /// high, and needs a tooltip and a name for screen readers.
+  var icon: NSImage? {
+    didSet {
+      title = ""
+      image = icon.map {
+        PanelIcons.tinted($0, style == .primary ? .white : PanelColors.ink)
+      }
+      imagePosition = icon == nil ? .noImage : .imageOnly
+      invalidateIntrinsicContentSize()
+    }
+  }
 
   private let style: Style
   private var hovered = false
@@ -425,6 +505,7 @@ final class PanelButton: NSButton {
   }
 
   override var intrinsicContentSize: NSSize {
+    if icon != nil { return NSSize(width: 34, height: 34) }
     var size = super.intrinsicContentSize
     size.width += 28
     return size

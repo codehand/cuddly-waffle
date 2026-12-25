@@ -413,6 +413,9 @@ menuBar:
   runningItemLabel: "{type}, {remaining}"
   stripLabelEmpty: Today's strip, no data yet
   stripLabel: "Today's strip: work {work}, on your Mac {total}"
+  screenOff: Turn off screen
+  screenOffIn: Screen turns off in {time}. Click to cancel.
+  screenOffFailed: Couldn't turn off the screen. macOS didn't carry out the command.
 
   limitNearTitle: Time is almost up for {app}
   limitNearBody: You have {time} left of today's limit.

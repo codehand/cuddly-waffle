@@ -74,9 +74,11 @@ It also knows one place of macOS itself. Photo analysis (`mediaanalysisd`) leave
 
 ### Menu bar
 
-<img src="macos/native_preview/rendered/panel_en.png" width="320" alt="The menu bar panel: work time today, the strip, and a button that starts 25 minutes of focus.">
+<img src="macos/native_preview/rendered/panel_en.png" width="348" alt="The menu bar panel: work time today, the strip, a button that starts 25 minutes of focus, and a button with a moon that turns the screen off.">
 
 The menu bar has today's working time, or the time left in a session. Click it for this panel.
+
+The button with the moon turns the screen off, and only the screen: the Mac keeps running, and so does a session. It waits 5 seconds first, so that you can let go of the mouse. The menu bar counts them down, and a click there cancels. The time with the screen off is not counted for any app. On battery or with the lid closed, macOS may still put the Mac to sleep, and the screen may lock if your settings say so.
 
 <br>
 
