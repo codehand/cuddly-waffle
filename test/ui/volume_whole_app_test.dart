@@ -20,13 +20,16 @@ VolumeService realService(
   DateTime Function()? now,
   String? outside,
   Future<void> Function(List<String> arguments)? open,
+  Future<String?> Function(String message, String button)? chooseFolder,
 }) {
   var free = 500;
   final service = VolumeService.forTesting(
     home: home.path,
-    // The folder that stands for `/`, and never the real Finder.
+    // The folder that stands for `/`, and never the real Finder or the real
+    // folder chooser.
     outside: outside,
     open: open ?? (_) async {},
+    chooseFolder: chooseFolder,
     folder: Directory('${home.path}/store'),
     lsof: () async => [
       for (final file in gradle?.open ?? const <OpenFile>[])

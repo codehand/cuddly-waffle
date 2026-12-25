@@ -618,6 +618,7 @@ class _Translations$volume$en implements Translations$volume$vi {
 		'puppeteer': 'Puppeteer browsers',
 		'camoufox': 'Camoufox browser',
 		'claude-code': 'Old versions of Claude Code',
+		'unity-library': 'Library folders of Unity projects',
 		'tmp': 'Large folders in /private/tmp',
 		'apple-intelligence': 'Apple Intelligence models',
 	};
@@ -649,6 +650,7 @@ class _Translations$volume$en implements Translations$volume$vi {
 		'puppeteer': 'the Puppeteer browsers',
 		'camoufox': 'the Camoufox browser',
 		'claude-code': 'the old versions of Claude Code',
+		'unity-library': 'the Library folder of this Unity project',
 		'tmp': 'the large folders in /private/tmp',
 		'apple-intelligence': 'the Apple Intelligence models',
 	};
@@ -678,8 +680,9 @@ class _Translations$volume$en implements Translations$volume$vi {
 		'docker': 'A deleted image has to be built or pulled again when you need it.',
 		'chrome': 'Chrome downloads pages and images again when it needs them; pages load a little slower at first. Bookmarks, history and passwords aren\'t stored here. Quit Chrome before clearing.',
 		'puppeteer': 'Safe to delete, but before the next run you have to download the browsers again with “npx puppeteer browsers install”.',
-		'camoufox': 'Safe to delete, but before the next run you have to download the browser again with “python3 -m camoufox fetch”.',
+		'camoufox': 'Safe to delete, but before the next run you have to download the browser again, with “python3 -m camoufox fetch” if you use the Python package, or “npx camoufox-js fetch” if you use the npm package camoufox-js.',
 		'claude-code': 'Only versions of Claude Code that are no longer used are deleted. The version that the claude command starts stays, and so does any version that is running or was written a moment ago. Claude Code doesn\'t need the old ones; to go back to one, you would have to install it again.',
+		'unity-library': 'Unity makes the Library folder again the next time you open the project; that opening is slow, because Unity has to import and compile everything again. Only what is inside Library is deleted; Assets, Packages, ProjectSettings, UserSettings, Build and everything else in the project stay as they are.',
 		'tmp': 'These are folders that programs and scripts left in /private/tmp. This app doesn\'t delete them, because it can\'t know whether a script still needs them. Look at them in Finder and delete the ones you are sure you no longer need. macOS also deletes files there by itself once nobody has read or changed them for more than three days.',
 		'apple-intelligence': 'macOS removes these models by itself when it needs the space, so after you turn it off, this number may stay the same for a while.',
 	};
@@ -818,6 +821,22 @@ class _Translations$volume$en implements Translations$volume$vi {
 	@override String appleIntelligenceAdvice({required Object systemSettings, required Object pane, required Object writingTools}) => 'Not using Apple Intelligence? Turn it off in ${systemSettings} › ${pane}. Features that need it, such as “${writingTools}” and Image Playground, will then stop working.';
 	@override String get appleIntelligenceUnmeasured => 'macOS doesn\'t let brainrot look into these folders, so it can\'t tell how much the models of Apple Intelligence take up. While Apple Intelligence is on, that is usually several gigabytes; once it is off, macOS removes them by itself when it needs the space.';
 	@override String get unreadableFolder => 'brainrot couldn\'t read this folder, so its size is unknown.';
+	@override String unityRow({required Object name}) => 'Library of Unity project ${name}';
+	@override String get unityOffer => 'Have Unity projects? Choose the folders they are in to clear the Library folder of each project.';
+	@override String get chooseFolder => 'Choose folder…';
+	@override String unityFolders({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
+		one: 'Looking for Unity projects in these folders, up to ${count} folder down:',
+		other: 'Looking for Unity projects in these folders, up to ${count} folders down:',
+	);
+	@override String get addFolder => 'Add folder…';
+	@override String get removeFolder => 'Remove';
+	@override String removeFolderLabel({required Object folder}) => 'Remove ${folder} from the folders searched for Unity projects';
+	@override String unityNoneFound({required Object size}) => 'No Unity project with a Library folder of ${size} or more was found.';
+	@override late final _Translations$volume$folderTrouble$en folderTrouble = _Translations$volume$folderTrouble$en._(_root);
+	@override late final _Translations$volume$folderRefused$en folderRefused = _Translations$volume$folderRefused$en._(_root);
+	@override String get folderChooserMessage => 'Choose a folder that holds Unity projects';
+	@override String get folderChooserButton => 'Choose';
+	@override String unityLocked({required Object time}) => 'Nothing was cleared: this project has a Temp/UnityLockfile, the sign that Unity has it open, and it isn\'t certain that a crash of Unity left it behind. Close Unity, then try again; if Unity has just crashed, try again in ${time}.';
 }
 
 // Path: ui.group
@@ -962,4 +981,30 @@ class _Translations$volume$leftReason$en implements Translations$volume$leftReas
 	@override String get otherVolume => 'on another disk';
 	@override String get unsafe => 'not as expected';
 	@override String get unknown => 'another error';
+}
+
+// Path: volume.folderTrouble
+class _Translations$volume$folderTrouble$en implements Translations$volume$folderTrouble$vi {
+	_Translations$volume$folderTrouble$en._(this._root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get missing => 'this folder is no longer there';
+	@override String get unreadable => 'macOS denied access';
+	@override String get unsafe => 'no longer a real folder of yours';
+}
+
+// Path: volume.folderRefused
+class _Translations$volume$folderRefused$en implements Translations$volume$folderRefused$vi {
+	_Translations$volume$folderRefused$en._(this._root);
+
+	final TranslationsEn _root; // ignore: unused_field
+
+	// Translations
+	@override String get home => 'Not added: that is your home folder or a folder it is in. This app never searches the whole home folder; choose a folder that holds your projects.';
+	@override String get outside => 'Not added: that folder is outside your home folder or on another disk. This app only clears inside the home folder.';
+	@override String protected({required Object trash}) => 'Not added: that folder is in ~/Library or the ${trash}, which hold the data of your programs and are protected by macOS.';
+	@override String get unusable => 'Not added: that isn\'t a real folder of yours.';
+	@override String get unreadable => 'Not added: macOS didn\'t let brainrot read that folder. If macOS asks whether brainrot may access it, allow it, then choose the folder again.';
 }

@@ -118,6 +118,76 @@ final int sampleFoldersBytes = sampleFolders.fold(
   (sum, folder) => sum + folder.bytes,
 );
 
+/// Made-up Unity projects in made-up folders, largest first: one in a folder
+/// of games, two git worktrees of one project, which have the same last
+/// folder, and one whose Library is too small for a row.
+const List<UnityProject> sampleProjects = [
+  UnityProject(
+    folder: 'Projects/games',
+    relative: 'Projects/games/space-game',
+    device: 1,
+    inode: 11,
+    libraryInode: 12,
+    bytes: 9400000000,
+  ),
+  UnityProject(
+    folder: 'Work',
+    relative: 'Work/maze-game/hotfix/unity',
+    device: 1,
+    inode: 21,
+    libraryInode: 22,
+    bytes: 8800000000,
+  ),
+  UnityProject(
+    folder: 'Work',
+    relative: 'Work/maze-game/main/unity',
+    device: 1,
+    inode: 31,
+    libraryInode: 32,
+    bytes: 8600000000,
+  ),
+  UnityProject(
+    folder: 'Projects/games',
+    relative: 'Projects/games/tiny-prototype',
+    device: 1,
+    inode: 41,
+    libraryInode: 42,
+    bytes: 30000000,
+  ),
+];
+
+/// One more, whose Library macOS or its own permissions keep closed.
+const UnityProject sampleClosedProject = UnityProject(
+  folder: 'Work',
+  relative: 'Work/closed-game',
+  device: 1,
+  inode: 51,
+  libraryInode: 52,
+  bytes: 0,
+  isUnreadable: true,
+);
+
+/// The folders they were found in, and one more.
+const List<String> sampleSearchFolders = [
+  'Projects/games',
+  'Work',
+  'Documents/Unity',
+];
+
+/// The sample of the tab with three projects found in three chosen folders,
+/// with what could not be searched and why the last choice was not taken.
+VolumeViewData withProjects({
+  Map<String, FolderTrouble> troubles = const {},
+  FolderRefusal? refusal,
+}) => VolumeViewData(
+  measurement: sampleMeasurement()
+    ..bytes[VolumeEntry.unityId] = unityBytes(sampleProjects),
+  searchFolders: sampleSearchFolders,
+  searchTroubles: troubles,
+  unityProjects: sampleProjects,
+  folderRefusal: refusal,
+);
+
 /// A service that shows [measurement] as freshly stored and never measures.
 /// Its Docker answers unless [dockerAnswers] is false. [macOS] is the version
 /// it believes to run on; without one it says nothing about Apple

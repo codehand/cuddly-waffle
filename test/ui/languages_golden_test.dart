@@ -24,10 +24,12 @@ void main() {
     'focus_run': 'session, distracted',
     'background': 'background',
     'storage': 'storage',
+    'storage_unity': 'storage, Unity project',
     'docker': 'storage, docker',
     'dialog_delete': 'rules, before deleting everything',
     'dialog_clear': 'clear go-mod?',
     'dialog_docker': 'clear Docker?',
+    'dialog_unity': 'clear a Unity project?',
   };
   for (final language in UiLanguage.values) {
     if (language == UiLanguage.vi) continue;

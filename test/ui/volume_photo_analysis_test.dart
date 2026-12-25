@@ -35,9 +35,11 @@ Future<List<ClearSubject>> pumpView(
     tester,
     VolumeView(
       data: VolumeViewData(measurement: measurement),
-      // As in the app, where the button that measures again can be pressed.
+      // As in the app, where the button that measures again can be pressed,
+      // and the one that opens the folder chooser.
       onRemeasure: () {},
       onClear: asked.add,
+      onAddFolder: () {},
     ),
     size: size,
   );

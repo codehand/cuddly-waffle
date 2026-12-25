@@ -179,6 +179,11 @@ class StatFacts {
   /// Whether [other] is the very same file, not just one at the same path.
   bool isSameFileAs(StatFacts other) =>
       device == other.device && inode == other.inode;
+
+  /// What tells this file from every other one, in the form in which the
+  /// table of open files has it (`FileIdentity` of volume_model.dart): the
+  /// device as the unsigned number lsof prints, and the inode.
+  (int, int) get identity => (device & 0xFFFFFFFF, inode);
 }
 
 const int _ownerAccess = 0x1C0; // u+rwx

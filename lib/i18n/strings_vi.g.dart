@@ -1219,6 +1219,7 @@ class Translations$volume$vi {
 		'puppeteer': 'Trình duyệt của Puppeteer',
 		'camoufox': 'Trình duyệt của Camoufox',
 		'claude-code': 'Bản cũ của Claude Code',
+		'unity-library': 'Thư mục Library của dự án Unity',
 		'tmp': 'Thư mục lớn trong /private/tmp',
 		'apple-intelligence': 'Model của Apple Intelligence',
 	};
@@ -1250,6 +1251,7 @@ class Translations$volume$vi {
 		'puppeteer': 'trình duyệt của Puppeteer',
 		'camoufox': 'trình duyệt của Camoufox',
 		'claude-code': 'bản cũ của Claude Code',
+		'unity-library': 'thư mục Library của dự án Unity',
 		'tmp': 'thư mục lớn trong /private/tmp',
 		'apple-intelligence': 'model của Apple Intelligence',
 	};
@@ -1279,8 +1281,9 @@ class Translations$volume$vi {
 		'docker': 'Image đã xoá thì phải build hay pull lại khi cần.',
 		'chrome': 'Chrome tải lại trang và hình ảnh khi cần; lúc đầu các trang mở chậm hơn một chút. Dấu trang, lịch sử và mật khẩu không nằm ở đây. Hãy thoát Chrome trước khi dọn.',
 		'puppeteer': 'Xoá an toàn, nhưng trước lần chạy sau bạn phải chạy "npx puppeteer browsers install" để tải lại trình duyệt.',
-		'camoufox': 'Xoá an toàn, nhưng trước lần chạy sau bạn phải chạy "python3 -m camoufox fetch" để tải lại trình duyệt.',
+		'camoufox': 'Xoá an toàn, nhưng trước lần chạy sau bạn phải tải lại trình duyệt, bằng "python3 -m camoufox fetch" nếu bạn dùng gói Python, hoặc "npx camoufox-js fetch" nếu bạn dùng gói npm camoufox-js.',
 		'claude-code': 'Chỉ xoá những bản Claude Code cũ không còn dùng. Bản mà lệnh claude đang trỏ tới được giữ nguyên, và bản nào đang chạy hoặc vừa được ghi thì để lại. Claude Code không cần đến các bản cũ; muốn quay lại một bản cũ thì phải cài lại.',
+		'unity-library': 'Unity tạo lại thư mục Library khi bạn mở dự án lần sau; lần mở đó sẽ chậm, vì Unity phải nhập và biên dịch lại mọi thứ. Chỉ những gì nằm trong Library bị xoá; Assets, Packages, ProjectSettings, UserSettings, Build và mọi thứ khác của dự án được giữ nguyên.',
 		'tmp': 'Là những thư mục mà chương trình và script để lại trong /private/tmp. App này không xoá chúng, vì không biết được còn script nào cần đến hay không. Hãy xem trong Finder rồi tự xoá những thư mục bạn biết chắc là không cần nữa. macOS cũng tự xoá ở đó những tệp đã hơn ba ngày không ai đọc hay sửa.',
 		'apple-intelligence': 'macOS tự xoá các model này khi cần chỗ trống, nên sau khi tắt, con số ở đây có thể vẫn giữ nguyên một thời gian.',
 	};
@@ -1545,6 +1548,44 @@ class Translations$volume$vi {
 
 	/// vi: 'brainrot không đọc được thư mục này, nên chưa biết ở đây có bao nhiêu.'
 	String get unreadableFolder => 'brainrot không đọc được thư mục này, nên chưa biết ở đây có bao nhiêu.';
+
+	/// vi: 'Library của dự án Unity {name}'
+	String unityRow({required Object name}) => 'Library của dự án Unity ${name}';
+
+	/// vi: 'Có dự án Unity? Chọn thư mục chứa chúng để dọn thư mục Library của từng dự án.'
+	String get unityOffer => 'Có dự án Unity? Chọn thư mục chứa chúng để dọn thư mục Library của từng dự án.';
+
+	/// vi: 'Chọn thư mục…'
+	String get chooseFolder => 'Chọn thư mục…';
+
+	/// vi: '(other) {Tìm dự án Unity trong các thư mục này, sâu tối đa {count} cấp:}'
+	String unityFolders({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('vi'))(n,
+		other: 'Tìm dự án Unity trong các thư mục này, sâu tối đa ${count} cấp:',
+	);
+
+	/// vi: 'Thêm thư mục…'
+	String get addFolder => 'Thêm thư mục…';
+
+	/// vi: 'Bỏ'
+	String get removeFolder => 'Bỏ';
+
+	/// vi: 'Bỏ {folder} khỏi các thư mục tìm dự án Unity'
+	String removeFolderLabel({required Object folder}) => 'Bỏ ${folder} khỏi các thư mục tìm dự án Unity';
+
+	/// vi: 'Chưa thấy dự án Unity nào có thư mục Library từ {size} trở lên.'
+	String unityNoneFound({required Object size}) => 'Chưa thấy dự án Unity nào có thư mục Library từ ${size} trở lên.';
+
+	late final Translations$volume$folderTrouble$vi folderTrouble = Translations$volume$folderTrouble$vi._(_root);
+	late final Translations$volume$folderRefused$vi folderRefused = Translations$volume$folderRefused$vi._(_root);
+
+	/// vi: 'Chọn thư mục chứa các dự án Unity'
+	String get folderChooserMessage => 'Chọn thư mục chứa các dự án Unity';
+
+	/// vi: 'Chọn'
+	String get folderChooserButton => 'Chọn';
+
+	/// vi: 'Chưa dọn: dự án này có tệp Temp/UnityLockfile, dấu hiệu là Unity đang mở nó, và chưa chắc đó là tệp sót lại sau khi Unity bị treo. Đóng Unity rồi thử lại; nếu Unity vừa bị treo, hãy thử lại sau {time}.'
+	String unityLocked({required Object time}) => 'Chưa dọn: dự án này có tệp Temp/UnityLockfile, dấu hiệu là Unity đang mở nó, và chưa chắc đó là tệp sót lại sau khi Unity bị treo. Đóng Unity rồi thử lại; nếu Unity vừa bị treo, hãy thử lại sau ${time}.';
 }
 
 // Path: ui.group
@@ -1779,4 +1820,46 @@ class Translations$volume$leftReason$vi {
 
 	/// vi: 'lỗi khác'
 	String get unknown => 'lỗi khác';
+}
+
+// Path: volume.folderTrouble
+class Translations$volume$folderTrouble$vi {
+	Translations$volume$folderTrouble$vi._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// vi: 'không còn thấy thư mục này'
+	String get missing => 'không còn thấy thư mục này';
+
+	/// vi: 'macOS không cho đọc'
+	String get unreadable => 'macOS không cho đọc';
+
+	/// vi: 'không còn là thư mục thật của bạn'
+	String get unsafe => 'không còn là thư mục thật của bạn';
+}
+
+// Path: volume.folderRefused
+class Translations$volume$folderRefused$vi {
+	Translations$volume$folderRefused$vi._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// vi: 'Chưa thêm: đó là thư mục nhà của bạn hoặc thư mục chứa nó. App này không bao giờ tìm khắp thư mục nhà; hãy chọn thư mục chứa các dự án.'
+	String get home => 'Chưa thêm: đó là thư mục nhà của bạn hoặc thư mục chứa nó. App này không bao giờ tìm khắp thư mục nhà; hãy chọn thư mục chứa các dự án.';
+
+	/// vi: 'Chưa thêm: thư mục đó nằm ngoài thư mục nhà của bạn hoặc trên ổ đĩa khác. App này chỉ dọn bên trong thư mục nhà.'
+	String get outside => 'Chưa thêm: thư mục đó nằm ngoài thư mục nhà của bạn hoặc trên ổ đĩa khác. App này chỉ dọn bên trong thư mục nhà.';
+
+	/// vi: 'Chưa thêm: thư mục đó nằm trong ~/Library hoặc {trash}, nơi chứa dữ liệu của các chương trình và được macOS bảo vệ.'
+	String protected({required Object trash}) => 'Chưa thêm: thư mục đó nằm trong ~/Library hoặc ${trash}, nơi chứa dữ liệu của các chương trình và được macOS bảo vệ.';
+
+	/// vi: 'Chưa thêm: đó không phải là một thư mục thật của bạn.'
+	String get unusable => 'Chưa thêm: đó không phải là một thư mục thật của bạn.';
+
+	/// vi: 'Chưa thêm: macOS không cho brainrot đọc thư mục đó. Nếu macOS hỏi có cho brainrot truy cập thư mục này không, hãy cho phép rồi chọn lại.'
+	String get unreadable => 'Chưa thêm: macOS không cho brainrot đọc thư mục đó. Nếu macOS hỏi có cho brainrot truy cập thư mục này không, hãy cho phép rồi chọn lại.';
 }

@@ -46,14 +46,16 @@ VolumeService serviceOf(
   String? outside,
   int? macOS,
   Future<void> Function(List<String> arguments)? open,
+  Future<String?> Function(String message, String button)? chooseFolder,
 }) {
   final service = VolumeService.forTesting(
     home: home.path,
     // The folder that stands for `/`, for the places outside the home folder.
     outside: outside,
     macOS: macOS,
-    // Never the real Finder.
+    // Never the real Finder, and never the real folder chooser.
     open: open ?? (_) async {},
+    chooseFolder: chooseFolder,
     folder: Directory('${home.path}/.volume-store'),
     // The real lsof and ps, where a process of the test uses something.
     lsof: realTools ? null : (lsof ?? () async => const []),

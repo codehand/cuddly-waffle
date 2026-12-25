@@ -95,12 +95,16 @@ also the word for the volumes of Docker.
 | bản sao dở dang | unfinished copy | 未完成のコピー | незавершённая копия | What photo analysis leaves in its cache. A finished one is a model: model, モデル, модель |
 | bản (của Claude Code) | version | バージョン | версия | One file per version. "bản cũ": old version, 古いバージョン, старая версия |
 | thư mục | folder | フォルダ | папка | |
+| thư mục nhà | home folder | ホームフォルダ | домашняя папка | As macOS calls it |
+| dự án (Unity) | project | プロジェクト | проект | `Library`, `Assets` and the other folders of a project keep their names |
+| Chưa thêm | Not added | 追加していません | Не добавлено | A chosen folder that is not searched; the reason follows |
 | Chỉ macOS dọn được | Only macOS can clear this | macOSだけが消去できます | Очистить может только macOS | The part below both groups: what the app measures but never deletes |
 
 ## Never translated
 
-`brainrot`, names of apps, files, images, containers and programs, commands,
-paths, `macOS`, `Mac`, `Finder`, `System Events`, `Docker`, `Gradle`. The tests
+`brainrot`, names of apps, files, folders of projects, images, containers and
+programs, commands, paths, `macOS`, `Mac`, `Finder`, `System Events`, `Docker`,
+`Gradle`, `Unity`. The tests
 have the list: `untranslated` in `test/ui/support/texts.dart`.
 
 What macOS calls its own things (System Settings, Privacy & Security, Trash

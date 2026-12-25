@@ -276,12 +276,17 @@ enum BackgroundSampler {
 }
 
 #if canImport(FlutterMacOS)
+  import AppKit
   import FlutterMacOS
 
   /// Serves "brainrot/background_apps": `sample` returns every process, and
   /// `storageDirectory` says where the feature may keep its files. A sample
   /// costs a few hundredths of a second, so it runs on its own queue; only
   /// the answer crosses back on the platform thread.
+  ///
+  /// `chooseFolder` is for the Volume tab of the same place: it opens the
+  /// folder chooser of macOS and answers with the path that was chosen, or
+  /// with nothing; see FolderChooser.
   final class BackgroundAppsChannel: NSObject {
     private let channel: FlutterMethodChannel
     private let queue = DispatchQueue(
@@ -300,6 +305,13 @@ enum BackgroundSampler {
           }
         case "storageDirectory":
           result(BackgroundAppsChannel.storageDirectory())
+        case "chooseFolder":
+          let words = call.arguments as? [String: Any]
+          FolderChooser.choose(
+            message: words?["message"] as? String,
+            button: words?["button"] as? String,
+            in: NSApp.mainWindow ?? NSApp.keyWindow
+          ) { path in result(path) }
         default:
           result(FlutterMethodNotImplemented)
         }

@@ -590,6 +590,7 @@ class _Translations$volume$ja implements Translations$volume$vi {
 		'puppeteer': 'Puppeteerのブラウザ',
 		'camoufox': 'Camoufoxのブラウザ',
 		'claude-code': 'Claude Codeの古いバージョン',
+		'unity-library': 'UnityプロジェクトのLibraryフォルダ',
 		'tmp': '/private/tmpの大きなフォルダ',
 		'apple-intelligence': 'Apple Intelligenceのモデル',
 	};
@@ -621,6 +622,7 @@ class _Translations$volume$ja implements Translations$volume$vi {
 		'puppeteer': 'Puppeteerのブラウザ',
 		'camoufox': 'Camoufoxのブラウザ',
 		'claude-code': 'Claude Codeの古いバージョン',
+		'unity-library': 'UnityプロジェクトのLibrary',
 		'tmp': '/private/tmpの大きなフォルダ',
 		'apple-intelligence': 'Apple Intelligenceのモデル',
 	};
@@ -650,8 +652,9 @@ class _Translations$volume$ja implements Translations$volume$vi {
 		'docker': '削除したイメージは、必要になったら再びビルドするかプルする必要があります。',
 		'chrome': 'Chromeは必要に応じてページや画像を再ダウンロードします。最初のうちはページの表示が少し遅くなります。ブックマーク、履歴、パスワードはここにはありません。消去する前にChromeを終了してください。',
 		'puppeteer': '削除しても安全ですが、次に実行する前に、「npx puppeteer browsers install」でブラウザを再ダウンロードする必要があります。',
-		'camoufox': '削除しても安全ですが、次に実行する前に、「python3 -m camoufox fetch」でブラウザを再ダウンロードする必要があります。',
+		'camoufox': '削除しても安全ですが、次に実行する前に、ブラウザを再ダウンロードする必要があります。Pythonのパッケージを使っている場合は「python3 -m camoufox fetch」、npmのパッケージcamoufox-jsを使っている場合は「npx camoufox-js fetch」を実行してください。',
 		'claude-code': '削除するのは、使われなくなったClaude Codeのバージョンだけです。claudeコマンドが起動するバージョンはそのまま残り、実行中のバージョンや書き込まれたばかりのバージョンも残します。古いバージョンはClaude Codeには不要ですが、戻したい場合は再インストールが必要です。',
+		'unity-library': '次にプロジェクトを開くと、UnityがLibraryフォルダを作り直します。すべてをもう一度読み込んでコンパイルするため、そのときは開くのに時間がかかります。削除するのはLibraryの中身だけで、Assets、Packages、ProjectSettings、UserSettings、Buildなど、プロジェクトのほかのものはそのまま残ります。',
 		'tmp': 'プログラムやスクリプトが/private/tmpに残したフォルダです。スクリプトがまだ必要としているか分からないため、このアプリでは削除しません。Finderで確認して、不要だと分かっているものを自分で削除してください。3日以上読み書きされていないファイルは、macOSも自動的に削除します。',
 		'apple-intelligence': 'これらのモデルは、空き容量が必要になったときにmacOSが自動的に削除します。そのため、オフにしたあともしばらくこの数字が変わらないことがあります。',
 	};
@@ -770,6 +773,21 @@ class _Translations$volume$ja implements Translations$volume$vi {
 	@override String appleIntelligenceAdvice({required Object systemSettings, required Object pane, required Object writingTools}) => 'Apple Intelligenceを使っていない場合は、「${systemSettings}」›「${pane}」でオフにできます。オフにすると、「${writingTools}」やImage Playgroundなど、Apple Intelligenceが必要な機能は使えなくなります。';
 	@override String get appleIntelligenceUnmeasured => 'macOSがbrainrotにこれらのフォルダの中身を見せないため、Apple Intelligenceのモデルがどれだけの容量を使っているか分かりません。Apple Intelligenceがオンの間は通常数GBを使いますが、オフにすると、空き容量が必要になったときにmacOSが自動的に削除します。';
 	@override String get unreadableFolder => 'brainrotがこのフォルダを読み取れなかったため、どれだけあるか分かりません。';
+	@override String unityRow({required Object name}) => 'Unityプロジェクト「${name}」のLibrary';
+	@override String get unityOffer => 'Unityプロジェクトがある場合は、それが入っているフォルダを選ぶと、各プロジェクトのLibraryフォルダを消去できます。';
+	@override String get chooseFolder => 'フォルダを選択…';
+	@override String unityFolders({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ja'))(n,
+		other: '次のフォルダで、${count}階層下までUnityプロジェクトを探します。',
+	);
+	@override String get addFolder => 'フォルダを追加…';
+	@override String get removeFolder => '外す';
+	@override String removeFolderLabel({required Object folder}) => '${folder}を、Unityプロジェクトを探すフォルダから外す';
+	@override String unityNoneFound({required Object size}) => 'Libraryフォルダが${size}以上のUnityプロジェクトは見つかりませんでした。';
+	@override late final _Translations$volume$folderTrouble$ja folderTrouble = _Translations$volume$folderTrouble$ja._(_root);
+	@override late final _Translations$volume$folderRefused$ja folderRefused = _Translations$volume$folderRefused$ja._(_root);
+	@override String get folderChooserMessage => 'Unityプロジェクトが入っているフォルダを選んでください';
+	@override String get folderChooserButton => '選択';
+	@override String unityLocked({required Object time}) => '消去していません。このプロジェクトにはTemp/UnityLockfileがあります。Unityが開いているしるしで、Unityが異常終了して残したものかどうか確認できません。Unityを終了してから、もう一度お試しください。Unityが異常終了したばかりの場合は、${time}後にもう一度お試しください。';
 }
 
 // Path: ui.group
@@ -914,4 +932,30 @@ class _Translations$volume$leftReason$ja implements Translations$volume$leftReas
 	@override String get otherVolume => '別のディスクにある';
 	@override String get unsafe => '想定と違う';
 	@override String get unknown => 'その他のエラー';
+}
+
+// Path: volume.folderTrouble
+class _Translations$volume$folderTrouble$ja implements Translations$volume$folderTrouble$vi {
+	_Translations$volume$folderTrouble$ja._(this._root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get missing => 'このフォルダはもうありません';
+	@override String get unreadable => 'macOSが読み取りを拒否';
+	@override String get unsafe => '自分の実際のフォルダではなくなりました';
+}
+
+// Path: volume.folderRefused
+class _Translations$volume$folderRefused$ja implements Translations$volume$folderRefused$vi {
+	_Translations$volume$folderRefused$ja._(this._root);
+
+	final TranslationsJa _root; // ignore: unused_field
+
+	// Translations
+	@override String get home => '追加していません。ホームフォルダそのものか、ホームフォルダを含むフォルダです。このアプリがホームフォルダ全体を探すことはありません。プロジェクトが入っているフォルダを選んでください。';
+	@override String get outside => '追加していません。このフォルダはホームフォルダの外か、別のディスクにあります。このアプリが消去するのはホームフォルダの中だけです。';
+	@override String protected({required Object trash}) => '追加していません。このフォルダは~/Libraryか「${trash}」の中にあります。そこにはプログラムのデータがあり、macOSが保護しています。';
+	@override String get unusable => '追加していません。自分の実際のフォルダではありません。';
+	@override String get unreadable => '追加していません。macOSがbrainrotによるこのフォルダの読み取りを許可していません。brainrotにこのフォルダへのアクセスを許可するかmacOSに尋ねられたら、許可してからもう一度選んでください。';
 }

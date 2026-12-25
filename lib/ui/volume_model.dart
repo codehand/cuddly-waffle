@@ -8,8 +8,13 @@
 ///
 /// Nearly all of them lie under the home folder. The few that do not are
 /// [OutsideFolders]: only measured and shown, never cleared.
+///
+/// One entry has no fixed place at all: the `Library` folders of Unity
+/// projects, see [UnityLibraries]. Its projects are looked for in folders
+/// that the owner chose, which is the one exception to the rule about paths.
 library;
 
+import 'dart:convert';
 import 'dart:math' as math;
 import 'docker_model.dart';
 
@@ -43,6 +48,7 @@ class VolumeEntry {
     this.heldBy = const [],
     this.versions,
     this.outside,
+    this.projects,
   });
 
   /// Fixed id; clearing is asked for by this id and nothing else.
@@ -84,6 +90,12 @@ class VolumeEntry {
   /// and shown, whatever its group says; see [OutsideFolders].
   final OutsideFolders? outside;
 
+  /// The entry is not a place but a kind of folder, one in every Unity
+  /// project below the folders the owner chose; see [UnityLibraries]. Each
+  /// project has a row of its own and is cleared for itself, never by the id
+  /// of the entry.
+  final UnityLibraries? projects;
+
   /// Whether the "Dọn" button may ever stand beside this entry.
   bool get isClearable => group == VolumeGroup.clearNow && outside == null;
 
@@ -99,6 +111,10 @@ class VolumeEntry {
 
   /// Gradle's cache: the only one whose holders this app offers to stop.
   static const String gradleId = 'gradle';
+
+  /// The `Library` folders of Unity projects: the only entry whose places
+  /// the owner chooses.
+  static const String unityId = 'unity-library';
 }
 
 /// Folders that belong to an entry by the shape of their names, a fixed
@@ -181,6 +197,208 @@ class LargeFolder {
   final String name;
   final int bytes;
 }
+
+/// The `Library` folder of every Unity project that lies in a folder the
+/// owner chose, or up to [depth] folders below one. Unity makes this folder
+/// again when the project is opened, so it can be cleared; everything else in
+/// a project is somebody's work and is never touched.
+///
+/// A project is a real folder that holds the real folders [assets],
+/// [packages] and [settings] with the file [version] in it, and a real
+/// [library] beside them. No link is followed to find one, no other volume is
+/// entered, and nothing is looked for inside a project that was found.
+class UnityLibraries {
+  const UnityLibraries({required this.depth, required this.quietFor});
+
+  /// How many folders below a chosen folder a project may lie. The chosen
+  /// folder itself may be one, which is 0.
+  final int depth;
+
+  /// How long the lock file of a project and the folder it lies in must have
+  /// stood unchanged before the lock counts as left behind by a crash.
+  final Duration quietFor;
+
+  /// What makes a folder a Unity project.
+  static const String assets = 'Assets';
+  static const String packages = 'Packages';
+  static const String settings = 'ProjectSettings';
+  static const String version = 'ProjectSettings/ProjectVersion.txt';
+
+  /// The one folder of a project that is cleared, and only what is in it.
+  static const String library = 'Library';
+
+  /// Where Unity keeps what belongs to one run of a project, and the file
+  /// that says the project is open. Both are only looked at.
+  static const String temp = 'Temp';
+  static const String lockFile = 'Temp/UnityLockfile';
+
+  /// The databases of `Library` and the files that lock them, which go
+  /// before everything else in it. They say what Unity imported and where
+  /// the results lie. A clearing that is stopped halfway then leaves no
+  /// database that points to files that are gone, only files no database
+  /// knows.
+  static const List<String> databases = [
+    'ArtifactDB',
+    'SourceAssetDB',
+    'ArtifactDB-lock',
+    'SourceAssetDB-lock',
+  ];
+}
+
+/// One Unity project that was found with a `Library` folder. Its name, its
+/// path and its size are kept in memory only, never stored or logged: they
+/// say what their owner works on.
+class UnityProject {
+  const UnityProject({
+    required this.folder,
+    required this.relative,
+    required this.device,
+    required this.inode,
+    required this.libraryInode,
+    required this.bytes,
+    this.isUnreadable = false,
+  });
+
+  /// The chosen folder it was found in, relative to the home folder.
+  final String folder;
+
+  /// The folder of the project itself, relative to the home folder.
+  final String relative;
+
+  /// What tells the folder of the project and its `Library` from every other
+  /// folder, also from one that later takes their names.
+  final int device;
+  final int inode;
+  final int libraryInode;
+
+  /// What `Library` takes up; 0 while [isUnreadable].
+  final int bytes;
+
+  /// macOS, or the permissions of the folder, did not let `Library` be
+  /// listed. Nobody knows its size then, which is not the same as nothing:
+  /// the project has a row that says so, without a size and without a
+  /// button.
+  final bool isUnreadable;
+
+  /// Whether the project has a row: its `Library` is large enough to be
+  /// shown, like every other place, or could not be read.
+  bool get isShown => isUnreadable || bytes >= shownThreshold;
+
+  /// The `Library` folder, relative to the home folder.
+  String get library => '$relative/${UnityLibraries.library}';
+}
+
+/// What each of [projects] is called in its row: the end of its path, as
+/// short as it can be and still tell the project from the others. Two
+/// worktrees of one project have the same last folder, so they are called
+/// by one folder more.
+Map<UnityProject, String> unityTitles(Iterable<UnityProject> projects) {
+  final all = projects.toList();
+  String tail(UnityProject project, int length) {
+    final segments = project.relative.split('/');
+    return segments
+        .sublist(length >= segments.length ? 0 : segments.length - length)
+        .join('/');
+  }
+
+  final titles = <UnityProject, String>{};
+  for (final project in all) {
+    final segments = project.relative.split('/').length;
+    var length = 1;
+    while (length < segments &&
+        all.any(
+          (other) =>
+              !identical(other, project) &&
+              other.relative != project.relative &&
+              tail(other, length) == tail(project, length),
+        )) {
+      length++;
+    }
+    titles[project] = tail(project, length);
+  }
+  return titles;
+}
+
+/// Why a folder that the owner chose is not searched for projects.
+enum FolderRefusal {
+  /// The home folder itself, or a folder it lies in: the app never searches
+  /// the whole home folder.
+  home,
+
+  /// Outside the home folder, or on another volume. Everything this app
+  /// clears lies in the home folder, on its volume.
+  outside,
+
+  /// In `~/Library` or the Trash: the data of every program, which macOS
+  /// guards in many places.
+  protected,
+
+  /// Not a real folder of the user: gone, a file, or somebody else's.
+  unusable,
+
+  /// macOS, or the permissions of a folder on the way, did not let the app
+  /// look at it, so nobody knows what it is. A folder that was refused is
+  /// never taken for one that is fine, nor for one that is not there.
+  unreadable,
+}
+
+/// Why a folder that was chosen earlier could not be searched this time.
+enum FolderTrouble {
+  /// It is not there any more.
+  missing,
+
+  /// macOS, or its own permissions, did not let it be read.
+  unreadable,
+
+  /// It is no longer a real folder of the user below the home folder: a link
+  /// took its place or stands on the way to it, or it changed its owner or
+  /// its volume.
+  unsafe,
+}
+
+/// The folders directly under the home folder in which no folder can be
+/// chosen: `~/Library` holds the data of every program, much of it behind a
+/// question of macOS, and is itself a folder called `Library`; the Trash
+/// needs Full Disk Access.
+const List<String> protectedTops = ['Library', '.Trash'];
+
+/// Folders that the search never enters, by the end of their names: the
+/// photo library, which macOS guards with a question of its own.
+const List<String> neverEntered = ['.photoslibrary'];
+
+/// Whether the search for projects may enter a folder called [name]. Hidden
+/// folders hold the data of tools and of version control, never a project
+/// that somebody opens in Unity.
+bool isSearched(String name) =>
+    name.isNotEmpty &&
+    !name.startsWith('.') &&
+    !neverEntered.any(name.toLowerCase().endsWith);
+
+/// What is wrong with the shape of [relative] as a chosen folder, or null:
+/// 'path' unless it is a path below the home folder that names every folder
+/// on the way, none of them `.` or `..`, and 'protected' when it begins in
+/// one of [protectedTops]. Only the shape; whether such a folder is there,
+/// and whose it is, the service asks the disk.
+String? searchFolderShape(String relative) {
+  if (relative.isEmpty || relative.startsWith('/')) return 'path';
+  final segments = relative.split('/');
+  if (segments.any((s) => s.isEmpty || s == '.' || s == '..')) return 'path';
+  // In any case of its letters, as the disk of a Mac takes it.
+  final top = segments.first.toLowerCase();
+  return protectedTops.any((name) => name.toLowerCase() == top)
+      ? 'protected'
+      : null;
+}
+
+/// What the rows of [projects] take up together: only those large enough
+/// to have a row count, as with every other place, and never one whose
+/// `Library` could not be read.
+int unityBytes(Iterable<UnityProject> projects) => projects.fold(
+  0,
+  (sum, project) => !project.isUnreadable && project.bytes >= shownThreshold
+      ? sum + project.bytes
+      : sum,
+);
 
 /// Every place the tab knows, in its groups. The view orders by size; this
 /// order only decides ids.
@@ -313,6 +531,14 @@ const List<VolumeEntry> volumeCatalog = [
       quietFor: Duration(minutes: 10),
     ),
   ),
+  // Unity keeps what it imported and compiled in the Library folder of each
+  // project, often several gigabytes, and makes it again at the next
+  // opening. Projects can be anywhere, so the owner says where to look.
+  VolumeEntry(
+    id: VolumeEntry.unityId,
+    group: VolumeGroup.clearNow,
+    projects: UnityLibraries(depth: 4, quietFor: Duration(minutes: 10)),
+  ),
 
   // Cần bạn xem trước: data, settings, or installed again only by hand.
   VolumeEntry(
@@ -435,7 +661,9 @@ class VolumeMeasurement {
   int diskFree;
 
   /// Allocated bytes per entry id, hard links counted once. An entry whose
-  /// folders do not exist has no key.
+  /// folders do not exist has no key. For the `Library` folders of Unity
+  /// projects it is what all the rows together take up, without a name or a
+  /// size of any single project.
   final Map<String, int> bytes;
 
   /// The ids of entries whose folder is there but may not be read: macOS
@@ -480,14 +708,17 @@ class VolumeMeasurement {
   /// The rows of one group, largest first, leaving out what does not exist
   /// or is smaller than [shownThreshold], and for [VolumeGroup.advice] than
   /// [adviceThreshold]. What could not be read comes before them: nobody
-  /// knows its size, and it may be the largest.
+  /// knows its size, and it may be the largest. The `Library` folders of
+  /// Unity projects are not among them: the view adds one row per project.
   List<VolumeEntry> shown(VolumeGroup group) {
     final atLeast = group == VolumeGroup.advice
         ? adviceThreshold
         : shownThreshold;
     return [
       for (final entry in volumeCatalog)
+        // The projects of Unity have a row each; the entry itself has none.
         if (entry.group == group &&
+            entry.projects == null &&
             (isUnreadable(entry) || _weightOf(entry) >= atLeast))
           entry,
     ]..sort((a, b) {
@@ -520,43 +751,188 @@ class VolumeMeasurement {
   return (total: total * 1024, free: free * 1024);
 }
 
-/// One open file as `lsof -F pcn` reports it: which program, which path.
-/// Working directories and mapped files are in there too; an open file is an
-/// open file, whatever the program does with it.
+/// What tells a file from every other one, also from one that has its
+/// name: the device it lies on, as the unsigned number lsof prints, and its
+/// inode. `StatFacts.identity` gives the same for a path.
+typedef FileIdentity = (int device, int inode);
+
+/// One open file as `lsof -F pcfDin` reports it: which program, which path,
+/// and which file that is. Working directories and mapped files are in there
+/// too; an open file is an open file, whatever the program does with it.
 class OpenFile {
   const OpenFile({
     required this.pid,
     required this.command,
     required this.path,
+    this.device,
+    this.inode,
   });
 
   final int pid;
   final String command;
+
+  /// The name as lsof printed it, with its own notation taken out again;
+  /// see [decodeLsofName]. For a file it is the path as the kernel spells
+  /// it, for a socket or a pipe whatever lsof says of it.
   final String path;
+
+  /// Device and inode, where lsof knows them: for every file and folder of
+  /// a program of the user.
+  final int? device;
+  final int? inode;
+
+  /// Which file this is, whatever its name was printed as; null for what
+  /// has none.
+  FileIdentity? get identity => switch ((device, inode)) {
+    (final device?, final inode?) => (device, inode),
+    _ => null,
+  };
 }
 
-/// Reads the field output of `lsof +c 0 -n -P -F pcn`: p is a process, c its
-/// name, n a path. Network entries and everything else that is not a path
-/// under a watched folder simply never matches.
-List<OpenFile> parseLsofOutput(String output) {
+/// Reads the field output of `lsof +c 0 -n -P -F pcfDin`: p is a process, c
+/// its name, and for each of its files f begins a new one, D is its device,
+/// i its inode and n its name. Network entries and everything else that is
+/// not a path under a watched folder simply never matches.
+///
+/// Null when a line is not what lsof writes: a field that was not asked for,
+/// a number that is none, a name with a notation lsof does not use, or a
+/// file before any process. Whoever cannot read the table must not conclude
+/// from it that nothing is in use.
+List<OpenFile>? parseLsofOutput(String output) {
   final open = <OpenFile>[];
-  var pid = 0;
+  int? pid;
   var command = '';
+  int? device;
+  int? inode;
   for (final line in output.split('\n')) {
     if (line.isEmpty) continue;
     final value = line.substring(1);
     switch (line[0]) {
       case 'p':
-        pid = int.tryParse(value) ?? 0;
+        pid = int.tryParse(value);
+        if (pid == null) return null;
         command = '';
+        device = null;
+        inode = null;
       case 'c':
-        command = value;
+        command = decodeLsofName(value) ?? value;
+      case 'f':
+        device = null;
+        inode = null;
+      case 'D':
+        device = value.startsWith('0x')
+            ? int.tryParse(value.substring(2), radix: 16)
+            : null;
+        if (device == null) return null;
+      case 'i':
+        // Unsigned, and stat hands the same 64 bits out as a signed number.
+        inode = _digits.hasMatch(value)
+            ? int.tryParse(value) ?? BigInt.parse(value).toSigned(64).toInt()
+            : null;
+        if (inode == null) return null;
       case 'n':
-        open.add(OpenFile(pid: pid, command: command, path: value));
+        final path = decodeLsofName(value);
+        if (pid == null || path == null) return null;
+        open.add(
+          OpenFile(
+            pid: pid,
+            command: command,
+            path: path,
+            device: device,
+            inode: inode,
+          ),
+        );
+        device = null;
+        inode = null;
+      default:
+        return null;
     }
   }
   return open;
 }
+
+final RegExp _digits = RegExp(r'^[0-9]+$');
+
+/// A name as lsof printed it, turned back into the name itself; null when
+/// it has a notation that lsof does not write.
+///
+/// lsof writes a backslash as `\\`, the five usual control characters as
+/// `\n`, `\t`, `\b`, `\f` and `\r`, and every byte it holds to be
+/// unprintable as `\x` with two hex digits. Without a UTF-8 locale that is
+/// every byte of a letter outside ASCII, so this reads such a name right
+/// whatever the locale was. The other control characters lsof writes as `^A`
+/// and so on, which cannot be told from a caret and a letter, so they stay as
+/// printed; [lsofSpelling] writes a path the same way.
+String? decodeLsofName(String printed) {
+  if (!printed.contains(r'\')) return printed;
+  final bytes = <int>[];
+  final source = utf8.encode(printed);
+  for (var at = 0; at < source.length; at++) {
+    final byte = source[at];
+    if (byte != 0x5C) {
+      bytes.add(byte);
+      continue;
+    }
+    if (++at >= source.length) return null;
+    switch (source[at]) {
+      case 0x5C: // A backslash itself.
+        bytes.add(0x5C);
+      case 0x6E:
+        bytes.add(0x0A);
+      case 0x74:
+        bytes.add(0x09);
+      case 0x62:
+        bytes.add(0x08);
+      case 0x66:
+        bytes.add(0x0C);
+      case 0x72:
+        bytes.add(0x0D);
+      case 0x78: // x and two hex digits: one byte.
+        if (at + 2 >= source.length) return null;
+        final high = _hexDigit(source[at + 1]);
+        final low = _hexDigit(source[at + 2]);
+        if (high == null || low == null) return null;
+        bytes.add(high * 16 + low);
+        at += 2;
+      default:
+        return null;
+    }
+  }
+  return utf8.decode(bytes, allowMalformed: true);
+}
+
+/// The value of the hex digit with the code [unit], null for anything else.
+int? _hexDigit(int unit) => switch (unit) {
+  >= 0x30 && <= 0x39 => unit - 0x30,
+  >= 0x61 && <= 0x66 => unit - 0x61 + 10,
+  >= 0x41 && <= 0x46 => unit - 0x41 + 10,
+  _ => null,
+};
+
+/// [path] as [decodeLsofName] gives it back when lsof prints that path: the
+/// same, but with every control character other than the five that lsof
+/// writes with a backslash in lsof's own `^A` notation. A folder with a
+/// control character in its name is then still known again. A folder whose
+/// name has a caret and a letter in that place reads the same, which can
+/// only refuse more.
+String lsofSpelling(String path) => path.replaceAllMapped(
+  _caretInLsof,
+  (match) => '^${String.fromCharCode(match[0]!.codeUnitAt(0) + 0x40)}',
+);
+
+final RegExp _caretInLsof = RegExp(r'[\x00-\x07\x0B\x0E-\x1F]');
+
+/// [path] as ps prints it once [ProcessLine.unescaped] has taken the octal
+/// notation out: tab and newline are themselves again, and every other
+/// control character stands as `^A` and so on, the last one as `^?`.
+String psSpelling(String path) => path.replaceAllMapped(
+  _caretInPs,
+  (match) => match[0] == '\x7F'
+      ? '^?'
+      : '^${String.fromCharCode(match[0]!.codeUnitAt(0) + 0x40)}',
+);
+
+final RegExp _caretInPs = RegExp(r'[\x00-\x08\x0B-\x1F\x7F]');
 
 /// One running process as `ps -axww -o pid=,args=` reports it. [line] may
 /// carry passwords and tokens: it is only ever searched for a cache's path
@@ -566,28 +942,80 @@ class ProcessLine {
 
   final int pid;
   final String line;
+
+  /// [line] with the notation of ps taken out, when it has any; null when
+  /// not. ps writes a control character, and a letter its locale does not
+  /// know, as a backslash and three octal digits. It writes a backslash as
+  /// it is, so such a place may also be just that text: both readings are
+  /// searched.
+  String? get unescaped {
+    if (!_octal.hasMatch(line)) return null;
+    final bytes = <int>[];
+    final source = utf8.encode(line);
+    bool isOctal(int at) =>
+        at < source.length && source[at] >= 0x30 && source[at] <= 0x37;
+    for (var at = 0; at < source.length; at++) {
+      if (source[at] == 0x5C &&
+          isOctal(at + 1) &&
+          isOctal(at + 2) &&
+          isOctal(at + 3) &&
+          source[at + 1] <= 0x33) {
+        bytes.add(
+          (source[at + 1] - 0x30) * 64 +
+              (source[at + 2] - 0x30) * 8 +
+              (source[at + 3] - 0x30),
+        );
+        at += 3;
+      } else {
+        bytes.add(source[at]);
+      }
+    }
+    return utf8.decode(bytes, allowMalformed: true);
+  }
 }
 
-/// Reads one process per line: its pid, then its command line.
-List<ProcessLine> parsePsOutput(String output) => [
-  for (final match in _psLine.allMatches(output))
-    ProcessLine(pid: int.parse(match.group(1)!), line: match.group(2)!),
-];
-final RegExp _psLine = RegExp(r'^\s*(\d+)\s+(.*)$', multiLine: true);
+final RegExp _octal = RegExp(r'\\[0-3][0-7]{2}');
+
+/// Reads one process per line: its pid, then its command line. Null when a
+/// line is not what ps writes; see [parseLsofOutput].
+List<ProcessLine>? parsePsOutput(String output) {
+  final processes = <ProcessLine>[];
+  for (final line in output.split('\n')) {
+    if (line.trim().isEmpty) continue;
+    final match = _psLine.firstMatch(line);
+    if (match == null) return null;
+    processes.add(
+      ProcessLine(pid: int.parse(match.group(1)!), line: match.group(2) ?? ''),
+    );
+  }
+  return processes;
+}
+
+final RegExp _psLine = RegExp(r'^\s*(\d+)(?:\s+(.*))?$');
 
 /// The programs started from [root]: those whose command line names a path
 /// in it. Open files alone miss them, because node and python read a script
 /// and close it again.
+///
+/// A command line is whatever somebody typed. One that names the folder in
+/// another way, through a link or from where the program stands, is not
+/// found here; what a program has open says more.
 Set<int> pidsStartedFrom(Iterable<ProcessLine> processes, String root) {
   // The path itself or something below it, not a sibling that merely begins
   // the same. In any case of its letters, as the disk of a Mac takes it.
   final named = RegExp(
-    '${RegExp.escape(root)}(?![^/\\s:"\'=,;])',
+    '${RegExp.escape(psSpelling(root))}(?![^/\\s:"\'=,;])',
     caseSensitive: false,
   );
+  bool isNamedBy(ProcessLine process) {
+    if (named.hasMatch(process.line)) return true;
+    final plain = process.unescaped;
+    return plain != null && named.hasMatch(plain);
+  }
+
   return {
     for (final process in processes)
-      if (named.hasMatch(process.line)) process.pid,
+      if (isNamedBy(process)) process.pid,
   };
 }
 
@@ -607,11 +1035,30 @@ bool isServiceOfMacOS(String? executable) =>
 bool isWithin(String root, String path) =>
     path == root || path.startsWith('$root/');
 
-/// The programs holding something open under [root].
-Set<int> pidsUsing(Iterable<OpenFile> open, String root) => {
-  for (final file in open)
-    if (isWithin(root, file.path)) file.pid,
-};
+/// The programs holding something open under [root], or holding one of the
+/// files [identities] open under whatever name.
+///
+/// By name a file lies under [root] when its path begins with it, which
+/// needs [root] spelled as the kernel spells it. By device and inode a file
+/// is known again however its name was printed, and whatever the folder is
+/// called by now.
+Set<int> pidsUsing(
+  Iterable<OpenFile> open,
+  String root, {
+  Set<FileIdentity> identities = const {},
+}) {
+  final spelled = lsofSpelling(root);
+  bool isHeld(OpenFile file) {
+    if (isWithin(spelled, file.path)) return true;
+    final identity = file.identity;
+    return identity != null && identities.contains(identity);
+  }
+
+  return {
+    for (final file in open)
+      if (isHeld(file)) file.pid,
+  };
+}
 
 /// What the programs [pids] are called, sorted, each name once. The names
 /// come from the table of open files, never from a command line. One without
@@ -677,4 +1124,9 @@ enum ClearTrouble {
 
   /// Gradle was asked to stop and did not; the run says which helper.
   gradleStays,
+
+  /// The lock file of a Unity project is there, and nothing shows that a
+  /// crash left it behind: no program was seen that holds it, but it was
+  /// written a moment ago or is not a plain file of the user.
+  unityLocked,
 }

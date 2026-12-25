@@ -11,6 +11,7 @@ import 'large_folders.dart';
 import 'tabular_text.dart';
 import 'ui_strings.dart';
 import 'ui_theme.dart';
+import 'unity_folders.dart';
 import 'volume_dialog.dart';
 import 'volume_model.dart';
 import 'volume_rows.dart';
@@ -98,6 +99,10 @@ class VolumeViewData {
     this.clearingBusy = false,
     this.docker,
     this.largeFolders = const {},
+    this.searchFolders = const [],
+    this.searchTroubles = const {},
+    this.unityProjects,
+    this.folderRefusal,
   });
 
   /// Null before anything was ever measured or loaded.
@@ -124,6 +129,19 @@ class VolumeViewData {
   /// entry id, as they were found since the tab was opened. The size of the
   /// row may be older, and without them the row only says how much there is.
   final Map<String, List<LargeFolder>> largeFolders;
+
+  /// The folders the owner chose to look for Unity projects in, relative to
+  /// the home folder, and those of them that could not be searched.
+  final List<String> searchFolders;
+  final Map<String, FolderTrouble> searchTroubles;
+
+  /// The Unity projects that were found there since the tab was opened,
+  /// each with a row of its own; null while nobody has looked. What the
+  /// [measurement] has of them is only their sum, and may be older.
+  final List<UnityProject>? unityProjects;
+
+  /// Why the folder that was chosen last was not taken.
+  final FolderRefusal? folderRefusal;
 
   /// Whether a clearing may begin right now.
   bool get mayClear => clearingEnabled && !clearingBusy;
@@ -171,6 +189,10 @@ class _VolumePlaceState extends State<VolumePlace> {
         clearingBusy: !(_service.clearing?.isFinished ?? true),
         docker: _service.docker,
         largeFolders: _service.largeFolders,
+        searchFolders: _service.searchFolders,
+        searchTroubles: _service.searchTroubles,
+        unityProjects: _service.unityProjects,
+        folderRefusal: _service.folderRefusal,
       ),
       onRemeasure: _service.remeasure,
       onClear: (subject) =>
@@ -178,13 +200,23 @@ class _VolumePlaceState extends State<VolumePlace> {
       onReveal: (id) => _service.revealInFinder(id),
       onRevealFolder: _service.revealLargeFolder,
       onOpenSettings: SystemSettings.openAppleIntelligence,
+      // The words of the chooser are asked for when it opens, in the
+      // language of that moment.
+      onAddFolder: () => _service.addSearchFolder(
+        message: VolumeStrings.folderChooserMessage,
+        button: VolumeStrings.folderChooserButton,
+      ),
+      onRemoveFolder: _service.removeSearchFolder,
     ),
   );
 }
 
 /// The tab itself: how much could be cleared, the disk as one bar, and the
-/// known places in two groups, largest first. Below them stands what only
-/// macOS can remove, when that is worth a word.
+/// known places in two groups, largest first. The first group also has a
+/// row for the `Library` folder of every Unity project that was found. Below
+/// both groups stand the folders such projects are looked for in, or one
+/// line that offers to choose some, and then what only macOS can remove,
+/// when that is worth a word.
 class VolumeView extends StatefulWidget {
   const VolumeView({
     super.key,
@@ -194,6 +226,8 @@ class VolumeView extends StatefulWidget {
     this.onReveal,
     this.onRevealFolder,
     this.onOpenSettings,
+    this.onAddFolder,
+    this.onRemoveFolder,
   });
 
   final VolumeViewData data;
@@ -207,6 +241,13 @@ class VolumeView extends StatefulWidget {
   /// Opens the page of System Settings that has the switch of Apple
   /// Intelligence.
   final VoidCallback? onOpenSettings;
+
+  /// Opens the folder chooser of macOS, for one more folder to look for
+  /// Unity projects in.
+  final VoidCallback? onAddFolder;
+
+  /// Takes a chosen folder off that list.
+  final void Function(String folder)? onRemoveFolder;
 
   /// Rows shown of a group before "Xem thêm", so both groups start above
   /// the fold of a 1000x700 window.
@@ -283,6 +324,9 @@ class _VolumeViewState extends State<VolumeView> {
             VolumeGroup.clearNow,
             VolumeGroup.reviewFirst,
           ]) ...[const SizedBox(height: 20), ..._group(group, measurement)],
+          // Below both groups, so that each still begins above the fold.
+          const SizedBox(height: 20),
+          _unityFolders(),
           ..._advice(measurement),
         ],
       ],
@@ -318,8 +362,72 @@ class _VolumeViewState extends State<VolumeView> {
     ];
   }
 
+  /// The Unity projects with a row: those whose `Library` is large enough
+  /// to be shown, like every other place, or could not be read.
+  List<UnityProject> get _projects => [
+    for (final project in widget.data.unityProjects ?? const <UnityProject>[])
+      if (project.isShown) project,
+  ];
+
+  /// Where Unity projects are looked for, and the offer to say so.
+  Widget _unityFolders() {
+    final data = widget.data;
+    final unity = entryOf(VolumeEntry.unityId)!;
+    return UnityFolders(
+      folders: data.searchFolders,
+      depth: unity.projects!.depth,
+      troubles: data.searchTroubles,
+      refusal: data.folderRefusal,
+      // Only where the app could look: a folder that was refused or is gone
+      // says so itself, and that is not the same as holding no project.
+      noneFound:
+          data.searchTroubles.length < data.searchFolders.length &&
+          data.unityProjects != null &&
+          _projects.isEmpty &&
+          !data.measuring.contains(unity.id),
+      onAdd: widget.onAddFolder,
+      onRemove: widget.onRemoveFolder,
+    );
+  }
+
+  /// The rows of [group], largest first: the places of the catalog, and in
+  /// the first group one row for every Unity project among them.
+  List<_Row> _rows(VolumeGroup group, VolumeMeasurement measurement) {
+    final projects = group == VolumeGroup.clearNow
+        ? _projects
+        : const <UnityProject>[];
+    final titles = unityTitles(projects);
+    final entries = measurement.shown(group);
+    final sized = [
+      for (final project in projects)
+        if (!project.isUnreadable) project,
+    ];
+    // What could not be read stands first: nobody knows its size, and it
+    // may be the largest.
+    final rows = <_Row>[
+      for (final entry in entries)
+        if (measurement.isUnreadable(entry)) _PlaceRow(entry, 0),
+      for (final project in projects)
+        if (project.isUnreadable) _ProjectRow(project, titles[project]!),
+    ];
+    var next = 0;
+    for (final entry in entries) {
+      if (measurement.isUnreadable(entry)) continue;
+      final bytes = measurement.sizeOf(entry);
+      while (next < sized.length && sized[next].bytes > bytes) {
+        rows.add(_ProjectRow(sized[next], titles[sized[next]]!));
+        next++;
+      }
+      rows.add(_PlaceRow(entry, bytes));
+    }
+    for (final project in sized.skip(next)) {
+      rows.add(_ProjectRow(project, titles[project]!));
+    }
+    return rows;
+  }
+
   List<Widget> _group(VolumeGroup group, VolumeMeasurement measurement) {
-    final rows = measurement.shown(group);
+    final rows = _rows(group, measurement);
     final showAll = _showAll.contains(group);
     final buttonWidth = _buttonWidth(group);
     final shown = showAll
@@ -330,7 +438,7 @@ class _VolumeViewState extends State<VolumeView> {
         .where(
           (id) =>
               entryOf(id)?.group == group &&
-              !rows.any((entry) => entry.id == id),
+              !rows.any((row) => row is _PlaceRow && row.entry.id == id),
         )
         .isNotEmpty;
     return [
@@ -352,37 +460,62 @@ class _VolumeViewState extends State<VolumeView> {
           ),
           child: Column(
             children: [
-              for (final (index, entry) in shown.indexed) ...[
+              for (final (index, row) in shown.indexed) ...[
                 _EntryRow(
-                  key: ValueKey(entry.id),
-                  entry: entry,
-                  bytes: measurement.sizeOf(entry),
-                  isUnreadable: measurement.isUnreadable(entry),
+                  key: ValueKey(row.id),
+                  name: row.name,
+                  label: switch (row) {
+                    _PlaceRow(:final entry) => VolumeStrings.rowLabel(
+                      entry.id,
+                      row.bytes,
+                      isUnreadable: measurement.isUnreadable(entry),
+                    ),
+                    _ProjectRow(:final title, :final project) =>
+                      VolumeStrings.unityRowLabel(
+                        title,
+                        row.bytes,
+                        isUnreadable: project.isUnreadable,
+                      ),
+                  },
+                  bytes: row.bytes,
+                  isUnreadable: switch (row) {
+                    _PlaceRow(:final entry) => measurement.isUnreadable(entry),
+                    _ProjectRow(:final project) => project.isUnreadable,
+                  },
                   isFirst: index == 0,
-                  isOpen: _open == entry.id,
+                  isOpen: _open == row.id,
                   onToggle: () => setState(() {
-                    _open = _open == entry.id ? null : entry.id;
+                    _open = _open == row.id ? null : row.id;
                   }),
-                  button: _button(entry, measurement),
+                  button: switch (row) {
+                    _PlaceRow(:final entry) => _button(entry, measurement),
+                    _ProjectRow() => _projectButton(row),
+                  },
                   buttonWidth: buttonWidth,
                 ),
-                if (_open == entry.id)
-                  _EntryDetail(
-                    entry: entry,
-                    isUnreadable: measurement.isUnreadable(entry),
-                    docker: entry.isDocker ? measurement.docker : null,
-                    images: _images(entry),
-                    folders: _folders(entry),
-                  ),
+                if (_open == row.id)
+                  switch (row) {
+                    _PlaceRow(:final entry) => _EntryDetail(
+                      place: VolumeStrings.place(entry),
+                      texts: _texts(entry, measurement),
+                      images: _images(entry),
+                      folders: _folders(entry),
+                    ),
+                    _ProjectRow(:final project) => _EntryDetail(
+                      place: VolumeStrings.unityPlace(project),
+                      texts: [
+                        if (project.isUnreadable)
+                          VolumeStrings.unreadableFolder,
+                        VolumeStrings.consequence(VolumeEntry.unityId),
+                      ],
+                    ),
+                  },
               ],
               if (more.isNotEmpty)
                 MoreLine(
                   label: VolumeStrings.showMore(
                     more.length,
-                    more.fold(
-                      0,
-                      (sum, entry) => sum + measurement.sizeOf(entry),
-                    ),
+                    more.fold(0, (sum, row) => sum + row.bytes),
                   ),
                   showAll: showAll,
                   onToggle: () => setState(() {
@@ -408,6 +541,40 @@ class _VolumeViewState extends State<VolumeView> {
         ),
     ];
   }
+
+  /// What the opened row of [entry] says: why it has no size, what Docker
+  /// holds, and what happens once it is gone.
+  List<String> _texts(VolumeEntry entry, VolumeMeasurement measurement) {
+    final docker = entry.isDocker ? measurement.docker : null;
+    return [
+      // Only the container of another program can be opened by its owner;
+      // for every other folder nothing is promised.
+      if (measurement.isUnreadable(entry))
+        entry.nested != null
+            ? VolumeStrings.unreadableMeaning
+            : VolumeStrings.unreadableFolder,
+      if (docker != null) ...[
+        ?VolumeStrings.dockerSummary(docker),
+        if (docker.prunable > 0) VolumeStrings.dockerPruneMeaning(docker),
+      ],
+      if (docker == null || docker.clearable > 0)
+        VolumeStrings.consequence(entry.id),
+      if (docker != null && docker.volumeCount > 0)
+        VolumeStrings.dockerVolumes(docker),
+    ];
+  }
+
+  /// The button of a project of Unity: it asks about this one project. A
+  /// Library that could not be read has none: nobody knows what is in it.
+  Widget? _projectButton(_ProjectRow row) => row.project.isUnreadable
+      ? null
+      : UiButton.ghost(
+          VolumeStrings.clearButton,
+          semanticLabel: VolumeStrings.clearUnityLabel(row.title),
+          onPressed: widget.data.mayClear
+              ? () => widget.onClear?.call(UnitySubject(row.project, row.title))
+              : null,
+        );
 
   /// The single images under the opened Docker row, each with its button.
   Widget? _images(VolumeEntry entry) {
@@ -584,11 +751,57 @@ class _DiskBar extends StatelessWidget {
   }
 }
 
-/// One known place: its name, its size, and its button.
+/// One row of a group: a place of the catalog with what it takes up, or the
+/// `Library` folder of one Unity project.
+sealed class _Row {
+  const _Row();
+
+  /// What tells the row from every other one, for the one that is open.
+  String get id;
+
+  /// What the row is called.
+  String get name;
+
+  /// 0 when there is nothing to clear here.
+  int get bytes;
+}
+
+class _PlaceRow extends _Row {
+  const _PlaceRow(this.entry, this.bytes);
+
+  final VolumeEntry entry;
+  @override
+  final int bytes;
+
+  @override
+  String get id => entry.id;
+  @override
+  String get name => VolumeStrings.name(entry.id);
+}
+
+class _ProjectRow extends _Row {
+  const _ProjectRow(this.project, this.title);
+
+  final UnityProject project;
+
+  /// The end of the path of the project, see [unityTitles].
+  final String title;
+
+  // No id of the catalog has a slash.
+  @override
+  String get id => '${VolumeEntry.unityId}/${project.relative}';
+  @override
+  String get name => VolumeStrings.unityRow(title);
+  @override
+  int get bytes => project.bytes;
+}
+
+/// One row: its name, its size, and its button.
 class _EntryRow extends StatelessWidget {
   const _EntryRow({
     super.key,
-    required this.entry,
+    required this.name,
+    required this.label,
     required this.bytes,
     required this.isUnreadable,
     required this.isFirst,
@@ -598,7 +811,9 @@ class _EntryRow extends StatelessWidget {
     required this.buttonWidth,
   });
 
-  final VolumeEntry entry;
+  /// What the row is called, and what a screen reader says of it.
+  final String name;
+  final String label;
 
   /// 0 when there is nothing to clear here; the row then shows no size.
   final int bytes;
@@ -632,11 +847,7 @@ class _EntryRow extends StatelessWidget {
             EdgeInsets.fromLTRB(12, 13, buttonWidth + 26, 13),
           ),
           child: Semantics(
-            label: VolumeStrings.rowLabel(
-              entry.id,
-              bytes,
-              isUnreadable: isUnreadable,
-            ),
+            label: label,
             expanded: isOpen,
             excludeSemantics: true,
             child: Row(
@@ -646,7 +857,7 @@ class _EntryRow extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(
-                          VolumeStrings.name(entry.id),
+                          name,
                           style: UiText.semibold,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -690,18 +901,17 @@ class _EntryRow extends StatelessWidget {
 /// The opened row: where it lies and what happens once it is gone.
 class _EntryDetail extends StatelessWidget {
   const _EntryDetail({
-    required this.entry,
-    required this.isUnreadable,
-    required this.docker,
-    required this.images,
-    required this.folders,
+    required this.place,
+    required this.texts,
+    this.images,
+    this.folders,
   });
 
-  final VolumeEntry entry;
+  /// Where it lies, with ~ for the home folder.
+  final String place;
 
-  /// macOS did not let the folder be read; the first thing to say then.
-  final bool isUnreadable;
-  final DockerUsage? docker;
+  /// What there is to say about it, one sentence or more each.
+  final List<String> texts;
 
   /// The images of the Docker row, while Docker answers.
   final Widget? images;
@@ -710,43 +920,25 @@ class _EntryDetail extends StatelessWidget {
   final Widget? folders;
 
   @override
-  Widget build(BuildContext context) {
-    final docker = this.docker;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
-      color: UiColors.background,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 3,
-        children: [
-          Text(VolumeStrings.place(entry), style: UiText.small),
-          for (final text in [
-            // Only the container of another program can be opened by its
-            // owner; for every other folder nothing is promised.
-            if (isUnreadable)
-              entry.nested != null
-                  ? VolumeStrings.unreadableMeaning
-                  : VolumeStrings.unreadableFolder,
-            if (docker != null) ...[
-              ?VolumeStrings.dockerSummary(docker),
-              if (docker.prunable > 0) VolumeStrings.dockerPruneMeaning(docker),
-            ],
-            if (docker == null || docker.clearable > 0)
-              VolumeStrings.consequence(entry.id),
-            if (docker != null && docker.volumeCount > 0)
-              VolumeStrings.dockerVolumes(docker),
-          ])
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 620),
-              child: Text(text, style: UiText.body),
-            ),
-          ?images,
-          ?folders,
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+    color: UiColors.background,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 3,
+      children: [
+        Text(place, style: UiText.small),
+        for (final text in texts)
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: Text(text, style: UiText.body),
+          ),
+        ?images,
+        ?folders,
+      ],
+    ),
+  );
 }
 
 /// What only macOS can remove, with the advice that goes with it: always in
