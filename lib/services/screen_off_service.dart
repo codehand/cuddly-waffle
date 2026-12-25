@@ -19,7 +19,9 @@ enum ScreenOffOutcome {
 
 /// The third button of the menu bar panel: five seconds after the click the
 /// screen goes off, and only the screen. The Mac keeps running, and so does
-/// a focus session.
+/// a focus session, unless macOS puts the Mac to sleep afterwards: on
+/// battery, with the lid closed, or, also on power, when it is set to sleep
+/// after a time. macOS holds that sleep back only while the screen is on.
 ///
 /// The seconds are counted here, so that they end with the app: whoever
 /// quits or cancels keeps the screen on. The menu bar item shows them

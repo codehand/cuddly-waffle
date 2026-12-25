@@ -16,7 +16,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// the app would run, and one test reads that.
 ///
 /// What only a real Mac can show is said in the pull request: that the
-/// screen really goes off and the Mac keeps running.
+/// screen really goes off and the Mac keeps running. A Mac that is set to
+/// sleep after a time does so once its screen is off, also on power; that
+/// is macOS, not this command.
 const String harness = r'''
 import Foundation
 
