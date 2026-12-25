@@ -93,6 +93,9 @@ also the word for the volumes of Docker.
 | build | build | ビルド | сборка, собрать | |
 | phân tích ảnh của macOS | macOS photo analysis | macOSの写真解析 | анализ фото в macOS | `mediaanalysisd`, which macOS itself gives no name |
 | bản sao dở dang | unfinished copy | 未完成のコピー | незавершённая копия | What photo analysis leaves in its cache. A finished one is a model: model, モデル, модель |
+| bản (của Claude Code) | version | バージョン | версия | One file per version. "bản cũ": old version, 古いバージョン, старая версия |
+| thư mục | folder | フォルダ | папка | |
+| Chỉ macOS dọn được | Only macOS can clear this | macOSだけが消去できます | Очистить может только macOS | The part below both groups: what the app measures but never deletes |
 
 ## Never translated
 
@@ -106,6 +109,14 @@ macOS 27, and follows the language of the Mac instead of the app's. Its own
 files have the exact words:
 `/System/Library/ExtensionKit/Extensions/SecurityPrivacyExtension.appex/Contents/Resources/Localizable.loctable`
 for example, readable with `plutil -p`.
+
+Two of these names are those of macOS 15.3, because macOS 27 no longer has
+what they name: the page "Apple Intelligence & Siri" (`SIRI_SIDEBAR_TITLE_SAE`)
+and Writing Tools, as the question before turning Apple Intelligence off
+calls them (`GM_OPTOUT_WARNING_MESSAGE`), both in
+`/System/Library/ExtensionKit/Extensions/SiriPreferenceExtension.appex/Contents/Resources/Localizable.loctable`.
+`Apple Intelligence`, `Siri` and `Image Playground` are the same in all
+four languages.
 
 ## Short forms
 

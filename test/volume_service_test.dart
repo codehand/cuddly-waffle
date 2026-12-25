@@ -43,9 +43,17 @@ VolumeService serviceOf(
   Duration dockerLimit = const Duration(seconds: 10),
   GradleDaemons? gradle,
   bool clearingEnabled = true,
+  String? outside,
+  int? macOS,
+  Future<void> Function(List<String> arguments)? open,
 }) {
   final service = VolumeService.forTesting(
     home: home.path,
+    // The folder that stands for `/`, for the places outside the home folder.
+    outside: outside,
+    macOS: macOS,
+    // Never the real Finder.
+    open: open ?? (_) async {},
     folder: Directory('${home.path}/.volume-store'),
     // The real lsof and ps, where a process of the test uses something.
     lsof: realTools ? null : (lsof ?? () async => const []),

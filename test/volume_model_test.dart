@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cuddly_waffle/i18n/language.dart';
 import 'package:cuddly_waffle/services/volume_stat.dart';
 import 'package:cuddly_waffle/ui/docker_model.dart';
+import 'package:cuddly_waffle/ui/ui_strings.dart';
 import 'package:cuddly_waffle/ui/volume_model.dart';
 import 'package:cuddly_waffle/ui/volume_strings.dart';
 
@@ -51,6 +53,22 @@ void main() {
           '/com.apple.mediaanalysisd/com.apple.e5rt.e5bundlecache',
     };
 
+    // ~/.local holds the tools and the data of its owner, so it is no cache
+    // place. The one folder in it that the catalog knows is named in full:
+    // the versions of Claude Code, of which only single files ever go.
+    const allowedElsewhere = {'claude-code': '.local/share/claude/versions'};
+
+    // The places outside the home folder, in full. Nothing in them is ever
+    // cleared; see the test below.
+    const allowedOutside = {
+      'tmp': ['/private/tmp'],
+      'apple-intelligence': [
+        '/System/Library/AssetsV2'
+            '/com_apple_MobileAsset_UAF_FM_GenerativeModels',
+        '/System/Library/AssetsV2/com_apple_MobileAsset_UAF_FM_Visual',
+      ],
+    };
+
     test('every path stays inside home, below a cache place, and never in '
         'a protected folder', () {
       for (final entry in volumeCatalog) {
@@ -58,9 +76,16 @@ void main() {
           ...entry.paths,
           if (entry.patternParent case final parent?) '$parent/x.ShipIt',
           if (entry.nested case final nested?) nested.root,
+          if (entry.versions case final versions?) versions.folder,
         ];
-        if (entry.isDocker) {
-          expect(paths, isEmpty, reason: 'docker is numbers only');
+        if (entry.isDocker || entry.outside != null) {
+          expect(
+            paths,
+            isEmpty,
+            reason:
+                '${entry.id}: Docker is numbers only, and a place '
+                'outside the home folder has nothing in it',
+          );
           continue;
         }
         expect(paths, isNotEmpty, reason: '${entry.id} has nowhere to look');
@@ -79,11 +104,13 @@ void main() {
                 '${entry.id}: $path points at home itself or a whole '
                 'folder directly under it',
           );
-          expect(
-            allowedTops,
-            contains(segments.first),
-            reason: '${entry.id}: $path begins outside every cache place',
-          );
+          if (path != allowedElsewhere[entry.id]) {
+            expect(
+              allowedTops,
+              contains(segments.first),
+              reason: '${entry.id}: $path begins outside every cache place',
+            );
+          }
           if (path == allowedInProtected[entry.id]) continue;
           for (final bad in protected) {
             expect(
@@ -178,6 +205,117 @@ void main() {
       }
     });
 
+    test('single files go only from the folder of the versions of Claude '
+        'Code, and only those with the name of a version', () {
+      for (final entry in volumeCatalog) {
+        final versions = entry.versions;
+        expect(
+          versions?.folder,
+          allowedElsewhere[entry.id],
+          reason: '${entry.id}: only this entry may delete single files',
+        );
+        if (versions == null) continue;
+        expect(entry.group, VolumeGroup.clearNow);
+        expect(entry.paths, isEmpty, reason: 'never the folder as a whole');
+        expect(entry.patternParent, isNull);
+        expect(entry.nested, isNull);
+        expect(entry.perChild, isFalse);
+        expect(entry.outside, isNull);
+        // The link is only read; it says which version to keep.
+        expect(versions.current, '.local/bin/claude');
+        expect(
+          versions.quietFor,
+          greaterThanOrEqualTo(const Duration(minutes: 5)),
+        );
+        // A whole name, never a piece of one or a way out of the folder.
+        expect(versions.name, startsWith('^'));
+        expect(versions.name, endsWith(r'$'));
+        final name = RegExp(versions.name);
+        for (final version in ['2.1.356', '2.0.0', '10.20.3000', '0.2.9']) {
+          expect(name.hasMatch(version), isTrue, reason: version);
+        }
+        for (final other in [
+          '',
+          '.',
+          '..',
+          '2.1',
+          '2.1.',
+          '2.1.356.',
+          '2.1.356.bak',
+          '2.1.356 ',
+          ' 2.1.356',
+          '2.1.356\n',
+          '2.1.356-beta',
+          'v2.1.356',
+          '.2.1.356',
+          '2.1.356/x',
+          '../2.1.356',
+          '2.1.x',
+          '2-1-356',
+          'latest',
+          'claude',
+          '*',
+        ]) {
+          expect(name.hasMatch(other), isFalse, reason: other);
+        }
+      }
+    });
+
+    test('what lies outside the home folder is named in full, only shown, '
+        'and never part of what can be cleared', () {
+      for (final entry in volumeCatalog) {
+        final outside = entry.outside;
+        expect(
+          outside?.roots,
+          allowedOutside[entry.id],
+          reason: '${entry.id}: no other entry may leave the home folder',
+        );
+        if (outside == null) continue;
+        expect(entry.isClearable, isFalse, reason: entry.id);
+        expect(entry.group, isNot(VolumeGroup.clearNow), reason: entry.id);
+        expect(entry.paths, isEmpty);
+        expect(entry.patternParent, isNull);
+        expect(entry.nested, isNull);
+        expect(entry.versions, isNull);
+        expect(entry.heldBy, isEmpty);
+        for (final root in outside.roots) {
+          expect(root, startsWith('/'));
+          expect(
+            root.split('/').any((s) => s == '.' || s == '..'),
+            isFalse,
+            reason: root,
+          );
+          expect(root, isNot(startsWith('/Users')));
+          expect(root, isNot(endsWith('/')));
+        }
+        // Whatever the group: an entry like this one would be refused.
+        final measurement = VolumeMeasurement(
+          bytes: {entry.id: 90 * 1000 * 1000 * 1000},
+        );
+        expect(measurement.clearableBytes, 0, reason: entry.id);
+        expect(measurement.shown(VolumeGroup.clearNow), isEmpty);
+      }
+      // Folder by folder only in /private/tmp; the models count as a whole.
+      expect(entryOf('tmp')!.outside!.largeChildren, isTrue);
+      expect(entryOf('tmp')!.group, VolumeGroup.reviewFirst);
+      final models = entryOf(VolumeEntry.appleIntelligenceId)!;
+      expect(models.outside!.largeChildren, isFalse);
+      expect(models.group, VolumeGroup.advice);
+      // And nothing else is advice: every other row has a button of its own.
+      for (final entry in volumeCatalog) {
+        expect(
+          entry.group == VolumeGroup.advice,
+          entry.id == VolumeEntry.appleIntelligenceId,
+          reason: entry.id,
+        );
+        expect(
+          entry.isClearable,
+          entry.group == VolumeGroup.clearNow,
+          reason: entry.id,
+        );
+      }
+    });
+
     test('ids are unique and findable', () {
       final ids = [for (final entry in volumeCatalog) entry.id];
       expect(ids.toSet().length, ids.length);
@@ -208,6 +346,62 @@ void main() {
           startsWith('~/Library/Containers/com.apple.mediaanalysisd/'),
           endsWith('/com.apple.e5rt.e5bundlecache/*/*/*.tmp.*.bundle'),
         ),
+      );
+      expect(
+        VolumeStrings.place(entryOf('claude-code')!),
+        '~/.local/share/claude/versions',
+      );
+      // Outside the home folder there is no ~ to begin with.
+      expect(VolumeStrings.place(entryOf('tmp')!), '/private/tmp');
+      expect(
+        VolumeStrings.place(entryOf(VolumeEntry.appleIntelligenceId)!),
+        '/System/Library/AssetsV2'
+        '/com_apple_MobileAsset_UAF_FM_GenerativeModels, '
+        '/System/Library/AssetsV2/com_apple_MobileAsset_UAF_FM_Visual',
+      );
+    });
+
+    test('the words about Apple Intelligence promise nothing that macOS '
+        'does not do, in any language', () {
+      addTearDown(() {
+        // As flutter_test_config.dart sets it for every test.
+        Language.languagesOfMacForTesting = ['vi-VN'];
+        Language.instance.reset();
+      });
+      for (final language in UiLanguage.values) {
+        Language.languagesOfMacForTesting = [language.name];
+        Language.instance.reset(language);
+        final advice = VolumeStrings.appleIntelligenceAdvice;
+        final after = VolumeStrings.consequence(
+          VolumeEntry.appleIntelligenceId,
+        );
+        // Where the switch is, by the names macOS itself gives its things,
+        // and one feature that goes with it.
+        expect(advice, contains('Apple Intelligence'));
+        expect(advice, contains(UiStrings.ofMac.systemSettings));
+        expect(advice, contains(UiStrings.ofMac.appleIntelligenceAndSiri));
+        expect(advice, contains(UiStrings.ofMac.writingTools));
+        expect(advice, contains('Image Playground'));
+        expect(after, contains('macOS'), reason: language.name);
+        // No sentence says that this app frees, clears or deletes them.
+        for (final text in [advice, after]) {
+          expect(text, isNot(contains('brainrot')), reason: language.name);
+        }
+      }
+      // Said plainly where it can be read: the number may stay.
+      Language.instance.reset(UiLanguage.en);
+      expect(
+        VolumeStrings.consequence(VolumeEntry.appleIntelligenceId),
+        allOf(
+          contains('when it needs the space'),
+          contains('may stay the same for a while'),
+          isNot(contains('at once')),
+          isNot(contains('immediately')),
+        ),
+      );
+      expect(
+        VolumeStrings.groupMeaning(VolumeGroup.advice),
+        allOf(contains('never deletes'), contains("doesn't count")),
       );
     });
 
@@ -247,6 +441,19 @@ void main() {
           reason: entry.id,
         );
       }
+    });
+
+    test('the browsers of Puppeteer and Camoufox are clearable, and their '
+        'words name the command that brings them back', () {
+      for (final (id, command) in [
+        ('puppeteer', 'npx puppeteer browsers install'),
+        ('camoufox', 'python3 -m camoufox fetch'),
+      ]) {
+        expect(entryOf(id)!.group, VolumeGroup.clearNow);
+        expect(VolumeStrings.consequence(id), contains(command));
+      }
+      // The cache of Chrome is not where Chrome keeps what matters.
+      expect(entryOf('chrome')!.paths, ['Library/Caches/Google/Chrome']);
     });
 
     test('playwright is clearable, and its words stay honest about the '
@@ -527,6 +734,144 @@ n/Users/x/.gradle/caches
       );
     });
 
+    test('what only macOS can remove is shown from a gigabyte on, apart from '
+        'the groups, and never counted as clearable', () {
+      const id = VolumeEntry.appleIntelligenceId;
+      final measurement = sample()..unreadable.clear();
+      final clearable = measurement.clearableBytes;
+      List<String> advice() => [
+        for (final entry in measurement.shown(VolumeGroup.advice)) entry.id,
+      ];
+      expect(advice(), isEmpty);
+      measurement.bytes[id] = adviceThreshold - 1;
+      expect(advice(), isEmpty, reason: 'not worth turning a feature off');
+      measurement.bytes[id] = 9700000000;
+      expect(advice(), [id]);
+      expect(measurement.clearableBytes, clearable);
+      for (final group in [VolumeGroup.clearNow, VolumeGroup.reviewFirst]) {
+        expect([
+          for (final entry in measurement.shown(group)) entry.id,
+        ], isNot(contains(id)));
+      }
+      // The folders of /private/tmp are looked at first, like a virtual
+      // machine, and count as little.
+      measurement.bytes['tmp'] = 4000000000;
+      expect(
+        [
+          for (final entry in measurement.shown(VolumeGroup.reviewFirst))
+            entry.id,
+        ],
+        ['docker', 'claude-vm', 'tmp'],
+      );
+      expect(measurement.clearableBytes, clearable);
+      // The old versions of Claude Code and the browsers do count.
+      measurement.bytes['claude-code'] = 680000000;
+      measurement.bytes['chrome'] = 970000000;
+      expect(measurement.clearableBytes, clearable + 680000000 + 970000000);
+    });
+
+    test('what only macOS can remove is shown without a size where macOS '
+        'does not let the app measure it', () {
+      const id = VolumeEntry.appleIntelligenceId;
+      final entry = entryOf(id)!;
+      final measurement = sample()..unreadable.clear();
+      final clearable = measurement.clearableBytes;
+      // A refusal is kept as what it is, never as a number.
+      measurement.unreadable.add(id);
+      expect(measurement.bytes.containsKey(id), isFalse);
+      expect(measurement.shown(VolumeGroup.advice), [entry]);
+      expect(measurement.isUnreadable(entry), isTrue);
+      expect(measurement.sizeOf(entry), 0);
+      expect(measurement.clearableBytes, clearable);
+      for (final group in [VolumeGroup.clearNow, VolumeGroup.reviewFirst]) {
+        expect(measurement.shown(group), isNot(contains(entry)));
+      }
+      final read = VolumeMeasurement.fromJson(
+        jsonDecode(jsonEncode(measurement.toJson())) as Map<String, dynamic>,
+      );
+      expect(read.unreadable, {id});
+      expect(read.bytes.containsKey(id), isFalse);
+      expect(read.shown(VolumeGroup.advice), [entry]);
+
+      // The words for it hold whether the models are still there or not,
+      // and none of them asks for an access the app does not need.
+      addTearDown(() {
+        // As flutter_test_config.dart sets it for every test.
+        Language.languagesOfMacForTesting = ['vi-VN'];
+        Language.instance.reset();
+      });
+      for (final language in UiLanguage.values) {
+        Language.languagesOfMacForTesting = [language.name];
+        Language.instance.reset(language);
+        for (final text in [
+          VolumeStrings.appleIntelligenceUnmeasured,
+          VolumeStrings.appleIntelligenceAdvice,
+          VolumeStrings.unreadableFolder,
+          VolumeStrings.groupMeaning(VolumeGroup.advice),
+        ]) {
+          expect(text, isNotEmpty, reason: language.name);
+          for (final access in [
+            'Full Disk Access',
+            'Toàn quyền truy cập ổ đĩa',
+            'フルディスクアクセス',
+            'Доступ к диску',
+            'доступ к диску',
+          ]) {
+            expect(text, isNot(contains(access)), reason: language.name);
+          }
+        }
+        final unmeasured = VolumeStrings.appleIntelligenceUnmeasured;
+        expect(unmeasured, contains('macOS'), reason: language.name);
+        expect(unmeasured, contains('Apple Intelligence'));
+      }
+      Language.instance.reset(UiLanguage.en);
+      expect(
+        VolumeStrings.appleIntelligenceUnmeasured,
+        allOf(
+          contains("doesn't let brainrot look into these folders"),
+          contains("can't tell how much"),
+          // What holds while it is on, and what holds once it is off.
+          contains('While Apple Intelligence is on'),
+          contains('once it is off, macOS removes them by itself'),
+        ),
+      );
+      expect(
+        VolumeStrings.unreadableFolder,
+        "brainrot couldn't read this folder, so its size is unknown.",
+      );
+    });
+
+    test('the first number of the version of macOS, as the kernel says '
+        'it', () {
+      expect(macOSMajorOf('15.3.1'), 15);
+      expect(macOSMajorOf('26.2'), 26);
+      expect(macOSMajorOf('27.0'), 27);
+      expect(macOSMajorOf('14.7.2\n'), 14);
+      expect(macOSMajorOf('27'), 27);
+      // Not the sentence that Dart has, which is in the language of the Mac.
+      for (final other in [
+        null,
+        '',
+        'Version 15.3.1 (Build 24D70)',
+        'Phiên bản 15.3.1 (Bản dựng 24D70)',
+        'x.3',
+        '15.x',
+        '15.',
+        '.15',
+        '-15.3',
+      ]) {
+        expect(macOSMajorOf(other), isNull, reason: '$other');
+      }
+      // The switch came with macOS 15, and macOS 27 has none any more.
+      expect(
+        [
+          for (final major in [null, 12, 14, 15, 26, 27, 28])
+            hasAppleIntelligenceSwitch(major),
+        ],
+        [false, false, false, true, true, false, false],
+      );
+    });
+
     test('docker hides when its socket said nothing', () {
       final without = sample()..docker = null;
       expect(
@@ -560,8 +905,26 @@ n/Users/x/.gradle/caches
       final linked = Link('${dir.path}/a.link')..createSync(file.path);
       final linkFacts = lstatPath(linked.path)!;
       expect(linkFacts.isLink, isTrue, reason: 'lstat never follows');
+      // The other call does, and says which file a link names.
+      final through = statFollowing(linked.path)!;
+      expect(through.isRegularFile, isTrue);
+      expect(through.isSameFileAs(facts), isTrue);
+      expect(through.isSameFileAs(linkFacts), isFalse);
+      expect(statFollowing(file.path)!.isSameFileAs(facts), isTrue);
+      Link('${dir.path}/nowhere').createSync('${dir.path}/nothing-here');
+      expect(statFollowing('${dir.path}/nowhere'), isNull);
+      expect(lstatPath('${dir.path}/nowhere')!.isLink, isTrue);
       expect(lstatPath('${dir.path}/nothing-here'), isNull);
       expect(lstatPath(dir.path)!.isDirectory, isTrue);
+    });
+
+    test('the kernel says which macOS this is, as sw_vers does', () async {
+      final said = (await Process.run('/usr/bin/sw_vers', [
+        '-productVersion',
+      ])).stdout.toString().trim();
+      expect(said, matches(RegExp(r'^\d+(\.\d+)+$')));
+      expect(macOSVersion(), said);
+      expect(macOSMajorOf(macOSVersion()), int.parse(said.split('.').first));
     });
   });
 }

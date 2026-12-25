@@ -73,6 +73,10 @@ final _StatDart _lstat = _libc.lookupFunction<_StatC, _StatDart>(
   _inode64('lstat'),
 );
 
+final _StatDart _stat = _libc.lookupFunction<_StatC, _StatDart>(
+  _inode64('stat'),
+);
+
 final int Function() _geteuid = _libc
     .lookupFunction<Uint32 Function(), int Function()>('geteuid');
 
@@ -99,6 +103,31 @@ final int Function(Pointer<Uint32>) _machTimebaseInfo = _libc
       Int32 Function(Pointer<Uint32>),
       int Function(Pointer<Uint32>)
     >('mach_timebase_info');
+
+final int Function(
+  Pointer<Utf8>,
+  Pointer<Uint8>,
+  Pointer<Size>,
+  Pointer<Void>,
+  int,
+)
+_sysctlByName = _libc
+    .lookupFunction<
+      Int32 Function(
+        Pointer<Utf8>,
+        Pointer<Uint8>,
+        Pointer<Size>,
+        Pointer<Void>,
+        Size,
+      ),
+      int Function(
+        Pointer<Utf8>,
+        Pointer<Uint8>,
+        Pointer<Size>,
+        Pointer<Void>,
+        int,
+      )
+    >('sysctlbyname');
 
 final int Function(int, int) _setThreadQos = _libc
     .lookupFunction<Int32 Function(Uint32, Int32), int Function(int, int)>(
@@ -156,11 +185,18 @@ const int _ownerAccess = 0x1C0; // u+rwx
 
 /// The facts of [path] itself — a link is reported as a link, never its
 /// target. Null when there is nothing there (or it is unreadable).
-StatFacts? lstatPath(String path) {
+StatFacts? lstatPath(String path) => _factsOf(_lstat, path);
+
+/// The facts of what [path] leads to, through every link on the way. Only for
+/// knowing which file a link names: nothing is ever measured or deleted
+/// through one. Null when it leads nowhere or cannot be read.
+StatFacts? statFollowing(String path) => _factsOf(_stat, path);
+
+StatFacts? _factsOf(_StatDart stat, String path) {
   final native = path.toNativeUtf8();
   final buffer = calloc<_DarwinStat>();
   try {
-    if (_lstat(native, buffer) != 0) return null;
+    if (stat(native, buffer) != 0) return null;
     final raw = buffer.ref;
     return StatFacts(
       device: raw.dev,
@@ -248,6 +284,27 @@ ProcessFacts? processFactsOf(int pid) {
   } finally {
     calloc.free(timebase);
     calloc.free(buffer);
+  }
+}
+
+/// The version of macOS as the kernel says it, like "15.3.1"; null when it
+/// does not say. What Dart knows about the system is no substitute: that is
+/// a sentence in the language of the Mac, and a program built for an older
+/// macOS may be told an older number there.
+String? macOSVersion() {
+  const length = 64;
+  final name = 'kern.osproductversion'.toNativeUtf8();
+  final buffer = calloc<Uint8>(length);
+  final size = calloc<Size>()..value = length - 1;
+  try {
+    if (_sysctlByName(name, buffer, size, nullptr, 0) != 0) return null;
+    return buffer.cast<Utf8>().toDartString();
+  } catch (_) {
+    return null; // No such call, or not UTF-8.
+  } finally {
+    calloc.free(size);
+    calloc.free(buffer);
+    malloc.free(name);
   }
 }
 

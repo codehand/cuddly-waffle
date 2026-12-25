@@ -215,6 +215,8 @@ class _Translations$macos$ru implements Translations$macos$vi {
 	@override String get automation => 'Автоматизация';
 	@override String get notifications => 'Уведомления';
 	@override String get trash => 'Корзина';
+	@override String get appleIntelligenceAndSiri => 'Apple Intelligence и Siri';
+	@override String get writingTools => 'Инструменты для письма';
 }
 
 // Path: background
@@ -634,6 +636,12 @@ class _Translations$volume$ru implements Translations$volume$vi {
 		'photo-analysis': 'Незавершённые копии анализа фото в macOS',
 		'simulators': 'Симуляторы iOS из Xcode',
 		'docker': 'Docker',
+		'chrome': 'Кэш Chrome',
+		'puppeteer': 'Браузеры Puppeteer',
+		'camoufox': 'Браузер Camoufox',
+		'claude-code': 'Старые версии Claude Code',
+		'tmp': 'Большие папки в /private/tmp',
+		'apple-intelligence': 'Модели Apple Intelligence',
 	};
 	@override Map<String, String> get entryObject => {
 		'go-build': 'кэш сборки Go',
@@ -659,6 +667,12 @@ class _Translations$volume$ru implements Translations$volume$vi {
 		'photo-analysis': 'кэш анализа фото в macOS от незавершённых копий',
 		'simulators': 'симуляторы iOS из Xcode',
 		'docker': 'Docker',
+		'chrome': 'кэш Chrome',
+		'puppeteer': 'папку с браузерами Puppeteer',
+		'camoufox': 'папку с браузером Camoufox',
+		'claude-code': 'папку Claude Code от старых версий',
+		'tmp': 'большие папки в /private/tmp',
+		'apple-intelligence': 'модели Apple Intelligence',
 	};
 	@override Map<String, String> get consequence => {
 		'go-build': 'Go соберёт всё с нуля; следующая сборка займёт больше времени.',
@@ -684,6 +698,12 @@ class _Translations$volume$ru implements Translations$volume$vi {
 		'photo-analysis': 'Удаляются только незавершённые копии моделей, которые оставил анализ фото в macOS; фото и документов в них нет. Готовые модели остаются, как и копии, которые сейчас используются или только что записаны.',
 		'simulators': 'Это симуляторы iOS и данные в них. Ненужные удалите в Xcode; команда «xcrun simctl delete unavailable» удаляет только те, которые ваша версия Xcode больше не поддерживает.',
 		'docker': 'Если образ понадобится, его придётся собрать или загрузить снова.',
+		'chrome': 'Chrome снова загрузит страницы и изображения, когда они понадобятся; поначалу страницы будут открываться чуть медленнее. Закладок, истории и паролей здесь нет. Перед очисткой закройте Chrome.',
+		'puppeteer': 'Удалять безопасно, но перед следующим запуском браузеры придётся загрузить снова командой «npx puppeteer browsers install».',
+		'camoufox': 'Удалять безопасно, но перед следующим запуском браузер придётся загрузить снова командой «python3 -m camoufox fetch».',
+		'claude-code': 'Удаляются только версии Claude Code, которые больше не используются. Версия, которую запускает команда claude, остаётся, как и версии, которые сейчас запущены или только что записаны. Самому Claude Code старые версии не нужны; чтобы вернуться к одной из них, её придётся установить заново.',
+		'tmp': 'Это папки, которые программы и скрипты оставили в /private/tmp. Приложение их не удаляет — оно не может знать, нужны ли они ещё какому-нибудь скрипту. Посмотрите их в Finder и удалите те, которые вам точно больше не нужны. macOS и сама удаляет там файлы, которые никто не читал и не изменял больше трёх дней.',
+		'apple-intelligence': 'macOS сама удаляет эти модели, когда ей нужно место, поэтому после выключения это число какое-то время может не меняться.',
 	};
 	@override String get dockerPlace => 'В виртуальной машине OrbStack';
 	@override String dockerSummary({required Object images, required Object cache}) => 'Неиспользуемые образы ${images} · кэш сборки ${cache}';
@@ -824,6 +844,22 @@ class _Translations$volume$ru implements Translations$volume$vi {
 		few: 'Оставлено ${count} копии: они используются или только что записаны.',
 		many: 'Оставлено ${count} копий: они используются или только что записаны.',
 	);
+	@override String get versionsBusy => 'Ничего не очищено: эти старые версии сейчас запущены или только что записаны. Закройте сеансы Claude Code, которые в них работают, и попробуйте снова.';
+	@override String versionsKept({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n,
+		one: 'Оставлена ${count} версия: она запущена или только что записана.',
+		few: 'Оставлено ${count} версии: они запущены или только что записаны.',
+		many: 'Оставлено ${count} версий: они запущены или только что записаны.',
+	);
+	@override String get currentUnknown => 'Не удалось определить, какую версию запускает команда claude, поэтому ничего не очищено.';
+	@override String largeFolders({required Object size}) => 'Папки от ${size}';
+	@override String moreFolders({required num n, required Object count, required Object size}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n,
+		one: 'Показать ещё ${count} папку, ${size}',
+		few: 'Показать ещё ${count} папки, ${size}',
+		many: 'Показать ещё ${count} папок, ${size}',
+	);
+	@override String appleIntelligenceAdvice({required Object systemSettings, required Object pane, required Object writingTools}) => 'Не пользуетесь Apple Intelligence? Его можно выключить в разделе «${systemSettings}» › «${pane}». После этого перестанут работать функции, которым он нужен, например «${writingTools}» и Image Playground.';
+	@override String get appleIntelligenceUnmeasured => 'macOS не даёт brainrot заглянуть в эти папки, поэтому неизвестно, сколько занимают модели Apple Intelligence. Пока Apple Intelligence включён, это обычно несколько гигабайт; после выключения macOS сама удаляет их, когда ей нужно место.';
+	@override String get unreadableFolder => 'brainrot не удалось прочитать эту папку, поэтому неизвестно, сколько в ней занято.';
 }
 
 // Path: ui.group
@@ -917,6 +953,7 @@ class _Translations$volume$groupTitle$ru implements Translations$volume$groupTit
 	// Translations
 	@override String get clearNow => 'Можно очистить сразу';
 	@override String get reviewFirst => 'Сначала посмотрите сами';
+	@override String get advice => 'Очистить может только macOS';
 }
 
 // Path: volume.groupMeaning
@@ -928,6 +965,7 @@ class _Translations$volume$groupMeaning$ru implements Translations$volume$groupM
 	// Translations
 	@override String get clearNow => 'При необходимости всё это создастся снова само; только следующая сборка или загрузка будет дольше.';
 	@override String get reviewFirst => 'Здесь данные или то, что придётся снова ставить вручную. Посмотрите, а лишнее удалите в приложении, которому оно принадлежит.';
+	@override String get advice => 'Приложение никогда не удаляет эти файлы и не считает их в том, что можно очистить.';
 }
 
 // Path: volume.dockerPruneMeaning

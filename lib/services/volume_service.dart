@@ -21,6 +21,10 @@ import 'volume_stat.dart';
 /// is set. Measuring is read-only; clearing deletes only inside the fixed,
 /// verified folders of the catalog, never follows a link, never leaves the
 /// volume, and refuses whatever any running program still uses.
+///
+/// The few places outside the home folder are only measured and shown. The
+/// constructor takes the folder that stands for `/` as well, so that a test
+/// has its own /private/tmp, and without one none of them is looked at.
 class VolumeService extends ChangeNotifier {
   static VolumeService? _instance;
   static VolumeService get instance => _instance ??= VolumeService._app();
@@ -40,6 +44,10 @@ class VolumeService extends ChangeNotifier {
             ? null
             : Platform.environment['BRAINROT_VOLUME_HOME'] ??
                   Platform.environment['HOME'],
+        // The places outside the home folder are the real ones, and like
+        // the home there are none under flutter test.
+        outside: Platform.environment.containsKey('FLUTTER_TEST') ? null : '',
+        macOS: macOSMajorOf(macOSVersion()),
         resolveFolder: _folderFromChannel,
         // For a careful run of a test build against a real home: with this
         // set, the service refuses every clearing before it begins.
@@ -52,9 +60,16 @@ class VolumeService extends ChangeNotifier {
   /// [dockerSocket] replaces the fixed sockets and their daemon check, so a
   /// test can serve a made-up Docker and the real one is never pruned.
   /// [processes] gets whether the environment is asked for as well.
+  ///
+  /// [outside] is the folder that stands for `/`: the places outside the
+  /// home folder are looked for below it, and without it not at all. [macOS]
+  /// is the first number of the version of macOS; without it nothing is said
+  /// about Apple Intelligence. [open] stands in for the Finder.
   @visibleForTesting
   VolumeService.forTesting({
     required String? home,
+    String? outside,
+    int? macOS,
     Directory? folder,
     Future<String?> Function()? resolveFolder,
     DateTime Function()? now,
@@ -67,9 +82,15 @@ class VolumeService extends ChangeNotifier {
     String? dockerSocket,
     this.dockerLimit = DockerSocket.defaultChangeLimit,
     GradleDaemons? gradle,
+    Future<void> Function(List<String> arguments)? open,
     this.clearingEnabled = true,
   }) : _home = _normalizeHome(home),
        _homeAsGiven = home,
+       _outside = outside == null || outside.isEmpty
+           ? outside
+           : _normalizeHome(outside),
+       _macOS = macOS,
+       _open = open ?? _openWithFinder,
        _resolveFolder = resolveFolder ?? (() async => folder?.path),
        _now = now ?? DateTime.now,
        _sizer = sizer,
@@ -120,6 +141,15 @@ class VolumeService extends ChangeNotifier {
   /// Home before links in it were resolved. The command lines of programs
   /// carry this spelling.
   final String? _homeAsGiven;
+
+  /// What stands before the absolute paths of the catalog: nothing in the
+  /// app, a made-up folder in tests. Null when no place outside the home
+  /// folder is looked at.
+  final String? _outside;
+
+  /// The first number of the version of macOS, null when unknown.
+  final int? _macOS;
+  final Future<void> Function(List<String> arguments) _open;
   final Future<String?> Function() _resolveFolder;
   final DateTime Function() _now;
   final Future<int?> Function(VolumeEntry entry)? _sizer;
@@ -170,6 +200,12 @@ class VolumeService extends ChangeNotifier {
   DockerState? get docker => _dockerState;
   DockerState? _dockerState;
 
+  /// The large folders of the places that are shown folder by folder, by
+  /// entry id, largest first. Their names are only ever kept here, in
+  /// memory, and only since the tab was opened.
+  Map<String, List<LargeFolder>> get largeFolders => _largeFolders;
+  final Map<String, List<LargeFolder>> _largeFolders = {};
+
   /// Counts the readings of Docker, so that a late answer never replaces
   /// what a later question found out.
   int _dockerReading = 0;
@@ -187,6 +223,7 @@ class VolumeService extends ChangeNotifier {
     if (_home == null) return;
     _answeringSocket = null;
     _dockerState = null;
+    _largeFolders.clear();
     final generation = _generation;
     await _loadStored();
     if (generation != _generation) return; // Left again in the meantime.
@@ -195,8 +232,26 @@ class VolumeService extends ChangeNotifier {
       _startRound();
     } else {
       unawaited(_refreshDocker());
+      // The stored measurement has sizes only. A row that lists its folders
+      // by name has to look for them again.
+      for (final entry in volumeCatalog) {
+        if (entry.outside?.largeChildren == true &&
+            _isMeasured(entry) &&
+            _measurement!.bytes.containsKey(entry.id)) {
+          _remeasureEntry(entry.id);
+        }
+      }
     }
   }
+
+  /// Whether this build looks at [entry] at all. Docker is asked over its
+  /// socket instead, a place outside the home folder needs a folder that
+  /// stands for `/`, and what only macOS can remove is worth a word only
+  /// while macOS has the switch for it.
+  bool _isMeasured(VolumeEntry entry) =>
+      !entry.isDocker &&
+      (entry.outside == null || _outside != null) &&
+      (entry.group != VolumeGroup.advice || hasAppleIntelligenceSwitch(_macOS));
 
   /// "Đo lại": measures everything again.
   void remeasure() {
@@ -231,7 +286,7 @@ class VolumeService extends ChangeNotifier {
       ..clear()
       ..addAll([
         for (final entry in volumeCatalog)
-          if (!entry.isDocker) entry.id,
+          if (_isMeasured(entry)) entry.id,
       ]);
     final generation = _generation;
     unawaited(
@@ -307,6 +362,11 @@ class VolumeService extends ChangeNotifier {
             answer.unreadable
                 ? measurement.unreadable.add(id)
                 : measurement.unreadable.remove(id);
+            if (answer.folders case final folders?) {
+              _largeFolders[id] = folders;
+            } else {
+              _largeFolders.remove(id);
+            }
           }
           if (_fullRound && _queue.isEmpty && _active.isEmpty) {
             _fullRound = false;
@@ -324,26 +384,38 @@ class VolumeService extends ChangeNotifier {
 
   /// The size of [entry], with null bytes when none of its folders exists
   /// or macOS does not let them be read, which [unreadable] tells apart.
-  /// The answer itself is null when measuring failed or was called off.
-  Future<({int? bytes, bool unreadable})?> _measureEntry(
-    VolumeEntry entry,
-    int generation,
-  ) async {
+  /// [folders] are the large folders of a place that is shown folder by
+  /// folder. The answer itself is null when measuring failed or was called
+  /// off.
+  Future<({int? bytes, bool unreadable, List<LargeFolder>? folders})?>
+  _measureEntry(VolumeEntry entry, int generation) async {
     if (_sizer case final sizer?) {
-      return (bytes: await sizer(entry), unreadable: false);
+      return (bytes: await sizer(entry), unreadable: false, folders: null);
     }
     final home = _home!;
     final relatives = _resolveRelatives(entry);
-    if (relatives.isEmpty && entry.nested == null) {
-      return (bytes: null, unreadable: false);
+    final outside = entry.outside;
+    final slash = _outside;
+    if (outside == null
+        ? relatives.isEmpty && entry.nested == null && entry.versions == null
+        : slash == null) {
+      return (bytes: null, unreadable: false, folders: null);
     }
     final port = ReceivePort();
     try {
       final isolate = await Isolate.spawn(measureIsolate, (
         port.sendPort,
-        home,
-        relatives,
-        entry.nested,
+        (
+          home: home,
+          relatives: relatives,
+          nested: entry.nested,
+          versions: entry.versions,
+          outside: [
+            if (outside != null)
+              for (final root in outside.roots) '$slash$root',
+          ],
+          largeChildren: outside?.largeChildren ?? false,
+        ),
       ), onExit: port.sendPort);
       if (generation != _generation) {
         // The tab was left while the isolate was being born; nobody else
@@ -355,9 +427,19 @@ class VolumeService extends ChangeNotifier {
       final answer = await port.first;
       _isolates.remove(entry.id);
       // Null is only the notice that the isolate ended without an answer.
-      return answer is List
-          ? (bytes: answer[0] as int?, unreadable: answer[1] as bool)
-          : null;
+      if (answer is! List) return null;
+      final names = (answer[2] as List?)?.cast<String>();
+      final sizes = (answer[3] as List?)?.cast<int>();
+      return (
+        bytes: answer[0] as int?,
+        unreadable: answer[1] as bool,
+        folders: names == null || sizes == null
+            ? null
+            : [
+                for (final (index, name) in names.indexed)
+                  LargeFolder(name: name, bytes: sizes[index]),
+              ],
+      );
     } catch (e) {
       debugPrint('Measuring ${entry.id} failed: $e');
       return null;
@@ -630,7 +712,7 @@ class VolumeService extends ChangeNotifier {
   /// has that.
   ClearRun startClear(String id, {bool stopGradle = false}) {
     final entry = entryOf(id);
-    if (entry == null || entry.group != VolumeGroup.clearNow) {
+    if (entry == null || !entry.isClearable) {
       throw ArgumentError.value(id, 'id', 'not a clearable entry');
     }
     if (stopGradle && id != VolumeEntry.gradleId) {
@@ -664,6 +746,11 @@ class VolumeService extends ChangeNotifier {
   }) async {
     final home = _home!;
     try {
+      // Single files instead of folders to empty: a check of their own.
+      if (entry.versions case final versions?) {
+        await _runClearVersions(entry, versions, run);
+        return;
+      }
       // The fixed folders, each verified: really a folder, no link anywhere
       // below home, same volume, owned by the user. One bad folder refuses
       // the whole entry; something is wrong then, and nothing gets touched.
@@ -729,33 +816,27 @@ class VolumeService extends ChangeNotifier {
 
       // What is in use is not cleared, and it is looked up right before
       // deleting: open and mapped files, working directories, and programs
-      // started from there.
-      final allOpen = await _readOpenFiles();
-      final all = await _readProcesses(withEnvironment: entry.perChild);
-      if (allOpen == null || all == null) {
+      // started from there. Services of macOS look at the files of every app
+      // and need none of them. In its own cache one of them is the writer,
+      // so there it counts like any other program.
+      final users = await _readUsers(
+        withEnvironment: entry.perChild,
+        withServices: nested != null,
+        withExecutables: entry.heldBy.isNotEmpty,
+      );
+      if (users == null) {
         run._refuse(ClearTrouble.checkFailed);
         return;
       }
-      // Services of macOS look at the files of every app and need none of
-      // them. In its own cache one of them is the writer, so there it counts
-      // like any other program.
-      final services = nested != null
-          ? const <int>{}
-          : {
-              for (final pid in {
-                for (final file in allOpen) file.pid,
-                for (final process in all) process.pid,
-              })
-                if (isServiceOfMacOS(_executable(pid))) pid,
-            };
-      final open = [
-        for (final file in allOpen)
-          if (!services.contains(file.pid)) file,
-      ];
-      final processes = [
-        for (final process in all)
-          if (!services.contains(process.pid)) process,
-      ];
+      final open = users.open;
+      final processes = users.processes;
+      // A program that uses the entry for as long as it runs, whatever it
+      // has open right now.
+      final running = {
+        for (final MapEntry(key: pid, value: executable)
+            in users.executables.entries)
+          if (entry.heldBy.any(executable.endsWith)) pid,
+      };
       // There may be hundreds of copies. Asking about each one goes through
       // what is open in their folder, not through every open file of the Mac.
       var openThere = open;
@@ -784,6 +865,7 @@ class VolumeService extends ChangeNotifier {
           ...pidsUsing(openThere, '$home/${root.relative}'),
           for (final spelling in {home, ?_homeAsGiven})
             ...pidsStartedFrom(startedThere, '$spelling/${root.relative}'),
+          ...running,
         };
         final isJustWritten =
             quietBefore != null && changedAt[root.relative]! > quietBefore;
@@ -815,33 +897,178 @@ class VolumeService extends ChangeNotifier {
       }
       final before = await _readDisk();
       run._startDeleting();
-
       final stopped = await _deleteInIsolate(
-        home,
-        cleared,
         run,
-        quietBefore: quietBefore,
+        (progress) => Isolate.spawn(clearIsolate, (
+          progress,
+          home,
+          cleared,
+          quietBefore,
+        ), onExit: progress),
       );
-
-      final after = await _readDisk();
-      int? freed;
-      if (before != null && after != null) {
-        freed = after.free - before.free;
-        if (freed < 0) freed = 0;
-        _measurement
-          ?..diskTotal = after.total
-          ..diskFree = after.free;
-      }
-      // Without both df answers nobody knows what became free; the dialog
-      // then reports what was deleted instead of claiming zero.
-      run._finish(stopped: stopped, freed: freed);
-      _remeasureEntry(entry.id);
+      await _finishDeleting(entry, run, before, stopped: stopped);
     } catch (e) {
       debugPrint('Clearing ${entry.id} failed: $e');
       run._refuse(ClearTrouble.unsafePath);
     } finally {
       notifyListeners();
     }
+  }
+
+  /// Clears the old versions of a program that keeps each one as a single
+  /// file. The one its link leads to stays, and so does every one that a
+  /// running process uses, each for itself as with the packages of npx.
+  /// Without knowing which one is the current, nothing is touched.
+  Future<void> _runClearVersions(
+    VolumeEntry entry,
+    VersionFiles versions,
+    ClearRun run,
+  ) async {
+    final home = _home!;
+    final search = findOldVersions(home, versions);
+    switch (search.trouble) {
+      case null:
+        break;
+      case 'current':
+        run._refuse(ClearTrouble.currentUnknown);
+        return;
+      case 'unreadable':
+        run._refuse(ClearTrouble.unreadable);
+        return;
+      default:
+        run._refuse(ClearTrouble.unsafePath);
+        return;
+    }
+    if (search.found.isEmpty) {
+      run._finish(stopped: false, freed: 0);
+      return;
+    }
+    // Who runs a version shows in three ways: the file is open or mapped,
+    // which is how a program started through the link is found; the command
+    // line names it; or the kernel says it is the executable.
+    final users = await _readUsers(
+      withEnvironment: false,
+      withExecutables: true,
+    );
+    if (users == null) {
+      run._refuse(ClearTrouble.checkFailed);
+      return;
+    }
+    final quietBefore =
+        _now().subtract(versions.quietFor).millisecondsSinceEpoch ~/ 1000;
+    final cleared = <OldVersion>[];
+    final holders = <int>{};
+    for (final file in search.found) {
+      final path = '$home/${file.relative}';
+      final pids = {
+        ...pidsUsing(users.open, path),
+        for (final spelling in {home, ?_homeAsGiven})
+          ...pidsStartedFrom(users.processes, '$spelling/${file.relative}'),
+        for (final MapEntry(key: pid, value: executable)
+            in users.executables.entries)
+          if (executable == path) pid,
+      };
+      // An update writes the new version first and moves the link after.
+      if (pids.isEmpty && file.changedAt <= quietBefore) cleared.add(file);
+      holders.addAll(pids);
+    }
+    run.usedBy = namesOf(holders, users.open);
+    if (cleared.isEmpty) {
+      run._refuse(ClearTrouble.inUse);
+      return;
+    }
+    run.skippedInUse = search.found.length - cleared.length;
+    if (run._stopWished) {
+      run._finish(stopped: true, freed: 0);
+      return;
+    }
+    final before = await _readDisk();
+    run._startDeleting();
+    final stopped = await _deleteInIsolate(
+      run,
+      (progress) => Isolate.spawn(clearVersionsIsolate, (
+        progress,
+        home,
+        versions,
+        cleared,
+        quietBefore,
+      ), onExit: progress),
+    );
+    await _finishDeleting(entry, run, before, stopped: stopped);
+  }
+
+  /// Everything that is open and every program that runs, right now; null
+  /// when either could not be read. The services of macOS are left out
+  /// unless [withServices]. They are known by their executable, asked from
+  /// the kernel, because lsof and ps repeat whatever a program calls itself.
+  /// [executables] has the others', where the kernel says them.
+  Future<
+    ({
+      List<OpenFile> open,
+      List<ProcessLine> processes,
+      Map<int, String> executables,
+    })?
+  >
+  _readUsers({
+    required bool withEnvironment,
+    bool withServices = false,
+    bool withExecutables = false,
+  }) async {
+    final allOpen = await _readOpenFiles();
+    final all = await _readProcesses(withEnvironment: withEnvironment);
+    if (allOpen == null || all == null) return null;
+    final executables = <int, String>{
+      if (!withServices || withExecutables)
+        for (final pid in {
+          for (final file in allOpen) file.pid,
+          for (final process in all) process.pid,
+        })
+          pid: ?_executable(pid),
+    };
+    final services = withServices
+        ? const <int>{}
+        : {
+            for (final MapEntry(key: pid, value: executable)
+                in executables.entries)
+              if (isServiceOfMacOS(executable)) pid,
+          };
+    return (
+      open: [
+        for (final file in allOpen)
+          if (!services.contains(file.pid)) file,
+      ],
+      processes: [
+        for (final process in all)
+          if (!services.contains(process.pid)) process,
+      ],
+      executables: {
+        for (final MapEntry(key: pid, value: executable) in executables.entries)
+          if (!services.contains(pid)) pid: executable,
+      },
+    );
+  }
+
+  /// How every deleting of files ends: with what became free, which is the
+  /// growth of the free space, and a new measuring of the entry.
+  Future<void> _finishDeleting(
+    VolumeEntry entry,
+    ClearRun run,
+    ({int total, int free})? before, {
+    required bool stopped,
+  }) async {
+    final after = await _readDisk();
+    int? freed;
+    if (before != null && after != null) {
+      freed = after.free - before.free;
+      if (freed < 0) freed = 0;
+      _measurement
+        ?..diskTotal = after.total
+        ..diskFree = after.free;
+    }
+    // Without both df answers nobody knows what became free; the dialog
+    // then reports what was deleted instead of claiming zero.
+    run._finish(stopped: stopped, freed: freed);
+    _remeasureEntry(entry.id);
   }
 
   /// What to do about the programs [holders] that hold Gradle's cache. True
@@ -885,14 +1112,13 @@ class VolumeService extends ChangeNotifier {
   }
 
   /// Runs the deletion off the main thread, feeding progress back and
-  /// passing a stop wish on. Returns whether it was stopped. With
-  /// [quietBefore], a folder that changed after that second stays.
+  /// passing a stop wish on. Returns whether it was stopped. [spawn] starts
+  /// the isolate that deletes, which reports to the port it is given and
+  /// lets it know when it ends.
   Future<bool> _deleteInIsolate(
-    String home,
-    List<({String relative, bool removeRoot})> roots,
-    ClearRun run, {
-    int? quietBefore,
-  }) async {
+    ClearRun run,
+    Future<Isolate> Function(SendPort progress) spawn,
+  ) async {
     final port = ReceivePort();
     final done = Completer<bool>();
     Isolate? isolate;
@@ -931,12 +1157,7 @@ class VolumeService extends ChangeNotifier {
     });
     run._onStop = () => control?.send('stop');
     try {
-      isolate = await Isolate.spawn(clearIsolate, (
-        port.sendPort,
-        home,
-        roots,
-        quietBefore,
-      ), onExit: port.sendPort);
+      isolate = await spawn(port.sendPort);
       return await done.future;
     } catch (e) {
       debugPrint('Clearing in isolate failed: $e');
@@ -949,16 +1170,56 @@ class VolumeService extends ChangeNotifier {
   }
 
   /// Shows the first folder of [id] in the Finder, for the entries the
-  /// owner wants to look at before deciding anything.
+  /// owner wants to look at before deciding anything. Of a place that is
+  /// shown folder by folder it is the largest one, selected in the window of
+  /// the place itself.
   Future<void> revealInFinder(String id) async {
     final entry = entryOf(id);
     final home = _home;
     if (entry == null || home == null) return;
-    for (final relative in _resolveRelatives(entry)) {
-      if (lstatPath('$home/$relative') == null) continue;
-      await Process.run('/usr/bin/open', ['-R', '$home/$relative']);
+    if (entry.outside case final outside?) {
+      final place = _placeOf(outside);
+      if (place == null || !outside.largeChildren) return;
+      for (final folder in _largeFolders[id] ?? const <LargeFolder>[]) {
+        if (!_isFolderOfUser('$place/${folder.name}')) continue;
+        await _open(['-R', '$place/${folder.name}']);
+        return;
+      }
+      // No folder is known, or none is left: the place as a whole.
+      if (lstatPath(place)?.isDirectory ?? false) await _open([place]);
       return;
     }
+    for (final relative in _resolveRelatives(entry)) {
+      if (lstatPath('$home/$relative') == null) continue;
+      await _open(['-R', '$home/$relative']);
+      return;
+    }
+  }
+
+  /// Shows one large folder of [id] in the Finder. [folder] has to be one
+  /// that this service found itself: no name ever comes from the interface.
+  Future<void> revealLargeFolder(String id, LargeFolder folder) async {
+    final outside = entryOf(id)?.outside;
+    final place = outside == null ? null : _placeOf(outside);
+    if (place == null) return;
+    if (!(_largeFolders[id]?.contains(folder) ?? false)) return;
+    final path = '$place/${folder.name}';
+    if (_isFolderOfUser(path)) await _open(['-R', path]);
+  }
+
+  /// The first folder of [outside] on this Mac, or in the made-up one of a
+  /// test; null when this build looks at no place outside the home folder.
+  String? _placeOf(OutsideFolders outside) =>
+      _outside == null ? null : '$_outside${outside.roots.first}';
+
+  /// Whether [path] is, right now, a real folder that belongs to the user.
+  static bool _isFolderOfUser(String path) {
+    final facts = lstatPath(path);
+    return facts != null && facts.isDirectory && facts.ownerUid == currentUid();
+  }
+
+  static Future<void> _openWithFinder(List<String> arguments) async {
+    await Process.run('/usr/bin/open', arguments);
   }
 
   // Storage: one small file with ids and sizes only, never a file name.
@@ -984,9 +1245,19 @@ class VolumeService extends ChangeNotifier {
     try {
       final file = await _storedFile();
       if (file == null || !file.existsSync()) return;
-      _measurement = VolumeMeasurement.fromJson(
+      final stored = VolumeMeasurement.fromJson(
         jsonDecode(file.readAsStringSync()) as Map<String, dynamic>,
       );
+      // Measured on a macOS that still had the switch: there is nothing to
+      // advise any more.
+      if (!hasAppleIntelligenceSwitch(_macOS)) {
+        for (final entry in volumeCatalog) {
+          if (entry.group != VolumeGroup.advice) continue;
+          stored.bytes.remove(entry.id);
+          stored.unreadable.remove(entry.id);
+        }
+      }
+      _measurement = stored;
       notifyListeners();
     } catch (e) {
       // Damaged: as if never measured; the next round writes it anew.
@@ -1024,6 +1295,7 @@ class VolumeService extends ChangeNotifier {
     _measurement = null;
     _answeringSocket = null;
     _dockerState = null;
+    _largeFolders.clear();
     _loaded = false;
     // A build without a home never measured anything, and under flutter
     // test the channel behind the folder would wait forever.
@@ -1096,9 +1368,9 @@ class ClearRun extends ChangeNotifier {
   int leftBehind = 0;
   Set<String> leftReasons = {};
 
-  /// Folders of an entry with independent folders that stayed: packages of
-  /// npx that something uses, and copies of photo analysis that something
-  /// uses or that were written a moment ago.
+  /// Parts of an entry with independent parts that stayed: packages of npx
+  /// that something uses, and copies of photo analysis or old versions of a
+  /// program that something uses or that were written a moment ago.
   int skippedInUse = 0;
 
   /// The names that an image has lost already. When the deleting broke off
@@ -1275,7 +1547,7 @@ bool _refusesListing(String path) {
 }
 
 /// "Operation not permitted", as macOS answers for the container of another
-/// program, or "Permission denied".
+/// program and for the folders it keeps to itself, or "Permission denied".
 bool _isRefusal(FileSystemException error) =>
     error.osError?.errorCode == 1 || error.osError?.errorCode == 13;
 
@@ -1307,63 +1579,329 @@ int? lastChangeUnder(String root) {
   return latest;
 }
 
-/// Measures the folders of an entry in an isolate: [relatives], or what
-/// [findNested] finds for [nested]. Answers with `[bytes, unreadable]`; the
-/// bytes are null when none of the folders can be measured.
-void measureIsolate(
-  (SendPort, String home, List<String> relatives, NestedPattern? nested)
-  request,
-) {
-  final (answer, home, relatives, nested) = request;
-  answer.send(
-    atLowPriority(() {
-      if (nested == null) return [_allocatedBytes(home, relatives), false];
-      final search = findNested(home, nested);
-      if (search.unreadable) return [null, true];
-      return [
-        _allocatedBytes(home, [
-          for (final folder in search.found) folder.relative,
-        ]),
-        false,
-      ];
-    }),
+/// One old version of a program: a single file, as a path relative to home,
+/// with what tells it from every other file, what it takes up and the second
+/// it last changed.
+typedef OldVersion = ({
+  String relative,
+  int device,
+  int inode,
+  int bytes,
+  int changedAt,
+});
+
+/// What [findOldVersions] saw in the folder of a [VersionFiles]. [trouble] is
+/// null when all is well, 'current' when nobody can tell which version is the
+/// one in use, 'unreadable' when the folder is there but may not be listed,
+/// and 'unsafe' when it is not a real folder of the user or a link stands in
+/// it under the name of a version. With any trouble nothing is found, so
+/// nothing is counted and nothing cleared.
+typedef VersionSearch = ({List<OldVersion> found, String? trouble});
+
+/// Looks for the old versions of [versions] under [home]: regular files of
+/// the user in the fixed folder whose whole name has the shape of a version.
+/// Left out are the one that the link leads to, and every file with a second
+/// hard link, because deleting one name of it frees nothing. No link is
+/// followed, except the one that says which version is in use, and that one
+/// only to know the file it names. Nothing is changed. A folder that does not
+/// exist is an empty answer.
+VersionSearch findOldVersions(String home, VersionFiles versions) {
+  VersionSearch answer([String? trouble]) =>
+      (found: const [], trouble: trouble);
+  final folder = '$home/${versions.folder}';
+  switch (verifyRoot(home, versions.folder)) {
+    case null:
+      break;
+    case 'missing':
+      return answer();
+    default:
+      return answer('unsafe');
+  }
+  final folderFacts = lstatPath(folder);
+  if (folderFacts == null) return answer();
+  final List<FileSystemEntity> children;
+  try {
+    children = Directory(folder).listSync(followLinks: false);
+  } on FileSystemException catch (error) {
+    return answer(_isRefusal(error) ? 'unreadable' : 'unsafe');
+  }
+  // If the link cannot be read, no version is safe to delete.
+  final current = statFollowing('$home/${versions.current}');
+  if (current == null) return answer('current');
+  final uid = currentUid();
+  final name = RegExp(versions.name);
+  final found = <OldVersion>[];
+  var isCurrentHere = false;
+  var isUnsafe = false;
+  for (final child in children) {
+    final facts = lstatPath(child.path);
+    if (facts == null) continue; // Gone meanwhile.
+    if (facts.isRegularFile && facts.isSameFileAs(current)) {
+      isCurrentHere = true;
+      continue;
+    }
+    final childName = child.path.substring(child.path.lastIndexOf('/') + 1);
+    if (!name.hasMatch(childName)) continue;
+    if (facts.isLink) {
+      // Never followed and never deleted, and no clearing goes on beside it.
+      isUnsafe = true;
+      continue;
+    }
+    // A folder of that name is nothing this entry knows, and neither is a
+    // file of somebody else. One with a second name would free nothing.
+    if (!facts.isRegularFile ||
+        facts.ownerUid != uid ||
+        facts.device != folderFacts.device ||
+        facts.hardLinks != 1) {
+      continue;
+    }
+    found.add((
+      relative: '${versions.folder}/$childName',
+      device: facts.device,
+      inode: facts.inode,
+      bytes: facts.allocatedBytes,
+      changedAt: facts.changedAt,
+    ));
+  }
+  if (isUnsafe) return answer('unsafe');
+  // The link has to lead to a file in this very folder. If it leads somewhere
+  // else, another installation is in use, and nobody knows what the files
+  // here are to it.
+  if (!isCurrentHere) return answer('current');
+  return (
+    found: found..sort((a, b) => a.relative.compareTo(b.relative)),
+    trouble: null,
   );
 }
 
+/// The direct subfolders of the folder [place] that belong to the user and
+/// take up [atLeast] or more, largest first. [place] is an absolute path
+/// outside the home folder, so this only reads: no link is followed, no other
+/// volume entered, and nothing is changed. A place that is not a real folder
+/// has none.
+List<LargeFolder> findLargeFolders(String place, int atLeast) {
+  final placeFacts = lstatPath(place);
+  if (placeFacts == null || !placeFacts.isDirectory) return const [];
+  final List<FileSystemEntity> children;
+  try {
+    children = Directory(place).listSync(followLinks: false);
+  } catch (_) {
+    return const [];
+  }
+  final uid = currentUid();
+  final seen = <(int, int)>{};
+  final found = <LargeFolder>[];
+  for (final child in children) {
+    final facts = lstatPath(child.path);
+    // A link is a link here, never the folder it leads to. What others left
+    // there is none of the owner's business.
+    if (facts == null ||
+        !facts.isDirectory ||
+        facts.ownerUid != uid ||
+        facts.device != placeFacts.device) {
+      continue;
+    }
+    final bytes = _allocatedUnder(child.path, facts, seen);
+    if (bytes < atLeast) continue;
+    found.add(
+      LargeFolder(
+        name: child.path.substring(child.path.lastIndexOf('/') + 1),
+        bytes: bytes,
+      ),
+    );
+  }
+  return found..sort((a, b) {
+    final bySize = b.bytes.compareTo(a.bytes);
+    return bySize != 0 ? bySize : a.name.compareTo(b.name);
+  });
+}
+
+/// What the measuring isolate is asked for: the folders [relatives] under
+/// [home], or what [findNested] finds for [nested], or the old versions of
+/// [versions], or the absolute folders [outside], of which only the large
+/// subfolders count with [largeChildren].
+typedef MeasureRequest = ({
+  String home,
+  List<String> relatives,
+  NestedPattern? nested,
+  VersionFiles? versions,
+  List<String> outside,
+  bool largeChildren,
+});
+
+/// Measures an entry in an isolate. Answers with `[bytes, unreadable, names,
+/// sizes]`: the bytes are null when there is nothing to measure or macOS did
+/// not let the folders be listed, which `unreadable` tells apart, and the
+/// last two are the large folders of a place that is shown folder by folder,
+/// null for every other.
+void measureIsolate((SendPort, MeasureRequest) message) {
+  final (answer, request) = message;
+  answer.send(atLowPriority(() => _measure(request)));
+}
+
+List<Object?> _measure(MeasureRequest request) {
+  final home = request.home;
+  if (request.nested case final nested?) {
+    final search = findNested(home, nested);
+    if (search.unreadable) return [null, true, null, null];
+    final measured = _allocatedBytes(home, [
+      for (final folder in search.found) folder.relative,
+    ]);
+    return [measured.bytes, measured.unreadable, null, null];
+  }
+  if (request.versions case final versions?) {
+    final search = findOldVersions(home, versions);
+    if (search.trouble == 'unreadable') return [null, true, null, null];
+    return [
+      search.found.isEmpty
+          ? null
+          : search.found.fold<int>(0, (sum, file) => sum + file.bytes),
+      false,
+      null,
+      null,
+    ];
+  }
+  if (request.largeChildren) {
+    final folders = [
+      for (final place in request.outside)
+        ...findLargeFolders(place, shownThreshold),
+    ];
+    // A place that is not there has no row. One that is there but closed has
+    // a row that says so.
+    final isClosed =
+        folders.isEmpty &&
+        request.outside.any(
+          (place) =>
+              (lstatPath(place)?.isDirectory ?? false) &&
+              _refusesListing(place),
+        );
+    return [
+      folders.isEmpty
+          ? null
+          : folders.fold<int>(0, (sum, folder) => sum + folder.bytes),
+      isClosed,
+      <String>[for (final folder in folders) folder.name],
+      <int>[for (final folder in folders) folder.bytes],
+    ];
+  }
+  final measured = request.outside.isNotEmpty
+      ? _allocatedOutside(request.outside)
+      : _allocatedBytes(home, request.relatives);
+  return [measured.bytes, measured.unreadable, null, null];
+}
+
+/// Where macOS did not let a folder be listed while it was measured. Such a
+/// folder is not empty: what it holds is unknown, and whoever measures has to
+/// say so. It must never become a size of zero.
+class _Refused {
+  /// The folder that was to be measured could not be listed itself.
+  bool atRoot = false;
+
+  /// A folder somewhere below it could not.
+  bool below = false;
+
+  bool get anywhere => atRoot || below;
+}
+
+/// What a measuring found: bytes, or with [unreadable] that the folders are
+/// there but macOS did not let them be listed. Bytes are null then, and also
+/// when there is nothing to measure.
+typedef _Measured = ({int? bytes, bool unreadable});
+
 /// Allocated blocks, each hard link once, never following a link, never
 /// crossing to another volume.
-int? _allocatedBytes(String home, List<String> relatives) {
+///
+/// A folder of the entry that may not be listed adds nothing, not even a
+/// zero. When none of them gave a number and one was refused, the entry is
+/// unreadable. A folder further down that may not be listed is only left out:
+/// the rest is still worth showing and clearing.
+_Measured _allocatedBytes(String home, List<String> relatives) {
   int? total;
+  var isRefused = false;
   final seen = <(int, int)>{};
   for (final relative in relatives) {
     if (verifyRoot(home, relative) != null) continue;
     final root = '$home/$relative';
     final facts = lstatPath(root);
     if (facts == null) continue;
-    total = (total ?? 0) + facts.allocatedBytes;
-    final stack = <String>[root];
-    while (stack.isNotEmpty) {
-      final dir = stack.removeLast();
-      List<FileSystemEntity> children;
-      try {
-        children = Directory(dir).listSync(followLinks: false);
-      } catch (_) {
-        continue; // Unreadable or gone meanwhile: counts as nothing.
-      }
-      for (final child in children) {
-        final childFacts = lstatPath(child.path);
-        if (childFacts == null) continue;
-        if (childFacts.device != facts.device) continue;
-        if (childFacts.isDirectory) {
-          total = total! + childFacts.allocatedBytes;
-          stack.add(child.path);
+    final refused = _Refused();
+    final bytes = _allocatedUnder(root, facts, seen, refused);
+    if (refused.atRoot) {
+      isRefused = true;
+      continue;
+    }
+    total = (total ?? 0) + bytes;
+  }
+  return total == null && isRefused
+      ? (bytes: null, unreadable: true)
+      : (bytes: total, unreadable: false);
+}
+
+/// The same for fixed folders outside the home folder, which belong to
+/// macOS: each has to be a real folder, whoever owns it. Only for showing a
+/// size; nothing there is ever touched.
+///
+/// macOS lets an app without Full Disk Access see that such a folder is
+/// there, but not list it or anything in it. A refusal anywhere makes the
+/// whole size unknown: a sum of the rest would be a number that is too small,
+/// and below the threshold it would hide what it is about.
+_Measured _allocatedOutside(List<String> roots) {
+  int? total;
+  final refused = _Refused();
+  final seen = <(int, int)>{};
+  for (final root in roots) {
+    final facts = lstatPath(root);
+    if (facts == null || !facts.isDirectory) continue;
+    total = (total ?? 0) + _allocatedUnder(root, facts, seen, refused);
+  }
+  return refused.anywhere
+      ? (bytes: null, unreadable: true)
+      : (bytes: total, unreadable: false);
+}
+
+/// What the folder [root] with the facts [facts] and everything in it takes
+/// up. A file with several names counts once among all the folders that
+/// share [seen]. A folder that is gone meanwhile counts as nothing; one that
+/// macOS does not let be listed counts as nothing too, but [refused] then
+/// says where that happened.
+int _allocatedUnder(
+  String root,
+  StatFacts facts,
+  Set<(int, int)> seen, [
+  _Refused? refused,
+]) {
+  var total = facts.allocatedBytes;
+  final stack = <String>[root];
+  while (stack.isNotEmpty) {
+    final dir = stack.removeLast();
+    List<FileSystemEntity> children;
+    try {
+      children = Directory(dir).listSync(followLinks: false);
+    } on FileSystemException catch (error) {
+      if (refused != null && _isRefusal(error)) {
+        if (dir == root) {
+          refused.atRoot = true;
         } else {
-          if (childFacts.hardLinks > 1 &&
-              !seen.add((childFacts.device, childFacts.inode))) {
-            continue;
-          }
-          total = total! + childFacts.allocatedBytes;
+          refused.below = true;
         }
+      }
+      continue;
+    } catch (_) {
+      continue;
+    }
+    for (final child in children) {
+      final childFacts = lstatPath(child.path);
+      if (childFacts == null) continue;
+      if (childFacts.device != facts.device) continue;
+      if (childFacts.isDirectory) {
+        total += childFacts.allocatedBytes;
+        stack.add(child.path);
+      } else {
+        if (childFacts.hardLinks > 1 &&
+            !seen.add((childFacts.device, childFacts.inode))) {
+          continue;
+        }
+        total += childFacts.allocatedBytes;
       }
     }
   }
@@ -1422,6 +1960,48 @@ Future<void> clearIsolate(
     if (root.removeRoot && !stop) {
       state.deleteDirectory(path, facts);
     }
+  }
+  progress.send({
+    'done': {
+      'files': state.files,
+      'bytes': state.bytes,
+      'left': state.left,
+      'reasons': state.reasons.toList(),
+      'stopped': stop,
+    },
+  });
+  control.close();
+}
+
+/// Deletes old versions of a program in an isolate, each a single file.
+/// Right before every one it looks at everything again: the folder, which
+/// version is the current one, and the file itself, which has to be the very
+/// one that was checked. Listens for 'stop'.
+Future<void> clearVersionsIsolate(
+  (
+    SendPort,
+    String home,
+    VersionFiles versions,
+    List<OldVersion> files,
+    int quietBefore,
+  )
+  request,
+) async {
+  final (progress, home, versions, files, quietBefore) = request;
+  final control = ReceivePort();
+  progress.send({'port': control.sendPort});
+  var stop = false;
+  control.listen((message) {
+    if (message == 'stop') stop = true;
+  });
+
+  final state = _DeleteState(progress, () => stop);
+  for (final file in files) {
+    // Lets a stop arrive between two files.
+    await Future<void>.delayed(Duration.zero);
+    if (stop) break;
+    state.deleteVersion(home, versions, file, quietBefore);
+    progress.send({'files': state.files, 'bytes': state.bytes});
   }
   progress.send({
     'done': {
@@ -1537,6 +2117,58 @@ class _DeleteState {
           _trouble(error);
         }
       }
+    }
+  }
+
+  /// Deletes the single file [file], an old version of [versions], unless
+  /// anything about it is no longer as it was checked. Whatever stays is
+  /// counted.
+  void deleteVersion(
+    String home,
+    VersionFiles versions,
+    OldVersion file,
+    int quietBefore,
+  ) {
+    final path = '$home/${file.relative}';
+    // The whole search again: without a folder of the user or a link that
+    // says which version is in use, nothing goes.
+    final search = findOldVersions(home, versions);
+    if (search.trouble != null) {
+      left++;
+      reasons.add('unsafe');
+      return;
+    }
+    OldVersion? now;
+    for (final found in search.found) {
+      if (found.relative == file.relative) now = found;
+    }
+    if (now == null) {
+      // Gone meanwhile, which is fine. Or no old version any more: the link
+      // leads to it now, or it has a second name.
+      if (lstatPath(path) != null) {
+        left++;
+        reasons.add('unsafe');
+      }
+      return;
+    }
+    if (now.device != file.device || now.inode != file.inode) {
+      // Another file took the name of the one that was checked.
+      left++;
+      reasons.add('unsafe');
+      return;
+    }
+    if (now.changedAt > quietBefore) {
+      // Somebody is writing to it again.
+      left++;
+      reasons.add('busy');
+      return;
+    }
+    try {
+      File(path).deleteSync();
+      files++;
+      bytes += now.bytes;
+    } catch (error) {
+      _trouble(error);
     }
   }
 

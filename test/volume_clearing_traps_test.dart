@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cuddly_waffle/services/volume_service.dart';
+import 'package:cuddly_waffle/services/volume_stat.dart';
 import 'package:cuddly_waffle/ui/volume_model.dart';
 
 /// Clears every entry in a made-up home full of traps, and compares
@@ -77,13 +78,22 @@ void setTraps(String dir) {
 }
 
 /// The real clearing with the real lsof. Its clock is an hour ahead: what
-/// was written a moment ago stays in the cache of photo analysis, and
-/// everything here was.
+/// was written a moment ago stays in the cache of photo analysis and among
+/// the versions of Claude Code, and everything here was.
+///
+/// Whether Chrome runs on the Mac that runs the tests must not decide them:
+/// its programs have no known executable here.
 VolumeService newService() => VolumeService.forTesting(
   home: home,
   folder: Directory('${top.path}/store'),
   docker: () async => null,
   processes: (_) async => const [ProcessLine(pid: 1, line: '/sbin/launchd')],
+  executable: (pid) {
+    final executable = executableOf(pid);
+    return executable != null && executable.contains('/Google Chrome.app/')
+        ? null
+        : executable;
+  },
   now: () => DateTime.now().add(const Duration(hours: 1)),
 );
 
@@ -126,6 +136,17 @@ void main() {
       '.cache/uv-not/keep',
       '.bun/install/global/keep',
       '.bun/bin/bun',
+      // What matters of Chrome lies beside its cache, not in it.
+      'Library/Application Support/Google/Chrome/Default/Bookmarks',
+      'Library/Caches/Google/Chrome Beta/keep',
+      'Library/Caches/Google/Chrome-headless/keep',
+      'Library/Caches/Google/keep',
+      'Library/Caches/camoufox-profiles/keep',
+      '.cache/puppeteer-extra/keep',
+      '.local/bin/tool',
+      '.local/share/claude/settings.json',
+      '.local/share/other/versions/2.1.300',
+      '.local/state/claude/locks/2.1.300.lock',
     ]) {
       put('$home/$path', 'keep $path');
     }
@@ -150,8 +171,8 @@ void main() {
   group('the cache goes, nothing else changes:', () {
     for (final entry in volumeCatalog) {
       if (entry.group != VolumeGroup.clearNow) continue;
-      // Not the folder but some folders in it: see the test below.
-      if (entry.nested != null) continue;
+      // Not the folder but some folders or files in it: see the tests below.
+      if (entry.nested != null || entry.versions != null) continue;
       test(entry.id, () async {
         final caches = [
           for (final path in entry.paths) '$home/$path',
@@ -235,6 +256,110 @@ void main() {
     final run = await clear(entry.id);
     expect(run.phase, ClearPhase.refused);
     expect(run.trouble, ClearTrouble.unsafePath);
+    expect(snapshot(const []), before);
+  });
+
+  test('Claude Code: the old versions go, the folder around them does not '
+      'change, whatever else lies in it', () async {
+    final entry = entryOf('claude-code')!;
+    final versions = entry.versions!;
+    final folder = '$home/${versions.folder}';
+    put('$folder/2.1.356', 'the current version');
+    Link('$home/${versions.current}').createSync('$folder/2.1.356');
+    // Everything a cache may hold at its worst, right among the versions,
+    // and a version that has a second name outside.
+    setTraps(folder);
+    shell("ln '$outside/precious/a.txt' '$folder/2.1.352'");
+    // Before the old versions exist: afterwards the world must look like
+    // this again.
+    final before = snapshot(const []);
+    expect(before, contains('versions/2.1.356'));
+    expect(before, contains('versions/2.1.352'));
+
+    for (final old in ['2.1.353', '2.1.354', '2.0.9']) {
+      put('$folder/$old', 'an old version');
+    }
+    expect(snapshot(const []), isNot(before));
+
+    final run = await clear(entry.id);
+    expect(run.phase, ClearPhase.done, reason: '${run.trouble} ${run.usedBy}');
+    expect(run.deletedFiles, 3);
+    expect(run.leftBehind, 0, reason: '${run.leftReasons}');
+    expect(run.skippedInUse, 0);
+    expect(snapshot(const []), before);
+  });
+
+  test('Claude Code: a link with the name of a version stops the whole '
+      'entry', () async {
+    final versions = entryOf('claude-code')!.versions!;
+    final folder = '$home/${versions.folder}';
+    put('$folder/2.1.356', 'the current version');
+    put('$folder/2.1.353', 'an old version');
+    Link('$home/${versions.current}').createSync('$folder/2.1.356');
+    Link('$folder/2.1.300').createSync('$outside/precious/a.txt');
+    final before = snapshot(const []);
+    final run = await clear('claude-code');
+    expect(run.phase, ClearPhase.refused);
+    expect(run.trouble, ClearTrouble.unsafePath);
+    expect(snapshot(const []), before);
+  });
+
+  test('Claude Code: without the link that says which version is in use, '
+      'nothing changes', () async {
+    final versions = entryOf('claude-code')!.versions!;
+    final folder = '$home/${versions.folder}';
+    for (final version in ['2.1.353', '2.1.354', '2.1.356']) {
+      put('$folder/$version', 'a version');
+    }
+    // No link, then one to a version that is not there, then one that leads
+    // out of the folder.
+    for (final target in [null, '$folder/2.1.999', '$outside/precious/a.txt']) {
+      final link = Link('$home/${versions.current}');
+      if (FileSystemEntity.typeSync(link.path, followLinks: false) !=
+          FileSystemEntityType.notFound) {
+        link.deleteSync();
+      }
+      if (target != null) link.createSync(target, recursive: true);
+      final before = snapshot(const []);
+      final run = await clear('claude-code');
+      expect(run.phase, ClearPhase.refused, reason: '$target');
+      expect(run.trouble, ClearTrouble.currentUnknown, reason: '$target');
+      expect(snapshot(const []), before, reason: '$target');
+    }
+  });
+
+  test('places outside the home folder are never cleared, whatever lies in '
+      'them', () async {
+    put('${top.path}/slash/private/tmp/left-by-a-script/data', 'still needed');
+    final models = entryOf(VolumeEntry.appleIntelligenceId)!.outside!.roots;
+    for (final root in models) {
+      put('${top.path}/slash$root/purpose_auto/model.bin', 'of macOS');
+    }
+    final before = snapshot(const []);
+    for (final entry in volumeCatalog) {
+      if (entry.outside == null) continue;
+      final service = VolumeService.forTesting(
+        home: home,
+        outside: '${top.path}/slash',
+        macOS: 15,
+        folder: Directory('${top.path}/store'),
+        docker: () async => null,
+        open: (_) async {},
+      );
+      expect(
+        () => service.startClear(entry.id),
+        throwsArgumentError,
+        reason: entry.id,
+      );
+      // Measuring and showing them changes nothing either.
+      await service.openTab();
+      while (service.measuring.isNotEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      await service.revealInFinder(entry.id);
+      service.closeTab();
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 100));
     expect(snapshot(const []), before);
   });
 

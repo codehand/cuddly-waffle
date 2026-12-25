@@ -344,6 +344,12 @@ class Translations$macos$vi {
 
 	/// vi: 'Thùng rác'
 	String get trash => 'Thùng rác';
+
+	/// vi: 'Apple Intelligence & Siri'
+	String get appleIntelligenceAndSiri => 'Apple Intelligence & Siri';
+
+	/// vi: 'Công cụ viết'
+	String get writingTools => 'Công cụ viết';
 }
 
 // Path: background
@@ -1209,6 +1215,12 @@ class Translations$volume$vi {
 		'photo-analysis': 'Bản sao dở dang của phân tích ảnh macOS',
 		'simulators': 'Máy ảo iOS của Xcode',
 		'docker': 'Docker',
+		'chrome': 'Bộ nhớ đệm Chrome',
+		'puppeteer': 'Trình duyệt của Puppeteer',
+		'camoufox': 'Trình duyệt của Camoufox',
+		'claude-code': 'Bản cũ của Claude Code',
+		'tmp': 'Thư mục lớn trong /private/tmp',
+		'apple-intelligence': 'Model của Apple Intelligence',
 	};
 	Map<String, String> get entryObject => {
 		'go-build': 'bộ nhớ đệm build của Go',
@@ -1234,6 +1246,12 @@ class Translations$volume$vi {
 		'photo-analysis': 'bản sao dở dang của phân tích ảnh macOS',
 		'simulators': 'máy ảo iOS của Xcode',
 		'docker': 'Docker',
+		'chrome': 'bộ nhớ đệm Chrome',
+		'puppeteer': 'trình duyệt của Puppeteer',
+		'camoufox': 'trình duyệt của Camoufox',
+		'claude-code': 'bản cũ của Claude Code',
+		'tmp': 'thư mục lớn trong /private/tmp',
+		'apple-intelligence': 'model của Apple Intelligence',
 	};
 	Map<String, String> get consequence => {
 		'go-build': 'Go build lại từ đầu; lần build sau chậm hơn.',
@@ -1259,6 +1277,12 @@ class Translations$volume$vi {
 		'photo-analysis': 'Chỉ xoá những bản sao model mà phần phân tích ảnh của macOS tạo dở rồi bỏ lại; trong đó không có ảnh hay tài liệu nào. Model đã hoàn tất được giữ nguyên, và bản sao nào đang được dùng hoặc vừa được ghi thì để lại.',
 		'simulators': 'Là các máy ảo iOS cùng dữ liệu trong đó. Xoá máy không dùng trong Xcode; lệnh "xcrun simctl delete unavailable" chỉ xoá những máy mà bản Xcode này không còn hỗ trợ.',
 		'docker': 'Image đã xoá thì phải build hay pull lại khi cần.',
+		'chrome': 'Chrome tải lại trang và hình ảnh khi cần; lúc đầu các trang mở chậm hơn một chút. Dấu trang, lịch sử và mật khẩu không nằm ở đây. Hãy thoát Chrome trước khi dọn.',
+		'puppeteer': 'Xoá an toàn, nhưng trước lần chạy sau bạn phải chạy "npx puppeteer browsers install" để tải lại trình duyệt.',
+		'camoufox': 'Xoá an toàn, nhưng trước lần chạy sau bạn phải chạy "python3 -m camoufox fetch" để tải lại trình duyệt.',
+		'claude-code': 'Chỉ xoá những bản Claude Code cũ không còn dùng. Bản mà lệnh claude đang trỏ tới được giữ nguyên, và bản nào đang chạy hoặc vừa được ghi thì để lại. Claude Code không cần đến các bản cũ; muốn quay lại một bản cũ thì phải cài lại.',
+		'tmp': 'Là những thư mục mà chương trình và script để lại trong /private/tmp. App này không xoá chúng, vì không biết được còn script nào cần đến hay không. Hãy xem trong Finder rồi tự xoá những thư mục bạn biết chắc là không cần nữa. macOS cũng tự xoá ở đó những tệp đã hơn ba ngày không ai đọc hay sửa.',
+		'apple-intelligence': 'macOS tự xoá các model này khi cần chỗ trống, nên sau khi tắt, con số ở đây có thể vẫn giữ nguyên một thời gian.',
 	};
 
 	/// vi: 'Trong máy ảo của OrbStack'
@@ -1493,6 +1517,34 @@ class Translations$volume$vi {
 	String copiesKept({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('vi'))(n,
 		other: 'Giữ lại ${count} bản sao đang được dùng hoặc vừa được ghi.',
 	);
+
+	/// vi: 'Chưa dọn: các bản cũ này đang chạy hoặc vừa được ghi. Đóng những phiên Claude Code đang dùng chúng rồi thử lại.'
+	String get versionsBusy => 'Chưa dọn: các bản cũ này đang chạy hoặc vừa được ghi. Đóng những phiên Claude Code đang dùng chúng rồi thử lại.';
+
+	/// vi: '(other) {Giữ lại {count} bản đang chạy hoặc vừa được ghi.}'
+	String versionsKept({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('vi'))(n,
+		other: 'Giữ lại ${count} bản đang chạy hoặc vừa được ghi.',
+	);
+
+	/// vi: 'Không xác định được lệnh claude đang trỏ tới bản nào, nên chưa dọn gì cả.'
+	String get currentUnknown => 'Không xác định được lệnh claude đang trỏ tới bản nào, nên chưa dọn gì cả.';
+
+	/// vi: 'Thư mục từ {size} trở lên'
+	String largeFolders({required Object size}) => 'Thư mục từ ${size} trở lên';
+
+	/// vi: '(other) {Xem thêm {count} thư mục, {size}}'
+	String moreFolders({required num n, required Object count, required Object size}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('vi'))(n,
+		other: 'Xem thêm ${count} thư mục, ${size}',
+	);
+
+	/// vi: 'Không dùng Apple Intelligence? Tắt trong {systemSettings} › {pane}. Khi đó các tính năng cần đến nó, như "{writingTools}" và Image Playground, sẽ ngừng hoạt động.'
+	String appleIntelligenceAdvice({required Object systemSettings, required Object pane, required Object writingTools}) => 'Không dùng Apple Intelligence? Tắt trong ${systemSettings} › ${pane}. Khi đó các tính năng cần đến nó, như "${writingTools}" và Image Playground, sẽ ngừng hoạt động.';
+
+	/// vi: 'macOS không cho brainrot xem bên trong các thư mục này, nên không biết model của Apple Intelligence đang chiếm bao nhiêu. Khi Apple Intelligence đang bật, chúng thường chiếm vài GB; khi đã tắt, macOS tự xoá chúng lúc cần chỗ trống.'
+	String get appleIntelligenceUnmeasured => 'macOS không cho brainrot xem bên trong các thư mục này, nên không biết model của Apple Intelligence đang chiếm bao nhiêu. Khi Apple Intelligence đang bật, chúng thường chiếm vài GB; khi đã tắt, macOS tự xoá chúng lúc cần chỗ trống.';
+
+	/// vi: 'brainrot không đọc được thư mục này, nên chưa biết ở đây có bao nhiêu.'
+	String get unreadableFolder => 'brainrot không đọc được thư mục này, nên chưa biết ở đây có bao nhiêu.';
 }
 
 // Path: ui.group
@@ -1646,6 +1698,9 @@ class Translations$volume$groupTitle$vi {
 
 	/// vi: 'Cần bạn xem trước'
 	String get reviewFirst => 'Cần bạn xem trước';
+
+	/// vi: 'Chỉ macOS dọn được'
+	String get advice => 'Chỉ macOS dọn được';
 }
 
 // Path: volume.groupMeaning
@@ -1661,6 +1716,9 @@ class Translations$volume$groupMeaning$vi {
 
 	/// vi: 'Chứa dữ liệu hoặc thứ phải cài lại thủ công; xem rồi dọn trong app của nó.'
 	String get reviewFirst => 'Chứa dữ liệu hoặc thứ phải cài lại thủ công; xem rồi dọn trong app của nó.';
+
+	/// vi: 'App này không bao giờ xoá những tệp này và không tính chúng vào phần dọn được.'
+	String get advice => 'App này không bao giờ xoá những tệp này và không tính chúng vào phần dọn được.';
 }
 
 // Path: volume.dockerPruneMeaning
