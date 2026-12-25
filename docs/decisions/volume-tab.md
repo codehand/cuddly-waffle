@@ -19,7 +19,10 @@ groups, measured with lstat and cleared only through many checks.
   the home folder, hard-coded in the catalog. No path ever comes from
   the interface, a stored file or the output of a tool. Clearing is
   asked for by entry id. (Images of Docker have no path here; they go by
-  the names that Docker itself gives them, see below.) Four runtime expansions exist, all bounded and
+  the names that Docker itself gives them, see below.) There is one
+  exception, with limits of its own: the folders in which Unity projects
+  are looked for are chosen by the owner and stored, see "The `Library`
+  folders of Unity projects". Four runtime expansions exist, all bounded and
   re-verified like fixed paths: the children of `~/Library/Caches`
   ending in `.ShipIt` (one leftover folder per Electron app), the
   subfolders of `~/.npm/_npx`, which are independent of each other, the
@@ -196,6 +199,138 @@ groups, measured with lstat and cleared only through many checks.
     one that was checked. A version that became the current one in
     between, got a second name, was replaced under its name or written to
     stays and is counted as left behind.
+- **The `Library` folders of Unity projects** are the one entry without a
+  fixed place, and so the one exception to the rule that no path comes
+  from the interface or a stored file. Unity keeps what it imported and
+  compiled in `Library`, several gigabytes per project, and makes it
+  again at the next opening. A project can lie anywhere, and the list of
+  Unity Hub does not know them all: it was empty on a Mac with two
+  projects that had been built.
+  - *The exception, and its limits.* The owner chooses the folders to
+    look in, with the folder chooser of macOS; the app looks for projects
+    only inside them, to a limited depth, and never searches the whole
+    home folder. A chosen folder is all that comes from outside the
+    catalog. No path of a project does: the tab asks to clear a project
+    that the service found itself, and the service goes on with its own
+    copy of it. What is chosen is resolved once, so a choice made through
+    a link is stored as where the folder really is, as a path relative to
+    the home folder. From then on it is held to everything a fixed path is
+    held to, at every search and every clearing: a real folder, no link
+    anywhere between home and it, the volume of the home folder, owned by
+    the user. A stored file is trusted no more than the chooser: only
+    what has the shape of such a path is read from it, and the disk is
+    asked the rest.
+  - *What may not be chosen, and the tab says why.* The home folder
+    itself and every folder it lies in, compared as folders and not only
+    as names. Whatever lies outside the home folder or on another volume:
+    everything this app clears is in the home folder. `~/Library` and the
+    Trash with all that is in them: the first holds the data of every
+    program, much of it behind a question of macOS, and is itself a
+    folder called `Library`; the second needs Full Disk Access. Both in
+    any case of their letters, and again as folders. What is not a real
+    folder of the user. And a folder that macOS, or the permissions on
+    the way to it, do not let the app look at: that is said as what it
+    is, never as a folder that is missing.
+  - *Desktop, Documents and Downloads may be chosen.* macOS guards them,
+    so reading them can bring up its question, "brainrot would like to
+    access files in your Documents folder", perhaps not at the choice but
+    when the tab is opened after the next start. They are allowed all the
+    same, because people do keep their projects there and a tab that
+    cannot look there would be of no use to them; because the question
+    comes once, names the folder, and follows from a choice its reader
+    made in this very tab; and because a no costs nothing: the folder
+    then says "macOS did not allow it" beside its name and nothing in it
+    is searched. As with the cache of photo analysis, the search runs in
+    an isolate, where a question that waits holds up nothing, and the app
+    never opens a folder for itself that was closed to it. No entry of
+    the fixed catalog may point there; that test stays as it is.
+  - *What a project is.* A real folder that holds the real folders
+    `Assets` and `Packages`, a real folder `ProjectSettings` with the
+    regular file `ProjectVersion.txt` in it, and a real folder `Library`
+    of the user on the same volume. Every one of them is asked with
+    lstat: a link in the place of any of them and the folder is no
+    project, or has no `Library` to clear. No file of a project is ever
+    read.
+  - *The search.* From a chosen folder at most four folders down, through
+    real folders of the user on the volume of the home folder. No link is
+    followed. Folders whose name begins with a dot are not entered, and
+    neither is a photo library, which macOS guards with a question of its
+    own. Nothing is looked for inside a project: what lies in it belongs
+    to it. So several git worktrees of one project are separate projects,
+    each with a `Library` and a row of its own, and worktrees that a tool
+    keeps in a hidden folder inside a project are found only when that
+    folder is chosen. Four is enough for a folder of repositories with
+    worktrees and a `unity` folder in each.
+  - *What could not be read is not empty.* A chosen folder that is gone,
+    that macOS or its own permissions keep closed, or that is no longer a
+    real folder of the user says so beside its name and stays in the
+    list. The tab says that it found no project only where it could look
+    in at least one folder. A project whose `Library` may not be listed
+    has a row like every place that could not be read: it says so where
+    the size would stand, has no button, stands first and counts as
+    nothing that can be cleared. Asked to clear it all the same, the
+    service and the isolate both refuse: the app does not open a folder
+    for itself that was closed to it, as it would a read-only folder of
+    a cache.
+  - *Rows.* One row per project among "Dọn được ngay", by size, called by
+    as much of the end of its path as tells it from the others. Each is
+    cleared for itself, after the usual question, which names the project
+    and its folder and says that Unity makes `Library` again and that the
+    next opening is slow. There is no button for all of them, and
+    `startClear` refuses the id of the entry.
+  - *What goes.* Only what is inside `Library`, by the same isolate code
+    as every cache: the folder itself stays, links in it are removed as
+    links. `Assets`, `Packages`, `ProjectSettings`, `UserSettings`,
+    `Build`, `Logs`, `Temp` and everything else of the project are never
+    touched, and neither is a folder that is only called `Library`
+    somewhere else.
+  - *In use.* Refused while any program uses the project, not only its
+    `Library`: a file open or mapped anywhere in the folder of the
+    project, a working directory in it, or a command line that names it.
+    None of these asks for a window, so Unity in batch mode counts like
+    Unity on the screen: it holds its lock file and the databases of
+    `Library` open, works in the folder of the project, and is started
+    with its path. The services of macOS do not count, as everywhere, and
+    neither does this app, which may be measuring the project at that
+    moment.
+  - *The lock file.* `Temp/UnityLockfile` means that Unity has the project
+    open, but Unity leaves it behind when it crashes, and then it must not
+    block for good. A lock counts as left behind when all of this holds.
+    No program was found that uses the project, the lock file included:
+    a Unity that has the project open keeps this file open (what that
+    rests on stands under Consequences), and the table of open files
+    shows every program of the user. The lock is a
+    plain file of the user in a real `Temp` folder of the user: one that
+    somebody else made, or that stands behind a link, may be held where
+    this app cannot look. And neither the file nor the `Temp` folder
+    changed in the last ten minutes, so nobody clears in the minute after
+    a crash or while Unity is starting. Otherwise the clearing is refused,
+    and the dialog says to close Unity or to try again in ten minutes.
+    The lock is looked at before the programs are read, and the isolate
+    compares it once more: a lock that appeared or changed in between
+    means that Unity is opening the project, and nothing is deleted. The
+    app never opens, changes or removes the lock or anything else in
+    `Temp`.
+  - *Right before deleting* the isolate asks everything again, with the
+    folders that are chosen at that moment: the folder the project was
+    found in is still chosen and still passes every check; the project
+    lies in it no deeper than the search goes, behind no hidden folder
+    and inside no other project, so it is what a new search would find;
+    every folder between home and it is a real folder of the user; it
+    still is a Unity project; and the project and its `Library` are the
+    very folders that were found, by device and inode. The home folder is
+    never a project, whatever lies in it, and `~/Library` is never the
+    `Library` of one: both are refused by what they are, apart from every
+    other check, and a test makes a home folder that looks like a project
+    to prove it.
+  - *What is kept.* The chosen folders, relative to the home folder, in a
+    file of their own beside the stored measurement; "Xoá toàn bộ dữ
+    liệu" removes both. Names, paths and sizes of projects are kept in
+    memory only, like the names of images: they say what somebody works
+    on. The stored measurement has what all the rows take up together,
+    under the id of the entry, so that the headline is right at once; the
+    projects are looked for again every time the tab opens. Nothing about
+    a project is written to the log, only the kind of an error.
 - **The large folders of `/private/tmp`** are only shown: the app cannot
   know whether a script still needs one, and macOS removes files there
   itself once they were not read or changed for three days
@@ -276,7 +411,8 @@ groups, measured with lstat and cleared only through many checks.
   the background when older than an hour, and rows fill in as they
   finish. Leaving the tab kills the measuring isolates. Places under
   50 MB or missing stay out of the view. "Xoá toàn bộ dữ liệu" deletes
-  the stored measurement and touches no cache.
+  the stored measurement and the list of folders chosen for Unity
+  projects, and touches no cache and no project.
 - **Clearing, in this order.** The id must name a clearable entry; one
   clearing at a time. Every folder is verified: really a folder, no
   symbolic link anywhere between home and it, same device as home,
@@ -322,6 +458,22 @@ groups, measured with lstat and cleared only through many checks.
   surprises (OrbStack starts for any docker command), and some caches
   have no owning tool installed. Deleting verified folder contents is
   one behaviour, testable once.
+- Finding Unity projects without asking: the list of Unity Hub misses
+  projects, as said above. A walk through the whole home folder reads
+  everything its owner has, takes minutes, and runs into every question
+  macOS can ask. Spotlight knows where the files called
+  `ProjectVersion.txt` are, but only where it indexes, and its answer
+  would be one more path from the output of a tool.
+- Remembering the chosen folders as security-scoped bookmarks, which
+  follow a folder that is moved or renamed: they are for sandboxed apps,
+  and a path that changes by itself is the opposite of what the checks
+  want. A folder that moved is said to be gone, and is chosen again.
+- Clearing the `Library` of every project with one button: the price is
+  paid per project, at its next opening, so the question is asked per
+  project.
+- Reading `ProjectVersion.txt`, to show which Unity a project is for: a
+  nice word in the row, but the rule that no file of a project is read
+  is worth more.
 - `du` and Finder sizes: `du` forks a process per folder and reports in
   blocks anyway; lstat over ffi gives the same numbers, plus the owner,
   device and link facts the safety checks need.
@@ -406,6 +558,44 @@ groups, measured with lstat and cleared only through many checks.
   the layout of a folder that belongs to macOS.
 - One of the user's own folders in `/private/tmp` that cannot be listed
   is not among the large ones: nobody knows its size.
+- A Unity project that is not made of real folders is not seen: a copy
+  whose `Assets`, `Packages` or `ProjectSettings` are links to another
+  project, as some tools make for a second player, or one whose
+  `Library` is a link to another disk. Neither is a project deeper than
+  four folders below a chosen folder, or behind a hidden one; its folder
+  can be chosen itself.
+- A terminal that stands in the folder of a project, or an editor with
+  one of its files open, counts as using the project, although only
+  Unity is harmed by a `Library` that disappears. That is on the safe
+  side, and the dialog names the program.
+- A Unity that runs where the table of open files cannot look and whose
+  lock file the user made is not seen once the lock has stood for ten
+  minutes: started by root over a lock that a crash had left, or inside
+  a virtual machine that shares the folder without keeping the file
+  open on the Mac. Such a Unity loses its `Library` under it and has to
+  import the project again; what was not saved in it may be lost.
+- Unity that starts in the instant after the last look at the lock file
+  finds a `Library` that is being emptied. It has nothing unsaved yet and
+  imports the project again.
+- What a running Unity shows in the table of open files was not watched
+  for this change: no project was opened for it. That Unity keeps
+  `Temp/UnityLockfile` open rests on its program file for macOS, version
+  6000.7, which has the name of the lock beside the message that another
+  Unity has the project open and uses the file locks of the system, and
+  those hold only while the file is open. The rule does not rest on that
+  alone: a working directory in the project, the open databases of
+  `Library` and the command line are signs of their own.
+- Opening the tab searches the chosen folders and measures every
+  `Library` in them, each time, because nothing about the projects is
+  stored. With large projects that takes some seconds, in an isolate.
+- If the owner says no when macOS asks about Desktop, Documents or
+  Downloads, a folder chosen there stays in the list as "macOS did not
+  allow it" until it is taken off or the answer is changed in System
+  Settings. Whether macOS asks at all for a folder that was chosen in
+  its own folder chooser, and when, has not been tried in a build.
+- The folder chooser of macOS says "Cancel" in the language of macOS
+  for this app, while the message and the button that chooses are in the
+  language of the app.
 - The page builds afresh on every visit (staysAlive is false), so the
   chosen tab lives in `BackgroundTabs.current` for as long as the app
   runs, like a zoom level.

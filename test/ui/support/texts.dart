@@ -5,7 +5,13 @@ import 'package:cuddly_waffle/i18n/language.dart';
 import 'package:cuddly_waffle/ui/tabular_text.dart';
 import 'package:cuddly_waffle/ui/volume_model.dart';
 
-import '../volume_view_golden_test.dart' show sampleDocker, sampleFolders;
+import '../volume_view_golden_test.dart'
+    show
+        sampleClosedProject,
+        sampleDocker,
+        sampleFolders,
+        sampleProjects,
+        sampleSearchFolders;
 
 /// Every text on screen now: what is drawn, what screen readers say, and the
 /// tooltips, also of what lies outside the visible part of a list.
@@ -265,7 +271,11 @@ const List<String> untranslated = [
   'Claude', 'Android', 'Android Studio', 'iOS', 'Codex', 'codebase-memory',
   'Playwright', 'Docker', 'OrbStack', 'docker', 'Chrome', 'Puppeteer',
   'Camoufox', 'Claude Code', 'claude', 'npx puppeteer browsers install',
-  'python3 -m camoufox fetch', //
+  'python3 -m camoufox fetch', 'npx camoufox-js fetch', 'camoufox-js',
+  'Python', //
+  // Unity, the folders of its projects and the file that says one is open
+  'Unity', 'Library', 'Assets', 'Packages', 'ProjectSettings', 'UserSettings',
+  'Build', 'Temp/UnityLockfile', '~/Library', //
   // A place outside the home folder, and what macOS 15 calls its own things
   '/private/tmp', 'Apple Intelligence', 'Siri', 'Image Playground',
 ];
@@ -277,7 +287,7 @@ final List<String> madeUpNames = [
   'NoSQLBooster for MongoDB', 'Notes', 'Spotify', 'Preview',
   'System Settings', 'AcmeMac', 'Activity Monitor',
   'Adobe Photoshop Lightroom Classic (Beta)', 'QuilloAgent', 'ChatGPT',
-  'OrbStack Helper', 'node', 'python3.12', 'latest', //
+  'OrbStack Helper', 'node', 'python3.12', 'latest', 'Code Helper', //
   'acme-shop-web-1', 'acme-shop-web-2', 'acme-shop-web:old', 'xyz', 'x', //
   for (final entry in volumeCatalog) ...[
     for (final path in entry.paths) '~/$path',
@@ -289,4 +299,11 @@ final List<String> madeUpNames = [
   ],
   for (final image in sampleDocker.images) ...[image.title, ...image.names],
   for (final folder in sampleFolders) folder.name,
+  // The made-up Unity projects: their folders, and what their rows call them.
+  for (final folder in sampleSearchFolders) '~/$folder',
+  for (final project in [...sampleProjects, sampleClosedProject]) ...[
+    '~/${project.relative}',
+    '~/${project.library}',
+  ],
+  ...unityTitles([...sampleProjects, sampleClosedProject]).values,
 ];

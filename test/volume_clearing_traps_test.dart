@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cuddly_waffle/services/volume_service.dart';
@@ -83,28 +84,88 @@ void setTraps(String dir) {
 ///
 /// Whether Chrome runs on the Mac that runs the tests must not decide them:
 /// its programs have no known executable here.
-VolumeService newService() => VolumeService.forTesting(
-  home: home,
-  folder: Directory('${top.path}/store'),
-  docker: () async => null,
-  processes: (_) async => const [ProcessLine(pid: 1, line: '/sbin/launchd')],
-  executable: (pid) {
-    final executable = executableOf(pid);
-    return executable != null && executable.contains('/Google Chrome.app/')
-        ? null
-        : executable;
-  },
-  now: () => DateTime.now().add(const Duration(hours: 1)),
-);
+///
+/// The folder chooser answers with [choices], one after the other.
+VolumeService newService({List<String> choices = const []}) {
+  final answers = [...choices];
+  return VolumeService.forTesting(
+    home: home,
+    folder: Directory('${top.path}/store'),
+    chooseFolder: (_, _) async => answers.isEmpty ? null : answers.removeAt(0),
+    docker: () async => null,
+    processes: (_) async => const [ProcessLine(pid: 1, line: '/sbin/launchd')],
+    executable: (pid) {
+      final executable = executableOf(pid);
+      return executable != null && executable.contains('/Google Chrome.app/')
+          ? null
+          : executable;
+    },
+    now: () => DateTime.now().add(const Duration(hours: 1)),
+  );
+}
 
-Future<ClearRun> clear(String id) async {
-  final run = newService().startClear(id);
+Future<ClearRun> ended(ClearRun run) async {
   final until = DateTime.now().add(const Duration(seconds: 60));
   while (!run.isFinished) {
-    expect(DateTime.now().isBefore(until), isTrue, reason: '$id never ended');
+    expect(DateTime.now().isBefore(until), isTrue, reason: 'never ended');
     await Future<void>.delayed(const Duration(milliseconds: 20));
   }
   return run;
+}
+
+Future<ClearRun> clear(String id) => ended(newService().startClear(id));
+
+/// A service whose owner chose [folders] with the folder chooser, and that
+/// has looked for Unity projects in them.
+Future<VolumeService> searching(List<String> folders) async {
+  final service = newService(choices: folders);
+  for (var left = folders.length; left > 0; left--) {
+    await service.addSearchFolder(message: 'Choose', button: 'Choose');
+  }
+  while (service.measuring.isNotEmpty) {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+  return service;
+}
+
+/// What makes a folder a Unity project, and what somebody keeps in one.
+void putProject(String path) {
+  for (final inside in [
+    'Assets/Scenes/Main.unity',
+    'Assets/Scripts/Player.cs',
+    'Packages/manifest.json',
+    'ProjectSettings/ProjectVersion.txt',
+    'ProjectSettings/ProjectSettings.asset',
+    'UserSettings/EditorUserSettings.asset',
+    'Build/game.app/Contents/MacOS/game',
+    'Logs/Editor.log',
+  ]) {
+    put('$path/$inside', 'keep $inside');
+  }
+}
+
+/// The deleting of a Unity project's Library on its own, as if everything
+/// before it had let [project] through, with [chosen] as the chosen folders.
+/// Answers with what it reports at the end.
+Future<Map<dynamic, dynamic>> deleting(
+  UnityProject project,
+  List<String> chosen,
+) async {
+  final port = ReceivePort();
+  final done = port.firstWhere(
+    (message) => message is Map && message['done'] != null,
+  );
+  await clearUnityIsolate((
+    port.sendPort,
+    home,
+    chosen,
+    entryOf(VolumeEntry.unityId)!.projects!,
+    project,
+    unityLockAt('$home/${project.relative}'),
+  ));
+  final result = (await done as Map)['done'] as Map;
+  port.close();
+  return result;
 }
 
 void main() {
@@ -171,8 +232,13 @@ void main() {
   group('the cache goes, nothing else changes:', () {
     for (final entry in volumeCatalog) {
       if (entry.group != VolumeGroup.clearNow) continue;
-      // Not the folder but some folders or files in it: see the tests below.
-      if (entry.nested != null || entry.versions != null) continue;
+      // Not the folder but some folders or files in it, or folders that
+      // their owner chose: see the tests below.
+      if (entry.nested != null ||
+          entry.versions != null ||
+          entry.projects != null) {
+        continue;
+      }
       test(entry.id, () async {
         final caches = [
           for (final path in entry.paths) '$home/$path',
@@ -328,6 +394,176 @@ void main() {
     }
   });
 
+  test('Unity: what is inside Library goes with every trap in it, the '
+      'project and everything around it do not change', () async {
+    final project = '$home/Projects/space-game';
+    putProject(project);
+    // Neighbours with nearly the name, and folders called Library further
+    // in, which belong to the project.
+    for (final path in [
+      'Library2/keep',
+      'LibraryBackup/keep',
+      'Library.meta',
+      'Assets/Library/keep',
+      'Assets/Plugins/Library/native.bundle',
+      'Build/Library/keep',
+      '.git/HEAD',
+    ]) {
+      put('$project/$path', 'keep $path');
+    }
+    // Beside it: another project, which nobody asked about, and a folder
+    // that is only called Library.
+    putProject('$home/Projects/racing');
+    put('$home/Projects/racing/Library/ArtifactDB', 'of the other project');
+    put('$home/Projects/Library/books.db', 'not of Unity');
+    final library = '$project/Library';
+    Directory(library).createSync();
+    setTraps(library);
+    final before = snapshot([library]);
+    expect(before, contains('precious/a.txt'));
+    expect(before, contains('racing/Library/ArtifactDB'));
+    expect(before, contains('space-game/Assets/Library/keep'));
+
+    final service = await searching(['$home/Projects']);
+    expect(
+      [for (final found in service.unityProjects!) found.relative]..sort(),
+      ['Projects/racing', 'Projects/space-game'],
+    );
+    final run = await ended(
+      service.startUnityClear(
+        service.unityProjects!.singleWhere(
+          (found) => found.relative == 'Projects/space-game',
+        ),
+      ),
+    );
+    expect(run.phase, ClearPhase.done, reason: '${run.trouble} ${run.usedBy}');
+    expect(run.leftBehind, 0, reason: '${run.leftReasons}');
+    expect(snapshot([library]), before);
+    expect(Directory(library).existsSync(), isTrue);
+    expect(Directory(library).listSync(followLinks: false), isEmpty);
+  });
+
+  test('Unity: a Library that is closed to the app is not opened to clear '
+      'it', () async {
+    final project = '$home/Projects/space-game';
+    putProject(project);
+    put('$project/Library/ArtifactDB', 'of Unity');
+    final service = await searching(['$home/Projects']);
+    final found = service.unityProjects!.single;
+    expect(found.isUnreadable, isFalse);
+    // Closed after the look, as macOS may close a folder at any time.
+    shell("chmod 000 '$project/Library'");
+    final before = snapshot(const []);
+    final run = await ended(service.startUnityClear(found));
+    expect(run.phase, ClearPhase.refused);
+    expect(run.trouble, ClearTrouble.unreadable);
+    // The deleting on its own leaves it closed as well.
+    final result = await deleting(found, ['Projects']);
+    expect(result['files'], 0);
+    expect(result['left'], 1);
+    expect(result['reasons'], ['permission']);
+    expect(snapshot(const []), before);
+    expect(lstatPath('$project/Library')!.mode & 0x1FF, 0);
+  });
+
+  test("Unity: a Library that is not Unity's is never cleared, above all "
+      '~/Library itself', () async {
+    // A home folder with everything a Unity project has, and beside it the
+    // folder that holds the data of every program.
+    for (final path in [
+      'Assets/a.txt',
+      'Packages/manifest.json',
+      'ProjectSettings/ProjectVersion.txt',
+      'Library/Application Support/Notes/notes.db',
+      'Library/Mail/V10/keep',
+    ]) {
+      put('$home/$path', 'keep $path');
+    }
+    // Folders called Library that no Unity made: with nothing of a project
+    // beside them, with half of one, and in the folder of the projects.
+    put('$home/Projects/tool/Library/index.db', 'not of Unity');
+    put('$home/Projects/half/Assets/a.txt', 'keep');
+    put('$home/Projects/half/Packages/manifest.json', 'keep');
+    put('$home/Projects/half/ProjectSettings/other.asset', 'keep');
+    put('$home/Projects/half/Library/keep', 'not of Unity');
+    put('$home/Projects/Library/books.db', 'not of Unity');
+    put('$home/Music/Library/keep', 'not of Unity');
+    // A project whose Library is a link to what must survive, and links to
+    // the home folder and to its Library.
+    putProject('$home/Projects/linked');
+    Link('$home/Projects/linked/Library').createSync('$outside/precious');
+    Link('$home/Projects/to-home').createSync(home);
+    Link('$home/Projects/to-library').createSync('$home/Library');
+    final before = snapshot(const []);
+    expect(before, contains('Library/Application Support/Notes/notes.db'));
+
+    // The home folder, its Library and what stands above or outside are
+    // not taken, by whatever way the chooser got there.
+    for (final chosen in [
+      home,
+      '$home/Library',
+      '$home/Library/Application Support',
+      '$home/Projects/to-home',
+      '$home/Projects/to-library',
+      top.path,
+      outside,
+      '/',
+    ]) {
+      final refusing = newService(choices: [chosen]);
+      await refusing.addSearchFolder(message: 'Choose', button: 'Choose');
+      expect(refusing.searchFolders, isEmpty, reason: chosen);
+      expect(refusing.folderRefusal, isNotNull, reason: chosen);
+    }
+
+    // The folders that may be chosen hold no Unity project with a Library.
+    final service = await searching(['$home/Projects', '$home/Music']);
+    expect(service.searchFolders, ['Projects', 'Music']);
+    expect(service.unityProjects, isEmpty);
+
+    // Whatever is made up as a project, with the real numbers of the
+    // folders it names: the service refuses it, and so does the deleting
+    // when it is asked directly, with whatever is made up as chosen.
+    final homeFacts = lstatPath(home)!;
+    for (final (folder, relative) in [
+      ('', ''),
+      ('.', '.'),
+      ('Library', 'Library'),
+      ('Projects', ''),
+      ('Projects', 'Projects/..'),
+      ('Projects', 'Projects/to-home'),
+      ('Projects', 'Projects/to-library'),
+      ('Projects', 'Projects'),
+      ('Projects', 'Projects/tool'),
+      ('Projects', 'Projects/half'),
+      ('Projects', 'Projects/linked'),
+      ('Music', 'Music'),
+    ]) {
+      final root = relative.isEmpty ? home : '$home/$relative';
+      final forged = UnityProject(
+        folder: folder,
+        relative: relative,
+        device: homeFacts.device,
+        inode: (statFollowing(root) ?? homeFacts).inode,
+        libraryInode: (statFollowing('$root/Library') ?? homeFacts).inode,
+        bytes: 1 << 30,
+      );
+      final run = await ended(service.startUnityClear(forged));
+      expect(run.phase, ClearPhase.refused, reason: '$folder, $relative');
+      expect(run.trouble, ClearTrouble.unsafePath);
+      for (final chosen in [
+        ['Projects', 'Music'],
+        [folder],
+        ['', '.', '..', 'Library', 'Projects', 'Music', relative],
+      ]) {
+        final result = await deleting(forged, chosen);
+        expect(result['files'], 0, reason: '$folder, $relative, $chosen');
+        expect(result['left'], 1, reason: '$folder, $relative, $chosen');
+        expect(result['reasons'], ['unsafe']);
+      }
+    }
+    expect(snapshot(const []), before);
+  });
+
   test('places outside the home folder are never cleared, whatever lies in '
       'them', () async {
     put('${top.path}/slash/private/tmp/left-by-a-script/data', 'still needed');
@@ -384,6 +620,8 @@ void main() {
       'Documents',
       'GO-BUILD',
       'go-build ',
+      // The projects of Unity are cleared one by one, never by this id.
+      VolumeEntry.unityId,
     ]) {
       expect(
         () => newService().startClear(id),

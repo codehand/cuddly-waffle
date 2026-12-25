@@ -25,6 +25,12 @@ import 'volume_stat.dart';
 /// The few places outside the home folder are only measured and shown. The
 /// constructor takes the folder that stands for `/` as well, so that a test
 /// has its own /private/tmp, and without one none of them is looked at.
+///
+/// One kind of folder has no fixed place: the `Library` of a Unity project.
+/// The owner chooses the folders to look in, with the folder chooser of
+/// macOS. That is the only path that ever comes from outside the catalog,
+/// and it is held to more than a fixed one: see [examineChoice] and
+/// [verifyUnityProject].
 class VolumeService extends ChangeNotifier {
   static VolumeService? _instance;
   static VolumeService get instance => _instance ??= VolumeService._app();
@@ -49,6 +55,7 @@ class VolumeService extends ChangeNotifier {
         outside: Platform.environment.containsKey('FLUTTER_TEST') ? null : '',
         macOS: macOSMajorOf(macOSVersion()),
         resolveFolder: _folderFromChannel,
+        chooseFolder: _chooseFromChannel,
         // For a careful run of a test build against a real home: with this
         // set, the service refuses every clearing before it begins.
         clearingEnabled:
@@ -64,7 +71,9 @@ class VolumeService extends ChangeNotifier {
   /// [outside] is the folder that stands for `/`: the places outside the
   /// home folder are looked for below it, and without it not at all. [macOS]
   /// is the first number of the version of macOS; without it nothing is said
-  /// about Apple Intelligence. [open] stands in for the Finder.
+  /// about Apple Intelligence. [open] stands in for the Finder, and
+  /// [chooseFolder] for the folder chooser of macOS: it answers with the
+  /// folder that was chosen, or null when the owner called it off.
   @visibleForTesting
   VolumeService.forTesting({
     required String? home,
@@ -83,6 +92,7 @@ class VolumeService extends ChangeNotifier {
     this.dockerLimit = DockerSocket.defaultChangeLimit,
     GradleDaemons? gradle,
     Future<void> Function(List<String> arguments)? open,
+    Future<String?> Function(String message, String button)? chooseFolder,
     this.clearingEnabled = true,
   }) : _home = _normalizeHome(home),
        _homeAsGiven = home,
@@ -91,6 +101,7 @@ class VolumeService extends ChangeNotifier {
            : _normalizeHome(outside),
        _macOS = macOS,
        _open = open ?? _openWithFinder,
+       _chooseFolder = chooseFolder ?? ((_, _) async => null),
        _resolveFolder = resolveFolder ?? (() async => folder?.path),
        _now = now ?? DateTime.now,
        _sizer = sizer,
@@ -150,6 +161,7 @@ class VolumeService extends ChangeNotifier {
   /// The first number of the version of macOS, null when unknown.
   final int? _macOS;
   final Future<void> Function(List<String> arguments) _open;
+  final Future<String?> Function(String message, String button) _chooseFolder;
   final Future<String?> Function() _resolveFolder;
   final DateTime Function() _now;
   final Future<int?> Function(VolumeEntry entry)? _sizer;
@@ -206,6 +218,29 @@ class VolumeService extends ChangeNotifier {
   Map<String, List<LargeFolder>> get largeFolders => _largeFolders;
   final Map<String, List<LargeFolder>> _largeFolders = {};
 
+  /// The folders the owner chose to look for Unity projects in, as paths
+  /// relative to the home folder, in the order they were chosen. They are
+  /// the only paths this service ever stores.
+  List<String> get searchFolders => List.unmodifiable(_searchFolders);
+  List<String> _searchFolders = [];
+
+  /// The chosen folders that could not be searched at the last look, and
+  /// why.
+  Map<String, FolderTrouble> get searchTroubles => _searchTroubles;
+  Map<String, FolderTrouble> _searchTroubles = {};
+
+  /// The Unity projects with a `Library` folder that were found in the
+  /// chosen folders, largest first; null until they were looked for since
+  /// the tab was opened. Their names, paths and sizes are only ever kept
+  /// here, in memory.
+  List<UnityProject>? get unityProjects => _unityProjects;
+  List<UnityProject>? _unityProjects;
+
+  /// Why the folder that the owner chose last was not taken; null when it
+  /// was, and after the next choice.
+  FolderRefusal? get folderRefusal => _folderRefusal;
+  FolderRefusal? _folderRefusal;
+
   /// Counts the readings of Docker, so that a late answer never replaces
   /// what a later question found out.
   int _dockerReading = 0;
@@ -224,6 +259,9 @@ class VolumeService extends ChangeNotifier {
     _answeringSocket = null;
     _dockerState = null;
     _largeFolders.clear();
+    _unityProjects = null;
+    _searchTroubles = {};
+    _folderRefusal = null;
     final generation = _generation;
     await _loadStored();
     if (generation != _generation) return; // Left again in the meantime.
@@ -240,17 +278,24 @@ class VolumeService extends ChangeNotifier {
             _measurement!.bytes.containsKey(entry.id)) {
           _remeasureEntry(entry.id);
         }
+        // Neither does it have a project of Unity: they are looked for
+        // again in the chosen folders.
+        if (entry.projects != null && _isMeasured(entry)) {
+          _remeasureEntry(entry.id);
+        }
       }
     }
   }
 
   /// Whether this build looks at [entry] at all. Docker is asked over its
   /// socket instead, a place outside the home folder needs a folder that
-  /// stands for `/`, and what only macOS can remove is worth a word only
-  /// while macOS has the switch for it.
+  /// stands for `/`, what only macOS can remove is worth a word only while
+  /// macOS has the switch for it, and the projects of Unity are looked for
+  /// only once the owner has said where.
   bool _isMeasured(VolumeEntry entry) =>
       !entry.isDocker &&
       (entry.outside == null || _outside != null) &&
+      (entry.projects == null || _searchFolders.isNotEmpty) &&
       (entry.group != VolumeGroup.advice || hasAppleIntelligenceSwitch(_macOS));
 
   /// "Đo lại": measures everything again.
@@ -354,7 +399,25 @@ class VolumeService extends ChangeNotifier {
           final measurement = _measurement!;
           if (answer != null) {
             _roundAnswered = true;
-            if (answer.bytes case final bytes?) {
+            var bytes = answer.bytes;
+            if (answer.unity case final search?) {
+              // A folder may have been taken off the list while it was
+              // searched.
+              final projects = [
+                for (final project in search.projects)
+                  if (_searchFolders.contains(project.folder)) project,
+              ];
+              _unityProjects = projects;
+              _searchTroubles = {
+                for (final MapEntry(key: folder, value: trouble)
+                    in search.troubles.entries)
+                  if (_searchFolders.contains(folder)) folder: trouble,
+              };
+              // Only the sum is stored, under the id of the entry.
+              final sum = unityBytes(projects);
+              bytes = sum > 0 ? sum : null;
+            }
+            if (bytes != null) {
               measurement.bytes[id] = bytes;
             } else {
               measurement.bytes.remove(id);
@@ -385,21 +448,50 @@ class VolumeService extends ChangeNotifier {
   /// The size of [entry], with null bytes when none of its folders exists
   /// or macOS does not let them be read, which [unreadable] tells apart.
   /// [folders] are the large folders of a place that is shown folder by
-  /// folder. The answer itself is null when measuring failed or was called
-  /// off.
-  Future<({int? bytes, bool unreadable, List<LargeFolder>? folders})?>
+  /// folder, and [unity] is what the search for Unity projects found. The
+  /// answer itself is null when measuring failed or was called off.
+  Future<
+    ({
+      int? bytes,
+      bool unreadable,
+      List<LargeFolder>? folders,
+      UnitySearch? unity,
+    })?
+  >
   _measureEntry(VolumeEntry entry, int generation) async {
+    final unity = entry.projects;
+    final chosen = [..._searchFolders];
+    if (unity != null && chosen.isEmpty) {
+      // Nowhere to look: no project, and nothing to say about any folder.
+      return (
+        bytes: null,
+        unreadable: false,
+        folders: null,
+        unity: (
+          projects: const <UnityProject>[],
+          troubles: const <String, FolderTrouble>{},
+        ),
+      );
+    }
     if (_sizer case final sizer?) {
-      return (bytes: await sizer(entry), unreadable: false, folders: null);
+      return (
+        bytes: await sizer(entry),
+        unreadable: false,
+        folders: null,
+        unity: null,
+      );
     }
     final home = _home!;
     final relatives = _resolveRelatives(entry);
     final outside = entry.outside;
     final slash = _outside;
     if (outside == null
-        ? relatives.isEmpty && entry.nested == null && entry.versions == null
+        ? relatives.isEmpty &&
+              entry.nested == null &&
+              entry.versions == null &&
+              unity == null
         : slash == null) {
-      return (bytes: null, unreadable: false, folders: null);
+      return (bytes: null, unreadable: false, folders: null, unity: null);
     }
     final port = ReceivePort();
     try {
@@ -415,6 +507,8 @@ class VolumeService extends ChangeNotifier {
               for (final root in outside.roots) '$slash$root',
           ],
           largeChildren: outside?.largeChildren ?? false,
+          unity: unity,
+          chosen: chosen,
         ),
       ), onExit: port.sendPort);
       if (generation != _generation) {
@@ -439,9 +533,14 @@ class VolumeService extends ChangeNotifier {
                 for (final (index, name) in names.indexed)
                   LargeFolder(name: name, bytes: sizes[index]),
               ],
+        unity: answer[4] as UnitySearch?,
       );
     } catch (e) {
-      debugPrint('Measuring ${entry.id} failed: $e');
+      // Only the kind of trouble: where projects are looked for, the message
+      // could name a folder.
+      debugPrint(
+        'Measuring ${entry.id} failed: ${unity == null ? e : e.runtimeType}',
+      );
       return null;
     } finally {
       port.close();
@@ -712,7 +811,9 @@ class VolumeService extends ChangeNotifier {
   /// has that.
   ClearRun startClear(String id, {bool stopGradle = false}) {
     final entry = entryOf(id);
-    if (entry == null || !entry.isClearable) {
+    // The projects of Unity are cleared one by one, each after a question of
+    // its own: see [startUnityClear].
+    if (entry == null || !entry.isClearable || entry.projects != null) {
       throw ArgumentError.value(id, 'id', 'not a clearable entry');
     }
     if (stopGradle && id != VolumeEntry.gradleId) {
@@ -997,6 +1098,178 @@ class VolumeService extends ChangeNotifier {
     await _finishDeleting(entry, run, before, stopped: stopped);
   }
 
+  /// Starts clearing the `Library` folder of one Unity project, after the
+  /// view has asked the owner about exactly this [project]. No path comes
+  /// from the interface: [project] only says which of the projects that this
+  /// service found itself is meant, and the service goes on with its own.
+  /// One that it does not have, or not any more because the tab looked again
+  /// in the meantime and found it changed, is refused. Throws while another
+  /// clearing runs; the view offers none then.
+  ClearRun startUnityClear(UnityProject project) {
+    final entry = entryOf(VolumeEntry.unityId)!;
+    if (_home == null) throw StateError('no home folder');
+    UnityProject? own;
+    for (final found in _unityProjects ?? const <UnityProject>[]) {
+      if (found.folder == project.folder &&
+          found.relative == project.relative &&
+          found.device == project.device &&
+          found.inode == project.inode &&
+          found.libraryInode == project.libraryInode) {
+        own = found;
+      }
+    }
+    final run = _begin(entry.id, own?.bytes ?? 0);
+    if (own == null) {
+      run._refuse(ClearTrouble.unsafePath);
+    } else {
+      unawaited(_runUnityClear(entry, entry.projects!, own, run));
+    }
+    return run;
+  }
+
+  /// Clears what is inside the `Library` folder of [project], unless Unity
+  /// has the project open or anything about it is not as it was found.
+  Future<void> _runUnityClear(
+    VolumeEntry entry,
+    UnityLibraries unity,
+    UnityProject project,
+    ClearRun run,
+  ) async {
+    final home = _home!;
+    try {
+      // Everything a new search would ask, and that these are the very
+      // folders that were found.
+      if (verifyUnityProject(home, _searchFolders, unity, project) == null) {
+        run._refuse(ClearTrouble.unsafePath);
+        return;
+      }
+      final path = '$home/${project.relative}';
+      // The app never opens a folder for itself that was closed to it.
+      if (_refusesListing('$home/${project.library}')) {
+        run._refuse(ClearTrouble.unreadable);
+        return;
+      }
+      // The lock first and the programs after it: a Unity that starts in
+      // between is then seen by one of the two looks.
+      final lock = unityLockAt(path);
+      final users = await _readUsers(withEnvironment: false);
+      if (users == null) {
+        run._refuse(ClearTrouble.checkFailed);
+        return;
+      }
+      // Whoever uses the project, not only its Library: Unity holds the lock
+      // file open and works in the folder of the project, with a window or
+      // in batch mode, and names the folder when it was started with one.
+      final holders = {
+        ...pidsUsing(users.open, path),
+        for (final spelling in {home, ?_homeAsGiven})
+          ...pidsStartedFrom(users.processes, '$spelling/${project.relative}'),
+      };
+      // This app itself may be measuring the project at this moment, which
+      // opens its folders one after the other. It needs none of them.
+      holders.remove(pid);
+      if (holders.isNotEmpty) {
+        run.usedBy = namesOf(holders, users.open);
+        run._refuse(ClearTrouble.inUse);
+        return;
+      }
+      // A lock file that nobody holds was left behind by a crash, but only
+      // when it is a plain file of the user that has stood for a while.
+      final quietBefore =
+          _now().subtract(unity.quietFor).millisecondsSinceEpoch ~/ 1000;
+      if (lock != null && !isLeftBehind(lock, quietBefore)) {
+        run._refuse(ClearTrouble.unityLocked);
+        return;
+      }
+      if (run._stopWished) {
+        run._finish(stopped: true, freed: 0);
+        return;
+      }
+      final before = await _readDisk();
+      run._startDeleting();
+      // The folders that are chosen now, not when the check began: one that
+      // was taken off the list meanwhile stops the isolate.
+      final chosen = [..._searchFolders];
+      final stopped = await _deleteInIsolate(
+        run,
+        (progress) => Isolate.spawn(clearUnityIsolate, (
+          progress,
+          home,
+          chosen,
+          unity,
+          project,
+          lock,
+        ), onExit: progress),
+      );
+      await _finishDeleting(entry, run, before, stopped: stopped);
+    } catch (e) {
+      // Only the kind of trouble: the message could name the project.
+      debugPrint('Clearing a Unity project failed: ${e.runtimeType}');
+      run._refuse(ClearTrouble.unsafePath);
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  /// Lets the owner choose one more folder to look for Unity projects in,
+  /// with the folder chooser of macOS, which shows [message] and calls its
+  /// button [button]. A folder that may not be searched is not taken, and
+  /// [folderRefusal] says why.
+  Future<void> addSearchFolder({
+    required String message,
+    required String button,
+  }) async {
+    final home = _home;
+    if (home == null) return;
+    await _loadStored();
+    final generation = _generation;
+    final chosen = await _chooseFolder(message, button);
+    if (chosen == null) return; // Called off.
+    final choice = await _examineInIsolate(home, chosen);
+    _folderRefusal = choice.refusal;
+    final relative = choice.relative;
+    if (relative != null && !_searchFolders.contains(relative)) {
+      _searchFolders = [..._searchFolders, relative];
+      _saveFolders();
+      // Unless the tab was left meanwhile: it looks when it opens again.
+      if (generation == _generation) _remeasureEntry(VolumeEntry.unityId);
+    }
+    notifyListeners();
+  }
+
+  /// Takes [folder] off the list of folders to look in. Its projects leave
+  /// the tab at once; nothing on the disk changes.
+  void removeSearchFolder(String folder) {
+    if (!_searchFolders.contains(folder)) return;
+    _searchFolders = [
+      for (final other in _searchFolders)
+        if (other != folder) other,
+    ];
+    _folderRefusal = null;
+    _searchTroubles = {..._searchTroubles}..remove(folder);
+    if (_unityProjects case final projects?) {
+      final left = [
+        for (final project in projects)
+          if (project.folder != folder) project,
+      ];
+      _unityProjects = left;
+      final sum = unityBytes(left);
+      final bytes = (_measurement ??= VolumeMeasurement()).bytes;
+      sum > 0
+          ? bytes[VolumeEntry.unityId] = sum
+          : bytes.remove(VolumeEntry.unityId);
+    }
+    if (_searchFolders.isEmpty) {
+      _unityProjects = const [];
+      _measurement?.bytes.remove(VolumeEntry.unityId);
+    }
+    _saveFolders();
+    _saveStored();
+    // A project of this folder may lie in another chosen folder as well.
+    if (_searchFolders.isNotEmpty) _remeasureEntry(VolumeEntry.unityId);
+    notifyListeners();
+  }
+
   /// Everything that is open and every program that runs, right now; null
   /// when either could not be read. The services of macOS are left out
   /// unless [withServices]. They are known by their executable, asked from
@@ -1160,7 +1433,8 @@ class VolumeService extends ChangeNotifier {
       isolate = await spawn(port.sendPort);
       return await done.future;
     } catch (e) {
-      debugPrint('Clearing in isolate failed: $e');
+      // Only the kind of trouble: what was sent there may name a project.
+      debugPrint('Clearing in isolate failed: ${e.runtimeType}');
       isolate?.kill(priority: Isolate.immediate);
       return true;
     } finally {
@@ -1222,10 +1496,15 @@ class VolumeService extends ChangeNotifier {
     await Process.run('/usr/bin/open', arguments);
   }
 
-  // Storage: one small file with ids and sizes only, never a file name.
-  // "Xoá toàn bộ dữ liệu" removes it through deleteRecorded.
+  // Storage: one small file with ids and sizes only, never a file name, and
+  // a second one with the folders the owner chose to look for Unity projects
+  // in, which are the only paths that are ever stored. "Xoá toàn bộ dữ liệu"
+  // removes both through deleteRecorded.
 
-  Future<File?> _storedFile() async {
+  static const String _measurementName = 'volume.json';
+  static const String _foldersName = 'volume-folders.json';
+
+  Future<File?> _storedFile([String name = _measurementName]) async {
     if (_folder == null) {
       final path = await _resolveFolder();
       if (path == null) return null;
@@ -1236,18 +1515,67 @@ class VolumeService extends ChangeNotifier {
         return null;
       }
     }
-    return File('${_folder!.path}/volume.json');
+    return File('${_folder!.path}/$name');
+  }
+
+  /// Reads the chosen folders. Only what has the shape of one is taken;
+  /// whether such a folder is there, and whose it is, every search and every
+  /// clearing ask the disk anew.
+  Future<void> _loadFolders() async {
+    try {
+      final file = await _storedFile(_foldersName);
+      if (file == null || !file.existsSync()) return;
+      final stored = jsonDecode(file.readAsStringSync());
+      final folders = <String>[];
+      if (stored case {'unity': final List<dynamic> chosen}) {
+        for (final folder in chosen) {
+          if (folder is String &&
+              searchFolderShape(folder) == null &&
+              !folders.contains(folder)) {
+            folders.add(folder);
+          }
+        }
+      }
+      _searchFolders = folders;
+    } catch (e) {
+      // Damaged: as if none was chosen. Only the kind of trouble is said.
+      debugPrint('Stored folders are unreadable: ${e.runtimeType}');
+      _searchFolders = [];
+    }
+  }
+
+  void _saveFolders() {
+    final folders = [..._searchFolders];
+    unawaited(
+      _storedFile(_foldersName).then((file) {
+        if (file == null) return;
+        try {
+          if (folders.isEmpty) {
+            if (file.existsSync()) file.deleteSync();
+            return;
+          }
+          File('${file.path}.tmp')
+            ..writeAsStringSync(jsonEncode({'unity': folders}))
+            ..renameSync(file.path);
+        } catch (e) {
+          debugPrint('Writing folders failed: ${e.runtimeType}');
+        }
+      }),
+    );
   }
 
   Future<void> _loadStored() async {
     if (_loaded) return;
     _loaded = true;
+    await _loadFolders();
     try {
       final file = await _storedFile();
       if (file == null || !file.existsSync()) return;
       final stored = VolumeMeasurement.fromJson(
         jsonDecode(file.readAsStringSync()) as Map<String, dynamic>,
       );
+      // Measured while folders were chosen that are not chosen any more.
+      if (_searchFolders.isEmpty) stored.bytes.remove(VolumeEntry.unityId);
       // Measured on a macOS that still had the switch: there is nothing to
       // advise any more.
       if (!hasAppleIntelligenceSwitch(_macOS)) {
@@ -1285,9 +1613,9 @@ class VolumeService extends ChangeNotifier {
     );
   }
 
-  /// Forgets the stored measurement, for "Xoá toàn bộ dữ liệu". It touches
-  /// only the app's own file; no cache anywhere is cleared by deleting
-  /// recorded data.
+  /// Forgets the stored measurement and the chosen folders, for "Xoá toàn bộ
+  /// dữ liệu". It touches only the app's own files; no cache and no project
+  /// anywhere is cleared by deleting recorded data.
   Future<void> deleteRecorded() async {
     // Whatever is being measured right now would write the forgotten
     // numbers right back — and dereference a measurement that is gone.
@@ -1296,15 +1624,21 @@ class VolumeService extends ChangeNotifier {
     _answeringSocket = null;
     _dockerState = null;
     _largeFolders.clear();
+    _searchFolders = [];
+    _searchTroubles = {};
+    _unityProjects = null;
+    _folderRefusal = null;
     _loaded = false;
     // A build without a home never measured anything, and under flutter
     // test the channel behind the folder would wait forever.
     if (_home != null) {
-      try {
-        final file = await _storedFile();
-        if (file != null && file.existsSync()) file.deleteSync();
-      } catch (e) {
-        debugPrint('Deleting measurement failed: $e');
+      for (final name in [_measurementName, _foldersName]) {
+        try {
+          final file = await _storedFile(name);
+          if (file != null && file.existsSync()) file.deleteSync();
+        } catch (e) {
+          debugPrint('Deleting $name failed: ${e.runtimeType}');
+        }
       }
     }
     notifyListeners();
@@ -1313,6 +1647,22 @@ class VolumeService extends ChangeNotifier {
   static Future<String?> _folderFromChannel() async {
     try {
       return await _channel.invokeMethod<String>('storageDirectory');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// `chooseFolder` of the same channel opens the folder chooser of macOS
+  /// and answers with the path of the chosen folder, or with nothing.
+  static Future<String?> _chooseFromChannel(
+    String message,
+    String button,
+  ) async {
+    try {
+      return await _channel.invokeMethod<String>('chooseFolder', {
+        'message': message,
+        'button': button,
+      });
     } catch (_) {
       return null;
     }
@@ -1716,10 +2066,339 @@ List<LargeFolder> findLargeFolders(String place, int atLeast) {
   });
 }
 
+/// Where a folder that the owner chose really is, as a path relative to
+/// [home], or why it is not searched. [chosen] is what the folder chooser
+/// answered: the only path that ever reaches this service from outside.
+///
+/// Links are resolved here, once: the chooser may have gone through one, and
+/// what is stored is where the folder is. Afterwards no link is accepted
+/// anywhere below the home folder, as for every fixed path. Refused are the
+/// home folder itself and every folder it lies in, by what they are and not
+/// only by how they are spelled; whatever lies outside the home folder or on
+/// another volume; `~/Library` and the Trash with all that is in them; what
+/// is not a real folder of the user; and what macOS does not let this app
+/// look at, which is said as that.
+({String? relative, FolderRefusal? refusal}) examineChoice(
+  String home,
+  String chosen,
+) {
+  ({String? relative, FolderRefusal? refusal}) refuse(FolderRefusal why) =>
+      (relative: null, refusal: why);
+  if (!chosen.startsWith('/')) return refuse(FolderRefusal.unusable);
+  var path = chosen;
+  try {
+    path = Directory(chosen).resolveSymbolicLinksSync();
+  } on FileSystemException catch (error) {
+    // Closed to this app is not the same as not there.
+    return refuse(
+      _isRefusal(error) ? FolderRefusal.unreadable : FolderRefusal.unusable,
+    );
+  } catch (_) {
+    return refuse(FolderRefusal.unusable);
+  }
+  while (path.length > 1 && path.endsWith('/')) {
+    path = path.substring(0, path.length - 1);
+  }
+  final facts = lstatPath(path);
+  if (facts == null || !facts.isDirectory) {
+    return refuse(FolderRefusal.unusable);
+  }
+  var above = home;
+  while (true) {
+    final aboveFacts = lstatPath(above);
+    if (path == above || (aboveFacts?.isSameFileAs(facts) ?? false)) {
+      return refuse(FolderRefusal.home);
+    }
+    if (above == '/') break;
+    final cut = above.lastIndexOf('/');
+    above = cut <= 0 ? '/' : above.substring(0, cut);
+  }
+  if (!isWithin(home, path)) return refuse(FolderRefusal.outside);
+  final relative = path.substring(home.length + 1);
+  return switch (verifySearchFolder(home, relative)) {
+    null => (relative: relative, refusal: null),
+    'protected' => refuse(FolderRefusal.protected),
+    'device' => refuse(FolderRefusal.outside),
+    _ => refuse(FolderRefusal.unusable),
+  };
+}
+
+/// [examineChoice] off the main thread: macOS may ask before it lets a
+/// folder be read, and a question that waits for its answer must hold up
+/// nothing. Up here, so that nothing but the two arguments travels to the
+/// isolate.
+Future<({String? relative, FolderRefusal? refusal})> _examineInIsolate(
+  String home,
+  String chosen,
+) => Isolate.run(() => examineChoice(home, chosen));
+
+/// Why the chosen folder [relative] under [home] is not to be searched; null
+/// means it passed. On top of everything [verifyRoot] asks of a fixed path,
+/// it must not lie in a protected folder, whatever the letters of its name:
+/// its first folder is compared with them as a folder, too.
+String? verifySearchFolder(String home, String relative) {
+  if (searchFolderShape(relative) case final wrong?) return wrong;
+  if (verifyRoot(home, relative) case final reason?) return reason;
+  final top = lstatPath('$home/${relative.split('/').first}');
+  if (top == null) return 'missing';
+  for (final name in protectedTops) {
+    final guarded = lstatPath('$home/$name');
+    if (guarded != null && top.isSameFileAs(guarded)) return 'protected';
+  }
+  return null;
+}
+
+/// The folder at [path] and its `Library`, when [path] is a Unity project:
+/// a real folder of the user on the volume of the home folder, with the real
+/// folders and the one file that every project has. `library` is null when
+/// there is none to clear: missing, a link, somebody else's or on another
+/// volume. Nothing is asked through a link, and no file is read.
+({StatFacts root, StatFacts? library})? unityProjectAt(
+  String path,
+  StatFacts homeFacts,
+  int uid,
+) {
+  final root = lstatPath(path);
+  if (root == null ||
+      !root.isDirectory ||
+      root.device != homeFacts.device ||
+      root.ownerUid != uid) {
+    return null;
+  }
+  for (final folder in const [
+    UnityLibraries.assets,
+    UnityLibraries.packages,
+    UnityLibraries.settings,
+  ]) {
+    if (!(lstatPath('$path/$folder')?.isDirectory ?? false)) return null;
+  }
+  final version = lstatPath('$path/${UnityLibraries.version}');
+  if (version == null || !version.isRegularFile) return null;
+  final library = lstatPath('$path/${UnityLibraries.library}');
+  final isClearable =
+      library != null &&
+      library.isDirectory &&
+      library.device == root.device &&
+      library.ownerUid == uid;
+  return (root: root, library: isClearable ? library : null);
+}
+
+/// What [findUnityProjects] saw: the projects with a `Library` folder,
+/// largest first, and the chosen folders that could not be searched.
+typedef UnitySearch = ({
+  List<UnityProject> projects,
+  Map<String, FolderTrouble> troubles,
+});
+
+/// Looks for Unity projects in the chosen folders [chosen] under [home], and
+/// measures the `Library` folder of each. Every chosen folder is verified
+/// like a fixed path and more, see [verifySearchFolder]. From there the
+/// search goes at most `unity.depth` folders down, through real folders of
+/// the user on the volume of the home folder only: no link is followed, no
+/// hidden folder entered, and nothing is looked for inside a project. Only
+/// reads, and never the content of a file.
+UnitySearch findUnityProjects(
+  String home,
+  List<String> chosen,
+  UnityLibraries unity,
+) {
+  final troubles = <String, FolderTrouble>{};
+  final found = <String, UnityProject>{};
+  final homeFacts = lstatPath(home);
+  if (homeFacts == null || !homeFacts.isDirectory) {
+    return (
+      projects: const [],
+      troubles: {for (final folder in chosen) folder: FolderTrouble.unsafe},
+    );
+  }
+  final uid = currentUid();
+  // A file with several names counts once among all the projects.
+  final seen = <(int, int)>{};
+  for (final folder in chosen) {
+    switch (verifySearchFolder(home, folder)) {
+      case null:
+        break;
+      case 'missing':
+        // Not there, or not even lstat was allowed on the way: listing it
+        // tells the two apart.
+        troubles[folder] = _refusesListing('$home/$folder')
+            ? FolderTrouble.unreadable
+            : FolderTrouble.missing;
+        continue;
+      default:
+        troubles[folder] = FolderTrouble.unsafe;
+        continue;
+    }
+    var level = [folder];
+    for (var depth = 0; depth <= unity.depth && level.isNotEmpty; depth++) {
+      final below = <String>[];
+      for (final relative in level) {
+        final path = '$home/$relative';
+        final project = unityProjectAt(path, homeFacts, uid);
+        if (project != null) {
+          // A project is never searched: what lies in it belongs to it.
+          final library = project.library;
+          if (library != null && !found.containsKey(relative)) {
+            final refused = _Refused();
+            final bytes = _allocatedUnder(
+              '$path/${UnityLibraries.library}',
+              library,
+              seen,
+              refused,
+            );
+            // A Library that may not be listed is not an empty one: the
+            // project is found, without a size.
+            found[relative] = UnityProject(
+              folder: folder,
+              relative: relative,
+              device: project.root.device,
+              inode: project.root.inode,
+              libraryInode: library.inode,
+              bytes: refused.atRoot ? 0 : bytes,
+              isUnreadable: refused.atRoot,
+            );
+          }
+          continue;
+        }
+        if (depth == unity.depth) continue;
+        final List<FileSystemEntity> children;
+        try {
+          children = Directory(path).listSync(followLinks: false);
+        } on FileSystemException catch (error) {
+          if (depth == 0 && _isRefusal(error)) {
+            troubles[folder] = FolderTrouble.unreadable;
+          }
+          continue; // Gone meanwhile, or closed further down: nothing there.
+        }
+        for (final child in children) {
+          final name = child.path.substring(child.path.lastIndexOf('/') + 1);
+          if (!isSearched(name)) continue;
+          final facts = lstatPath(child.path);
+          // A link is a link here, never the folder it leads to.
+          if (facts == null ||
+              !facts.isDirectory ||
+              facts.device != homeFacts.device ||
+              facts.ownerUid != uid) {
+            continue;
+          }
+          below.add('$relative/$name');
+        }
+      }
+      level = below;
+    }
+  }
+  return (
+    projects: found.values.toList()
+      ..sort((a, b) {
+        final bySize = b.bytes.compareTo(a.bytes);
+        return bySize != 0 ? bySize : a.relative.compareTo(b.relative);
+      }),
+    troubles: troubles,
+  );
+}
+
+/// The `Library` folder of [project] as it stands right now, when everything
+/// about the project is still as it was found; null otherwise, and then
+/// nothing of it may be touched. Asked before a clearing begins and again by
+/// the isolate right before it deletes.
+///
+/// The folder the project was found in is still one of [chosen] and still
+/// passes [verifySearchFolder]. The project lies in it, no deeper than the
+/// search goes and behind no hidden folder, and no folder on the way is a
+/// project itself: it is what a new search would find. Every folder between
+/// the home folder and it is a real folder of the user on the same volume.
+/// It still is a Unity project with a `Library` of its own, and both are the
+/// very folders that were found, by device and inode. And the `Library` is
+/// never the one of the home folder.
+StatFacts? verifyUnityProject(
+  String home,
+  List<String> chosen,
+  UnityLibraries unity,
+  UnityProject project,
+) {
+  final folder = project.folder;
+  final relative = project.relative;
+  if (!chosen.contains(folder)) return null;
+  if (verifySearchFolder(home, folder) != null) return null;
+  if (relative != folder && !relative.startsWith('$folder/')) return null;
+  final steps = relative == folder
+      ? const <String>[]
+      : relative.substring(folder.length + 1).split('/');
+  if (steps.length > unity.depth || !steps.every(isSearched)) return null;
+  if (verifyRoot(home, relative) != null) return null;
+  final homeFacts = lstatPath(home);
+  if (homeFacts == null) return null;
+  final uid = currentUid();
+  var above = folder;
+  for (final step in steps) {
+    if (unityProjectAt('$home/$above', homeFacts, uid) != null) return null;
+    above = '$above/$step';
+  }
+  final now = unityProjectAt('$home/$relative', homeFacts, uid);
+  final library = now?.library;
+  if (now == null || library == null) return null;
+  if (now.root.isSameFileAs(homeFacts)) return null;
+  if (now.root.device != project.device || now.root.inode != project.inode) {
+    return null;
+  }
+  if (library.device != project.device ||
+      library.inode != project.libraryInode) {
+    return null;
+  }
+  final ofHome = lstatPath('$home/${UnityLibraries.library}');
+  if (ofHome != null && library.isSameFileAs(ofHome)) return null;
+  return library;
+}
+
+/// What stands where Unity keeps the lock of an open project: which file,
+/// when it or the folder it lies in last changed, and whether it is a plain
+/// file of the user in a real folder of the user.
+typedef UnityLock = ({int device, int inode, int changedAt, bool isPlain});
+
+/// The lock file of the Unity project at [project], null when there is
+/// none. Unity writes `Temp/UnityLockfile` when it opens a project and keeps
+/// it open; it removes the whole `Temp` folder when it closes, and leaves
+/// both behind when it crashes. Only looked at, never opened or changed.
+UnityLock? unityLockAt(String project) {
+  // Through whatever stands at Temp: a lock behind a link is still a lock.
+  final lock = lstatPath('$project/${UnityLibraries.lockFile}');
+  if (lock == null) return null;
+  final temp = lstatPath('$project/${UnityLibraries.temp}');
+  final uid = currentUid();
+  return (
+    device: lock.device,
+    inode: lock.inode,
+    changedAt: temp == null || lock.changedAt > temp.changedAt
+        ? lock.changedAt
+        : temp.changedAt,
+    isPlain:
+        temp != null &&
+        temp.isDirectory &&
+        temp.ownerUid == uid &&
+        lock.isRegularFile &&
+        lock.ownerUid == uid,
+  );
+}
+
+/// Whether the lock file [lock] was left behind by a Unity that is gone,
+/// given that no running program was found that uses the project.
+///
+/// Unity holds its lock file open for as long as it has the project open,
+/// and the table of open files shows every program of the user. So a lock
+/// that nobody holds belongs to no Unity of the user, as long as the user
+/// made it: one that belongs to somebody else, or is not a plain file in a
+/// real folder, may be held where this app cannot look. It also has to have
+/// stood unchanged since [quietBefore], in seconds since 1970: a Unity that
+/// is just starting or just ending writes to `Temp`, and nobody should clear
+/// in the minute after a crash.
+bool isLeftBehind(UnityLock lock, int quietBefore) =>
+    lock.isPlain && lock.changedAt <= quietBefore;
+
 /// What the measuring isolate is asked for: the folders [relatives] under
 /// [home], or what [findNested] finds for [nested], or the old versions of
 /// [versions], or the absolute folders [outside], of which only the large
-/// subfolders count with [largeChildren].
+/// subfolders count with [largeChildren], or the Unity projects of [unity]
+/// in the folders [chosen].
 typedef MeasureRequest = ({
   String home,
   List<String> relatives,
@@ -1727,13 +2406,16 @@ typedef MeasureRequest = ({
   VersionFiles? versions,
   List<String> outside,
   bool largeChildren,
+  UnityLibraries? unity,
+  List<String> chosen,
 });
 
 /// Measures an entry in an isolate. Answers with `[bytes, unreadable, names,
-/// sizes]`: the bytes are null when there is nothing to measure or macOS did
-/// not let the folders be listed, which `unreadable` tells apart, and the
-/// last two are the large folders of a place that is shown folder by folder,
-/// null for every other.
+/// sizes, projects]`: the bytes are null when there is nothing to measure or
+/// macOS did not let the folders be listed, which `unreadable` tells apart,
+/// the next two are the large folders of a place that is shown folder by
+/// folder, and the last is what the search for Unity projects found; each is
+/// null for every other entry.
 void measureIsolate((SendPort, MeasureRequest) message) {
   final (answer, request) = message;
   answer.send(atLowPriority(() => _measure(request)));
@@ -1741,22 +2423,28 @@ void measureIsolate((SendPort, MeasureRequest) message) {
 
 List<Object?> _measure(MeasureRequest request) {
   final home = request.home;
+  if (request.unity case final unity?) {
+    final search = findUnityProjects(home, request.chosen, unity);
+    // The service counts the bytes: it knows which folders are still chosen.
+    return [null, false, null, null, search];
+  }
   if (request.nested case final nested?) {
     final search = findNested(home, nested);
-    if (search.unreadable) return [null, true, null, null];
+    if (search.unreadable) return [null, true, null, null, null];
     final measured = _allocatedBytes(home, [
       for (final folder in search.found) folder.relative,
     ]);
-    return [measured.bytes, measured.unreadable, null, null];
+    return [measured.bytes, measured.unreadable, null, null, null];
   }
   if (request.versions case final versions?) {
     final search = findOldVersions(home, versions);
-    if (search.trouble == 'unreadable') return [null, true, null, null];
+    if (search.trouble == 'unreadable') return [null, true, null, null, null];
     return [
       search.found.isEmpty
           ? null
           : search.found.fold<int>(0, (sum, file) => sum + file.bytes),
       false,
+      null,
       null,
       null,
     ];
@@ -1782,12 +2470,13 @@ List<Object?> _measure(MeasureRequest request) {
       isClosed,
       <String>[for (final folder in folders) folder.name],
       <int>[for (final folder in folders) folder.bytes],
+      null,
     ];
   }
   final measured = request.outside.isNotEmpty
       ? _allocatedOutside(request.outside)
       : _allocatedBytes(home, request.relatives);
-  return [measured.bytes, measured.unreadable, null, null];
+  return [measured.bytes, measured.unreadable, null, null, null];
 }
 
 /// Where macOS did not let a folder be listed while it was measured. Such a
@@ -2002,6 +2691,59 @@ Future<void> clearVersionsIsolate(
     if (stop) break;
     state.deleteVersion(home, versions, file, quietBefore);
     progress.send({'files': state.files, 'bytes': state.bytes});
+  }
+  progress.send({
+    'done': {
+      'files': state.files,
+      'bytes': state.bytes,
+      'left': state.left,
+      'reasons': state.reasons.toList(),
+      'stopped': stop,
+    },
+  });
+  control.close();
+}
+
+/// Deletes in an isolate what is inside the `Library` folder of one Unity
+/// project, and nothing else of the project: not the folder itself, and
+/// never `Assets`, `Build`, `UserSettings` or anything beside it. Right
+/// before, it asks everything again with [verifyUnityProject], and the lock
+/// file has to be exactly as the service saw it: one that appeared or
+/// changed since then means that Unity is opening the project. A `Library`
+/// that may not be listed is left as it is. Listens for 'stop'.
+Future<void> clearUnityIsolate(
+  (
+    SendPort,
+    String home,
+    List<String> chosen,
+    UnityLibraries unity,
+    UnityProject project,
+    UnityLock? lock,
+  )
+  request,
+) async {
+  final (progress, home, chosen, unity, project, lock) = request;
+  final control = ReceivePort();
+  progress.send({'port': control.sendPort});
+  var stop = false;
+  control.listen((message) {
+    if (message == 'stop') stop = true;
+  });
+
+  final state = _DeleteState(progress, () => stop);
+  final library = verifyUnityProject(home, chosen, unity, project);
+  if (library == null) {
+    state.left++;
+    state.reasons.add('unsafe');
+  } else if (unityLockAt('$home/${project.relative}') != lock) {
+    state.left++;
+    state.reasons.add('busy');
+  } else if (_refusesListing('$home/${project.library}')) {
+    // Closed to this app, by macOS or by its own permissions: it stays so.
+    state.left++;
+    state.reasons.add('permission');
+  } else {
+    await state.deleteContents('$home/${project.library}', library);
   }
   progress.send({
     'done': {

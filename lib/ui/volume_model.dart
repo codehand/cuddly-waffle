@@ -8,6 +8,10 @@
 ///
 /// Nearly all of them lie under the home folder. The few that do not are
 /// [OutsideFolders]: only measured and shown, never cleared.
+///
+/// One entry has no fixed place at all: the `Library` folders of Unity
+/// projects, see [UnityLibraries]. Its projects are looked for in folders
+/// that the owner chose, which is the one exception to the rule about paths.
 library;
 
 import 'dart:math' as math;
@@ -43,6 +47,7 @@ class VolumeEntry {
     this.heldBy = const [],
     this.versions,
     this.outside,
+    this.projects,
   });
 
   /// Fixed id; clearing is asked for by this id and nothing else.
@@ -84,6 +89,12 @@ class VolumeEntry {
   /// and shown, whatever its group says; see [OutsideFolders].
   final OutsideFolders? outside;
 
+  /// The entry is not a place but a kind of folder, one in every Unity
+  /// project below the folders the owner chose; see [UnityLibraries]. Each
+  /// project has a row of its own and is cleared for itself, never by the id
+  /// of the entry.
+  final UnityLibraries? projects;
+
   /// Whether the "Dọn" button may ever stand beside this entry.
   bool get isClearable => group == VolumeGroup.clearNow && outside == null;
 
@@ -99,6 +110,10 @@ class VolumeEntry {
 
   /// Gradle's cache: the only one whose holders this app offers to stop.
   static const String gradleId = 'gradle';
+
+  /// The `Library` folders of Unity projects: the only entry whose places
+  /// the owner chooses.
+  static const String unityId = 'unity-library';
 }
 
 /// Folders that belong to an entry by the shape of their names, a fixed
@@ -181,6 +196,196 @@ class LargeFolder {
   final String name;
   final int bytes;
 }
+
+/// The `Library` folder of every Unity project that lies in a folder the
+/// owner chose, or up to [depth] folders below one. Unity makes this folder
+/// again when the project is opened, so it can be cleared; everything else in
+/// a project is somebody's work and is never touched.
+///
+/// A project is a real folder that holds the real folders [assets],
+/// [packages] and [settings] with the file [version] in it, and a real
+/// [library] beside them. No link is followed to find one, no other volume is
+/// entered, and nothing is looked for inside a project that was found.
+class UnityLibraries {
+  const UnityLibraries({required this.depth, required this.quietFor});
+
+  /// How many folders below a chosen folder a project may lie. The chosen
+  /// folder itself may be one, which is 0.
+  final int depth;
+
+  /// How long the lock file of a project and the folder it lies in must have
+  /// stood unchanged before the lock counts as left behind by a crash.
+  final Duration quietFor;
+
+  /// What makes a folder a Unity project.
+  static const String assets = 'Assets';
+  static const String packages = 'Packages';
+  static const String settings = 'ProjectSettings';
+  static const String version = 'ProjectSettings/ProjectVersion.txt';
+
+  /// The one folder of a project that is cleared, and only what is in it.
+  static const String library = 'Library';
+
+  /// Where Unity keeps what belongs to one run of a project, and the file
+  /// that says the project is open. Both are only looked at.
+  static const String temp = 'Temp';
+  static const String lockFile = 'Temp/UnityLockfile';
+}
+
+/// One Unity project that was found with a `Library` folder. Its name, its
+/// path and its size are kept in memory only, never stored or logged: they
+/// say what their owner works on.
+class UnityProject {
+  const UnityProject({
+    required this.folder,
+    required this.relative,
+    required this.device,
+    required this.inode,
+    required this.libraryInode,
+    required this.bytes,
+    this.isUnreadable = false,
+  });
+
+  /// The chosen folder it was found in, relative to the home folder.
+  final String folder;
+
+  /// The folder of the project itself, relative to the home folder.
+  final String relative;
+
+  /// What tells the folder of the project and its `Library` from every other
+  /// folder, also from one that later takes their names.
+  final int device;
+  final int inode;
+  final int libraryInode;
+
+  /// What `Library` takes up; 0 while [isUnreadable].
+  final int bytes;
+
+  /// macOS, or the permissions of the folder, did not let `Library` be
+  /// listed. Nobody knows its size then, which is not the same as nothing:
+  /// the project has a row that says so, without a size and without a
+  /// button.
+  final bool isUnreadable;
+
+  /// Whether the project has a row: its `Library` is large enough to be
+  /// shown, like every other place, or could not be read.
+  bool get isShown => isUnreadable || bytes >= shownThreshold;
+
+  /// The `Library` folder, relative to the home folder.
+  String get library => '$relative/${UnityLibraries.library}';
+}
+
+/// What each of [projects] is called in its row: the end of its path, as
+/// short as it can be and still tell the project from the others. Two
+/// worktrees of one project have the same last folder, so they are called
+/// by one folder more.
+Map<UnityProject, String> unityTitles(Iterable<UnityProject> projects) {
+  final all = projects.toList();
+  String tail(UnityProject project, int length) {
+    final segments = project.relative.split('/');
+    return segments
+        .sublist(length >= segments.length ? 0 : segments.length - length)
+        .join('/');
+  }
+
+  final titles = <UnityProject, String>{};
+  for (final project in all) {
+    final segments = project.relative.split('/').length;
+    var length = 1;
+    while (length < segments &&
+        all.any(
+          (other) =>
+              !identical(other, project) &&
+              other.relative != project.relative &&
+              tail(other, length) == tail(project, length),
+        )) {
+      length++;
+    }
+    titles[project] = tail(project, length);
+  }
+  return titles;
+}
+
+/// Why a folder that the owner chose is not searched for projects.
+enum FolderRefusal {
+  /// The home folder itself, or a folder it lies in: the app never searches
+  /// the whole home folder.
+  home,
+
+  /// Outside the home folder, or on another volume. Everything this app
+  /// clears lies in the home folder, on its volume.
+  outside,
+
+  /// In `~/Library` or the Trash: the data of every program, which macOS
+  /// guards in many places.
+  protected,
+
+  /// Not a real folder of the user: gone, a file, or somebody else's.
+  unusable,
+
+  /// macOS, or the permissions of a folder on the way, did not let the app
+  /// look at it, so nobody knows what it is. A folder that was refused is
+  /// never taken for one that is fine, nor for one that is not there.
+  unreadable,
+}
+
+/// Why a folder that was chosen earlier could not be searched this time.
+enum FolderTrouble {
+  /// It is not there any more.
+  missing,
+
+  /// macOS, or its own permissions, did not let it be read.
+  unreadable,
+
+  /// It is no longer a real folder of the user below the home folder: a link
+  /// took its place or stands on the way to it, or it changed its owner or
+  /// its volume.
+  unsafe,
+}
+
+/// The folders directly under the home folder in which no folder can be
+/// chosen: `~/Library` holds the data of every program, much of it behind a
+/// question of macOS, and is itself a folder called `Library`; the Trash
+/// needs Full Disk Access.
+const List<String> protectedTops = ['Library', '.Trash'];
+
+/// Folders that the search never enters, by the end of their names: the
+/// photo library, which macOS guards with a question of its own.
+const List<String> neverEntered = ['.photoslibrary'];
+
+/// Whether the search for projects may enter a folder called [name]. Hidden
+/// folders hold the data of tools and of version control, never a project
+/// that somebody opens in Unity.
+bool isSearched(String name) =>
+    name.isNotEmpty &&
+    !name.startsWith('.') &&
+    !neverEntered.any(name.toLowerCase().endsWith);
+
+/// What is wrong with the shape of [relative] as a chosen folder, or null:
+/// 'path' unless it is a path below the home folder that names every folder
+/// on the way, none of them `.` or `..`, and 'protected' when it begins in
+/// one of [protectedTops]. Only the shape; whether such a folder is there,
+/// and whose it is, the service asks the disk.
+String? searchFolderShape(String relative) {
+  if (relative.isEmpty || relative.startsWith('/')) return 'path';
+  final segments = relative.split('/');
+  if (segments.any((s) => s.isEmpty || s == '.' || s == '..')) return 'path';
+  // In any case of its letters, as the disk of a Mac takes it.
+  final top = segments.first.toLowerCase();
+  return protectedTops.any((name) => name.toLowerCase() == top)
+      ? 'protected'
+      : null;
+}
+
+/// What the rows of [projects] take up together: only those large enough
+/// to have a row count, as with every other place, and never one whose
+/// `Library` could not be read.
+int unityBytes(Iterable<UnityProject> projects) => projects.fold(
+  0,
+  (sum, project) => !project.isUnreadable && project.bytes >= shownThreshold
+      ? sum + project.bytes
+      : sum,
+);
 
 /// Every place the tab knows, in its groups. The view orders by size; this
 /// order only decides ids.
@@ -313,6 +518,14 @@ const List<VolumeEntry> volumeCatalog = [
       quietFor: Duration(minutes: 10),
     ),
   ),
+  // Unity keeps what it imported and compiled in the Library folder of each
+  // project, often several gigabytes, and makes it again at the next
+  // opening. Projects can be anywhere, so the owner says where to look.
+  VolumeEntry(
+    id: VolumeEntry.unityId,
+    group: VolumeGroup.clearNow,
+    projects: UnityLibraries(depth: 4, quietFor: Duration(minutes: 10)),
+  ),
 
   // Cần bạn xem trước: data, settings, or installed again only by hand.
   VolumeEntry(
@@ -435,7 +648,9 @@ class VolumeMeasurement {
   int diskFree;
 
   /// Allocated bytes per entry id, hard links counted once. An entry whose
-  /// folders do not exist has no key.
+  /// folders do not exist has no key. For the `Library` folders of Unity
+  /// projects it is what all the rows together take up, without a name or a
+  /// size of any single project.
   final Map<String, int> bytes;
 
   /// The ids of entries whose folder is there but may not be read: macOS
@@ -480,14 +695,17 @@ class VolumeMeasurement {
   /// The rows of one group, largest first, leaving out what does not exist
   /// or is smaller than [shownThreshold], and for [VolumeGroup.advice] than
   /// [adviceThreshold]. What could not be read comes before them: nobody
-  /// knows its size, and it may be the largest.
+  /// knows its size, and it may be the largest. The `Library` folders of
+  /// Unity projects are not among them: the view adds one row per project.
   List<VolumeEntry> shown(VolumeGroup group) {
     final atLeast = group == VolumeGroup.advice
         ? adviceThreshold
         : shownThreshold;
     return [
       for (final entry in volumeCatalog)
+        // The projects of Unity have a row each; the entry itself has none.
         if (entry.group == group &&
+            entry.projects == null &&
             (isUnreadable(entry) || _weightOf(entry) >= atLeast))
           entry,
     ]..sort((a, b) {
@@ -677,4 +895,9 @@ enum ClearTrouble {
 
   /// Gradle was asked to stop and did not; the run says which helper.
   gradleStays,
+
+  /// The lock file of a Unity project is there, and nothing shows that a
+  /// crash left it behind: no program was seen that holds it, but it was
+  /// written a moment ago or is not a plain file of the user.
+  unityLocked,
 }

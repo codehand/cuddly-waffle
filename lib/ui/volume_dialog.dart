@@ -37,8 +37,29 @@ sealed class ClearSubject {
   double? progress(ClearRun run) => null;
 }
 
+/// Files on the disk, deleted one after the other: the clearing shows how
+/// far it is and can be stopped half way.
+abstract class FilesSubject extends ClearSubject {
+  const FilesSubject();
+
+  @override
+  bool get canStop => true;
+  @override
+  String running(ClearRun run) =>
+      VolumeStrings.clearing(run.deletedFiles, run.deletedBytes);
+  @override
+  double? progress(ClearRun run) => run.expectedBytes > 0
+      ? (run.deletedBytes / run.expectedBytes).clamp(0, 1)
+      : null;
+  @override
+  String done(ClearRun run) => switch (run.freedBytes) {
+    null => VolumeStrings.clearedWithoutDf(run.deletedFiles, run.deletedBytes),
+    final freed => VolumeStrings.freed(freed),
+  };
+}
+
 /// The folders of one entry of the catalog.
-class FolderSubject extends ClearSubject {
+class FolderSubject extends FilesSubject {
   const FolderSubject(this.entry, this.bytes);
 
   final VolumeEntry entry;
@@ -51,8 +72,6 @@ class FolderSubject extends ClearSubject {
   String get question => VolumeStrings.confirmBody(entry, bytes);
   @override
   ClearRun start(VolumeService service) => service.startClear(entry.id);
-  @override
-  bool get canStop => true;
   @override
   String inUse(ClearRun run) => run.canStopGradle
       ? VolumeStrings.gradleIdle
@@ -76,17 +95,37 @@ class FolderSubject extends ClearSubject {
     ClearTrouble.gradleStays => VolumeStrings.gradleStays(run.usedBy),
     _ => VolumeStrings.unsafePath,
   };
+}
+
+/// The `Library` folder of one Unity project. The dialog names the project
+/// and the folder it lies in, above the question.
+class UnitySubject extends FilesSubject {
+  const UnitySubject(this.project, this.name);
+
+  final UnityProject project;
+
+  /// What the row of the project is called: the end of its path.
+  final String name;
+
   @override
-  String running(ClearRun run) =>
-      VolumeStrings.clearing(run.deletedFiles, run.deletedBytes);
+  String title({required bool isAsking}) =>
+      VolumeStrings.dialogTitle(VolumeEntry.unityId, isAsking: isAsking);
   @override
-  double? progress(ClearRun run) => run.expectedBytes > 0
-      ? (run.deletedBytes / run.expectedBytes).clamp(0, 1)
-      : null;
+  List<String> get names => [name, VolumeStrings.inHome(project.relative)];
   @override
-  String done(ClearRun run) => switch (run.freedBytes) {
-    null => VolumeStrings.clearedWithoutDf(run.deletedFiles, run.deletedBytes),
-    final freed => VolumeStrings.freed(freed),
+  String get question => VolumeStrings.unityConfirmBody(project);
+  @override
+  ClearRun start(VolumeService service) => service.startUnityClear(project);
+  @override
+  String inUse(ClearRun run) => VolumeStrings.inUse(run.usedBy);
+  @override
+  String refused(ClearRun run) => switch (run.trouble) {
+    ClearTrouble.checkFailed => VolumeStrings.checkFailed,
+    ClearTrouble.unreadable => VolumeStrings.unreadableNow,
+    ClearTrouble.unityLocked => VolumeStrings.unityLocked(
+      entryOf(VolumeEntry.unityId)!.projects!.quietFor,
+    ),
+    _ => VolumeStrings.unsafePath,
   };
 }
 

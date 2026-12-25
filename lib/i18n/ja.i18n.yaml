@@ -515,6 +515,7 @@ volume:
     puppeteer: Puppeteerのブラウザ
     camoufox: Camoufoxのブラウザ
     claude-code: Claude Codeの古いバージョン
+    unity-library: UnityプロジェクトのLibraryフォルダ
     tmp: /private/tmpの大きなフォルダ
     apple-intelligence: Apple Intelligenceのモデル
   entryObject(map):
@@ -545,6 +546,7 @@ volume:
     puppeteer: Puppeteerのブラウザ
     camoufox: Camoufoxのブラウザ
     claude-code: Claude Codeの古いバージョン
+    unity-library: UnityプロジェクトのLibrary
     tmp: /private/tmpの大きなフォルダ
     apple-intelligence: Apple Intelligenceのモデル
   consequence(map):
@@ -573,8 +575,9 @@ volume:
     docker: 削除したイメージは、必要になったら再びビルドするかプルする必要があります。
     chrome: Chromeは必要に応じてページや画像を再ダウンロードします。最初のうちはページの表示が少し遅くなります。ブックマーク、履歴、パスワードはここにはありません。消去する前にChromeを終了してください。
     puppeteer: 削除しても安全ですが、次に実行する前に、「npx puppeteer browsers install」でブラウザを再ダウンロードする必要があります。
-    camoufox: 削除しても安全ですが、次に実行する前に、「python3 -m camoufox fetch」でブラウザを再ダウンロードする必要があります。
+    camoufox: 削除しても安全ですが、次に実行する前に、ブラウザを再ダウンロードする必要があります。Pythonのパッケージを使っている場合は「python3 -m camoufox fetch」、npmのパッケージcamoufox-jsを使っている場合は「npx camoufox-js fetch」を実行してください。
     claude-code: 削除するのは、使われなくなったClaude Codeのバージョンだけです。claudeコマンドが起動するバージョンはそのまま残り、実行中のバージョンや書き込まれたばかりのバージョンも残します。古いバージョンはClaude Codeには不要ですが、戻したい場合は再インストールが必要です。
+    unity-library: 次にプロジェクトを開くと、UnityがLibraryフォルダを作り直します。すべてをもう一度読み込んでコンパイルするため、そのときは開くのに時間がかかります。削除するのはLibraryの中身だけで、Assets、Packages、ProjectSettings、UserSettings、Buildなど、プロジェクトのほかのものはそのまま残ります。
     tmp: プログラムやスクリプトが/private/tmpに残したフォルダです。スクリプトがまだ必要としているか分からないため、このアプリでは削除しません。Finderで確認して、不要だと分かっているものを自分で削除してください。3日以上読み書きされていないファイルは、macOSも自動的に削除します。
     apple-intelligence: これらのモデルは、空き容量が必要になったときにmacOSが自動的に削除します。そのため、オフにしたあともしばらくこの数字が変わらないことがあります。
   dockerPlace: OrbStackの仮想マシン内
@@ -688,3 +691,25 @@ volume:
   appleIntelligenceAdvice: Apple Intelligenceを使っていない場合は、「{systemSettings}」›「{pane}」でオフにできます。オフにすると、「{writingTools}」やImage Playgroundなど、Apple Intelligenceが必要な機能は使えなくなります。
   appleIntelligenceUnmeasured: macOSがbrainrotにこれらのフォルダの中身を見せないため、Apple Intelligenceのモデルがどれだけの容量を使っているか分かりません。Apple Intelligenceがオンの間は通常数GBを使いますが、オフにすると、空き容量が必要になったときにmacOSが自動的に削除します。
   unreadableFolder: brainrotがこのフォルダを読み取れなかったため、どれだけあるか分かりません。
+  unityRow: Unityプロジェクト「{name}」のLibrary
+  unityOffer: Unityプロジェクトがある場合は、それが入っているフォルダを選ぶと、各プロジェクトのLibraryフォルダを消去できます。
+  chooseFolder: フォルダを選択…
+  unityFolders(plural):
+    other: 次のフォルダで、{count}階層下までUnityプロジェクトを探します。
+  addFolder: フォルダを追加…
+  removeFolder: 外す
+  removeFolderLabel: "{folder}を、Unityプロジェクトを探すフォルダから外す"
+  unityNoneFound: Libraryフォルダが{size}以上のUnityプロジェクトは見つかりませんでした。
+  folderTrouble:
+    missing: このフォルダはもうありません
+    unreadable: macOSが読み取りを拒否
+    unsafe: 自分の実際のフォルダではなくなりました
+  folderRefused:
+    home: 追加していません。ホームフォルダそのものか、ホームフォルダを含むフォルダです。このアプリがホームフォルダ全体を探すことはありません。プロジェクトが入っているフォルダを選んでください。
+    outside: 追加していません。このフォルダはホームフォルダの外か、別のディスクにあります。このアプリが消去するのはホームフォルダの中だけです。
+    protected: 追加していません。このフォルダは~/Libraryか「{trash}」の中にあります。そこにはプログラムのデータがあり、macOSが保護しています。
+    unusable: 追加していません。自分の実際のフォルダではありません。
+    unreadable: 追加していません。macOSがbrainrotによるこのフォルダの読み取りを許可していません。brainrotにこのフォルダへのアクセスを許可するかmacOSに尋ねられたら、許可してからもう一度選んでください。
+  folderChooserMessage: Unityプロジェクトが入っているフォルダを選んでください
+  folderChooserButton: 選択
+  unityLocked: 消去していません。このプロジェクトにはTemp/UnityLockfileがあります。Unityが開いているしるしで、Unityが異常終了して残したものかどうか確認できません。Unityを終了してから、もう一度お試しください。Unityが異常終了したばかりの場合は、{time}後にもう一度お試しください。

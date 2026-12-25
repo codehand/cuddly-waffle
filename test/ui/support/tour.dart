@@ -49,10 +49,14 @@ import '../volume_view_golden_test.dart'
     show
         fakeApp,
         sampleDocker,
+        sampleClosedProject,
         sampleFolders,
         sampleFoldersBytes,
         sampleMeasurement,
-        storedService;
+        sampleProjects,
+        sampleSearchFolders,
+        storedService,
+        withProjects;
 import 'harness.dart';
 import 'sample_days.dart';
 import 'sample_history.dart';
@@ -832,7 +836,8 @@ Future<void> _pumpVolumeView(
   VolumeViewData data,
 ) => pumpInWindow(
   tester,
-  VolumeView(data: data),
+  // As in the app, where the folders for Unity projects can be chosen.
+  VolumeView(data: data, onAddFolder: () {}, onRemoveFolder: (_) {}),
   size: size,
   place: AppPlace.background,
 );
@@ -962,6 +967,76 @@ final Map<String, TourStop> _volumeStops = {
     );
     await _openRow(tester, _vietnameseNames['puppeteer']!);
   },
+  // The Library folders of Unity projects: the one line that offers to
+  // choose folders stands below both groups in every stop above.
+  'storage, Unity offer': (tester, size) async {
+    await _pumpVolume(tester, size);
+    await _scrollToEnd(tester);
+  },
+  'storage, Unity project': (tester, size) async {
+    await _pumpVolumeView(tester, size, withProjects());
+    await _openRow(tester, _spaceGame);
+  },
+  'storage, Unity worktree': (tester, size) async {
+    await _pumpVolumeView(tester, size, withProjects());
+    await _openRow(tester, 'Library của dự án Unity main/unity');
+  },
+  // A Library that could not be read has a row that says so, and no button.
+  'storage, Unity project not readable': (tester, size) async {
+    await _pumpVolumeView(
+      tester,
+      size,
+      VolumeViewData(
+        measurement: sampleMeasurement(),
+        searchFolders: sampleSearchFolders,
+        unityProjects: const [...sampleProjects, sampleClosedProject],
+      ),
+    );
+    await _openRow(tester, 'Library của dự án Unity closed-game');
+  },
+  'storage, Unity folders': (tester, size) async {
+    await _pumpVolumeView(
+      tester,
+      size,
+      withProjects(
+        troubles: const {
+          'Projects/games': FolderTrouble.missing,
+          'Work': FolderTrouble.unsafe,
+          'Documents/Unity': FolderTrouble.unreadable,
+        },
+      ),
+    );
+    await _scrollToEnd(tester);
+  },
+  for (final refusal in FolderRefusal.values)
+    'storage, Unity folder not taken, ${refusal.name}': (tester, size) async {
+      await _pumpVolumeView(tester, size, withProjects(refusal: refusal));
+      await _scrollToEnd(tester);
+    },
+  'storage, Unity nothing found': (tester, size) async {
+    await _pumpVolumeView(
+      tester,
+      size,
+      VolumeViewData(
+        measurement: sampleMeasurement(),
+        searchFolders: sampleSearchFolders,
+        unityProjects: const [],
+      ),
+    );
+    await _scrollToEnd(tester);
+  },
+  'storage, Unity still looking': (tester, size) async {
+    await _pumpVolumeView(
+      tester,
+      size,
+      VolumeViewData(
+        measurement: sampleMeasurement(),
+        measuring: const {VolumeEntry.unityId},
+        searchFolders: sampleSearchFolders.take(1).toList(),
+      ),
+    );
+    await _scrollToEnd(tester);
+  },
   'storage, first measuring': (tester, size) => _pumpVolumeView(
     tester,
     size,
@@ -1015,6 +1090,13 @@ const Map<String, String> _vietnameseNames = {
   _claudeCode: 'Bản cũ của Claude Code',
   _tmp: 'Thư mục lớn trong /private/tmp',
 };
+
+const String _spaceGame = 'Library của dự án Unity space-game';
+
+Future<void> _scrollToEnd(WidgetTester tester) async {
+  await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -3000));
+  await settle(tester);
+}
 
 const String _photoAnalysis = 'photo-analysis';
 const String _claudeCode = 'claude-code';
@@ -1090,6 +1172,8 @@ final Map<String, TourStop> _clearDialogStops = () {
   final copies = FolderSubject(entryOf(_photoAnalysis)!, 48000000000);
   final versions = FolderSubject(entryOf(_claudeCode)!, 680000000);
   final chrome = FolderSubject(entryOf('chrome')!, 970000000);
+  final project = UnitySubject(sampleProjects.first, 'space-game');
+  final worktree = UnitySubject(sampleProjects[2], 'main/unity');
   final image = ImageSubject(sampleDocker.images[1]);
   final single = ImageSubject(sampleDocker.images.first);
   final docker = DockerPruneSubject(sampleDocker.usage);
@@ -1105,8 +1189,41 @@ final Map<String, TourStop> _clearDialogStops = () {
   );
   return <String, TourStop>{
     for (final entry in volumeCatalog)
-      if (!entry.isDocker && entry.group == VolumeGroup.clearNow)
+      // A project of Unity has a question of its own, see below.
+      if (!entry.isDocker &&
+          entry.group == VolumeGroup.clearNow &&
+          entry.projects == null)
         'clear ${entry.id}?': _clearDialog(FolderSubject(entry, 2500000000)),
+    'clear a Unity project?': _clearDialog(project),
+    'clear a worktree of a Unity project?': _clearDialog(worktree),
+    'Unity project, looking': _clearDialog(project, _run(ClearPhase.checking)),
+    'Unity project, clearing': _clearDialog(
+      project,
+      _run(ClearPhase.running, files: 12840),
+    ),
+    'Unity project, open in Unity': _clearDialog(
+      project,
+      _run(ClearPhase.inUse, usedBy: ['Unity']),
+    ),
+    'Unity project, programs in the way': _clearDialog(
+      worktree,
+      _run(ClearPhase.inUse, usedBy: ['Unity', 'Code Helper', 'pid 789']),
+    ),
+    for (final trouble in [
+      ClearTrouble.unityLocked,
+      ClearTrouble.unsafePath,
+      ClearTrouble.checkFailed,
+      ClearTrouble.unreadable,
+    ])
+      'Unity project, ${trouble.name}': _clearDialog(project, refused(trouble)),
+    'Unity project, cleared': _clearDialog(
+      project,
+      _run(ClearPhase.done, files: 48112, freed: 9100000000),
+    ),
+    'Unity project, stopped': _clearDialog(
+      project,
+      _run(ClearPhase.stopped, files: 1022, freed: 33000000),
+    ),
     'clearing, looking': _clearDialog(folder, _run(ClearPhase.checking)),
     'clearing': _clearDialog(folder, _run(ClearPhase.running, files: 12840)),
     'clearing, one program in the way': _clearDialog(

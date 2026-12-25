@@ -78,13 +78,14 @@ void main() {
           if (entry.nested case final nested?) nested.root,
           if (entry.versions case final versions?) versions.folder,
         ];
-        if (entry.isDocker || entry.outside != null) {
+        if (entry.isDocker || entry.outside != null || entry.projects != null) {
           expect(
             paths,
             isEmpty,
             reason:
-                '${entry.id}: Docker is numbers only, and a place '
-                'outside the home folder has nothing in it',
+                '${entry.id}: Docker is numbers only, a place outside '
+                'the home folder has nothing in it, and the projects of '
+                'Unity lie where their owner says; see the tests below',
           );
           continue;
         }
@@ -316,6 +317,74 @@ void main() {
       }
     });
 
+    test('only the Library folders of Unity projects have no fixed place, '
+        'and the folders to look in can never be the protected ones', () {
+      for (final entry in volumeCatalog) {
+        final unity = entry.projects;
+        expect(
+          unity != null,
+          entry.id == VolumeEntry.unityId,
+          reason: '${entry.id}: no other entry may take a path from its owner',
+        );
+        if (unity == null) continue;
+        expect(entry.group, VolumeGroup.clearNow);
+        expect(entry.paths, isEmpty, reason: 'no folder is fixed');
+        expect(entry.patternParent, isNull);
+        expect(entry.nested, isNull);
+        expect(entry.versions, isNull);
+        expect(entry.outside, isNull);
+        expect(entry.perChild, isFalse);
+        expect(entry.heldBy, isEmpty);
+        // A limited depth: never the whole of what lies below a folder.
+        expect(unity.depth, inInclusiveRange(1, 6));
+        expect(
+          unity.quietFor,
+          greaterThanOrEqualTo(const Duration(minutes: 5)),
+        );
+      }
+      // What makes a project, and the one folder of it that is cleared.
+      expect(UnityLibraries.assets, 'Assets');
+      expect(UnityLibraries.packages, 'Packages');
+      expect(UnityLibraries.version, 'ProjectSettings/ProjectVersion.txt');
+      expect(UnityLibraries.version, startsWith('${UnityLibraries.settings}/'));
+      expect(UnityLibraries.library, 'Library');
+      expect(UnityLibraries.lockFile, 'Temp/UnityLockfile');
+      expect(UnityLibraries.lockFile, startsWith('${UnityLibraries.temp}/'));
+
+      // The folder of every program's data is itself called Library, so it
+      // is the first that may never be chosen; the Trash is the other.
+      expect(protectedTops, containsAll(['Library', '.Trash']));
+      for (final name in protectedTops) {
+        for (final spelling in [name, name.toLowerCase(), name.toUpperCase()]) {
+          expect(searchFolderShape(spelling), 'protected', reason: spelling);
+          expect(searchFolderShape('$spelling/Caches'), 'protected');
+        }
+      }
+      // The search enters no hidden folder and no photo library.
+      for (final name in ['Projects', 'my.game', 'Library', 'node_modules']) {
+        expect(isSearched(name), isTrue, reason: name);
+      }
+      for (final name in [
+        '',
+        '.',
+        '..',
+        '.git',
+        '.Trash',
+        '.config',
+        'Photos Library.photoslibrary',
+        'Old.PHOTOSLIBRARY',
+      ]) {
+        expect(isSearched(name), isFalse, reason: name);
+      }
+      // The entry has no row and cannot be cleared as a whole: its sum
+      // counts as clearable, and each project has a row and a button.
+      final measurement = VolumeMeasurement(
+        bytes: {VolumeEntry.unityId: 9 * 1000 * 1000 * 1000},
+      );
+      expect(measurement.shown(VolumeGroup.clearNow), isEmpty);
+      expect(measurement.clearableBytes, 9 * 1000 * 1000 * 1000);
+    });
+
     test('ids are unique and findable', () {
       final ids = [for (final entry in volumeCatalog) entry.id];
       expect(ids.toSet().length, ids.length);
@@ -337,8 +406,24 @@ void main() {
           isNotEmpty,
           reason: '${entry.id} needs its consequence spelled out',
         );
-        expect(VolumeStrings.place(entry), isNotEmpty);
+        // The projects of Unity lie where they were found, each for itself.
+        if (entry.projects == null) {
+          expect(VolumeStrings.place(entry), isNotEmpty);
+        }
       }
+      expect(
+        VolumeStrings.unityPlace(
+          const UnityProject(
+            folder: 'Projects',
+            relative: 'Projects/space-game',
+            device: 1,
+            inode: 2,
+            libraryInode: 3,
+            bytes: 4,
+          ),
+        ),
+        '~/Projects/space-game/Library',
+      );
       // The place says which folders go, not the whole cache.
       expect(
         VolumeStrings.place(entryOf('photo-analysis')!),
@@ -447,10 +532,32 @@ void main() {
         'words name the command that brings them back', () {
       for (final (id, command) in [
         ('puppeteer', 'npx puppeteer browsers install'),
+        // Two packages keep their browser in this one folder: the one for
+        // Python and camoufox-js of npm. Each has a command of its own.
         ('camoufox', 'python3 -m camoufox fetch'),
+        ('camoufox', 'npx camoufox-js fetch'),
       ]) {
         expect(entryOf(id)!.group, VolumeGroup.clearNow);
         expect(VolumeStrings.consequence(id), contains(command));
+      }
+      addTearDown(() {
+        // As flutter_test_config.dart sets it for every test.
+        Language.languagesOfMacForTesting = ['vi-VN'];
+        Language.instance.reset();
+      });
+      for (final language in UiLanguage.values) {
+        Language.languagesOfMacForTesting = [language.name];
+        Language.instance.reset(language);
+        expect(
+          VolumeStrings.consequence('camoufox'),
+          allOf(
+            contains('python3 -m camoufox fetch'),
+            contains('Python'),
+            contains('npx camoufox-js fetch'),
+            contains('npm'),
+          ),
+          reason: language.name,
+        );
       }
       // The cache of Chrome is not where Chrome keeps what matters.
       expect(entryOf('chrome')!.paths, ['Library/Caches/Google/Chrome']);

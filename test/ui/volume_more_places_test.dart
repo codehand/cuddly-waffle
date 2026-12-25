@@ -53,6 +53,8 @@ Future<Asked> pumpView(
       onReveal: asked.revealed.add,
       onRevealFolder: (id, folder) => asked.folders.add((id, folder)),
       onOpenSettings: () => asked.settings++,
+      // And where the line below both groups can open the folder chooser.
+      onAddFolder: () {},
     ),
     size: size,
   );

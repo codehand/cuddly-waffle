@@ -570,6 +570,7 @@ volume:
     puppeteer: Trình duyệt của Puppeteer
     camoufox: Trình duyệt của Camoufox
     claude-code: Bản cũ của Claude Code
+    unity-library: Thư mục Library của dự án Unity
     tmp: Thư mục lớn trong /private/tmp
     apple-intelligence: Model của Apple Intelligence
   # The same after "Dọn" and "Mở"
@@ -601,6 +602,7 @@ volume:
     puppeteer: trình duyệt của Puppeteer
     camoufox: trình duyệt của Camoufox
     claude-code: bản cũ của Claude Code
+    unity-library: thư mục Library của dự án Unity
     tmp: thư mục lớn trong /private/tmp
     apple-intelligence: model của Apple Intelligence
   # What happens once the entry is gone
@@ -630,8 +632,9 @@ volume:
     docker: Image đã xoá thì phải build hay pull lại khi cần.
     chrome: Chrome tải lại trang và hình ảnh khi cần; lúc đầu các trang mở chậm hơn một chút. Dấu trang, lịch sử và mật khẩu không nằm ở đây. Hãy thoát Chrome trước khi dọn.
     puppeteer: Xoá an toàn, nhưng trước lần chạy sau bạn phải chạy "npx puppeteer browsers install" để tải lại trình duyệt.
-    camoufox: Xoá an toàn, nhưng trước lần chạy sau bạn phải chạy "python3 -m camoufox fetch" để tải lại trình duyệt.
+    camoufox: Xoá an toàn, nhưng trước lần chạy sau bạn phải tải lại trình duyệt, bằng "python3 -m camoufox fetch" nếu bạn dùng gói Python, hoặc "npx camoufox-js fetch" nếu bạn dùng gói npm camoufox-js.
     claude-code: Chỉ xoá những bản Claude Code cũ không còn dùng. Bản mà lệnh claude đang trỏ tới được giữ nguyên, và bản nào đang chạy hoặc vừa được ghi thì để lại. Claude Code không cần đến các bản cũ; muốn quay lại một bản cũ thì phải cài lại.
+    unity-library: Unity tạo lại thư mục Library khi bạn mở dự án lần sau; lần mở đó sẽ chậm, vì Unity phải nhập và biên dịch lại mọi thứ. Chỉ những gì nằm trong Library bị xoá; Assets, Packages, ProjectSettings, UserSettings, Build và mọi thứ khác của dự án được giữ nguyên.
     tmp: Là những thư mục mà chương trình và script để lại trong /private/tmp. App này không xoá chúng, vì không biết được còn script nào cần đến hay không. Hãy xem trong Finder rồi tự xoá những thư mục bạn biết chắc là không cần nữa. macOS cũng tự xoá ở đó những tệp đã hơn ba ngày không ai đọc hay sửa.
     apple-intelligence: macOS tự xoá các model này khi cần chỗ trống, nên sau khi tắt, con số ở đây có thể vẫn giữ nguyên một thời gian.
   dockerPlace: Trong máy ảo của OrbStack
@@ -756,3 +759,28 @@ volume:
   appleIntelligenceUnmeasured: macOS không cho brainrot xem bên trong các thư mục này, nên không biết model của Apple Intelligence đang chiếm bao nhiêu. Khi Apple Intelligence đang bật, chúng thường chiếm vài GB; khi đã tắt, macOS tự xoá chúng lúc cần chỗ trống.
   # In the opened row of a folder that could not be read and is in no container of another program
   unreadableFolder: brainrot không đọc được thư mục này, nên chưa biết ở đây có bao nhiêu.
+  # The Library folders of Unity projects, which are looked for in folders
+  # that the owner chooses
+  unityRow: Library của dự án Unity {name}
+  unityOffer: Có dự án Unity? Chọn thư mục chứa chúng để dọn thư mục Library của từng dự án.
+  chooseFolder: Chọn thư mục…
+  unityFolders(plural):
+    other: "Tìm dự án Unity trong các thư mục này, sâu tối đa {count} cấp:"
+  addFolder: Thêm thư mục…
+  removeFolder: Bỏ
+  removeFolderLabel: Bỏ {folder} khỏi các thư mục tìm dự án Unity
+  unityNoneFound: Chưa thấy dự án Unity nào có thư mục Library từ {size} trở lên.
+  folderTrouble:
+    missing: không còn thấy thư mục này
+    unreadable: macOS không cho đọc
+    unsafe: không còn là thư mục thật của bạn
+  folderRefused:
+    home: "Chưa thêm: đó là thư mục nhà của bạn hoặc thư mục chứa nó. App này không bao giờ tìm khắp thư mục nhà; hãy chọn thư mục chứa các dự án."
+    outside: "Chưa thêm: thư mục đó nằm ngoài thư mục nhà của bạn hoặc trên ổ đĩa khác. App này chỉ dọn bên trong thư mục nhà."
+    protected: "Chưa thêm: thư mục đó nằm trong ~/Library hoặc {trash}, nơi chứa dữ liệu của các chương trình và được macOS bảo vệ."
+    unusable: "Chưa thêm: đó không phải là một thư mục thật của bạn."
+    unreadable: "Chưa thêm: macOS không cho brainrot đọc thư mục đó. Nếu macOS hỏi có cho brainrot truy cập thư mục này không, hãy cho phép rồi chọn lại."
+  # What this app says in the folder chooser of macOS
+  folderChooserMessage: Chọn thư mục chứa các dự án Unity
+  folderChooserButton: Chọn
+  unityLocked: "Chưa dọn: dự án này có tệp Temp/UnityLockfile, dấu hiệu là Unity đang mở nó, và chưa chắc đó là tệp sót lại sau khi Unity bị treo. Đóng Unity rồi thử lại; nếu Unity vừa bị treo, hãy thử lại sau {time}."

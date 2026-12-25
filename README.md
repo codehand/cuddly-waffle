@@ -52,6 +52,17 @@ It knows a few more places that fill up on a Mac used for development:
 - The browsers that Puppeteer (`~/.cache/puppeteer`) and Camoufox (`~/Library/Caches/camoufox`) downloaded. Like those of Playwright, they have to be downloaded again before the next run, and the row names the command.
 - Old versions of Claude Code in `~/.local/share/claude/versions`, about 300 MB each. The version that `~/.local/bin/claude` points to stays, and so does every version that is still running in some terminal. If the app can't tell which version is the current one, it clears nothing.
 - Large folders in `/private/tmp`, 50 MB or more. These are only listed, each with a button that shows it in Finder. There is no button to clear them, because the app can't know whether a script still needs one.
+- The `Library` folder of each Unity project, often several gigabytes. Unity makes it again the next time you open the project, and that opening is slow.
+
+Unity projects can be anywhere, so you say where to look. At the end of the tab, one line offers to choose a folder with the macOS folder chooser. The app then looks for projects in that folder and up to four folders below it. It never searches your whole home folder, follows no link, and skips hidden folders.
+
+<img src="test/ui/goldens/en_storage_unity_1000.png" width="100%" alt="Storage with a Unity project among the caches: its row is open and shows the Library folder and what clearing costs.">
+
+- It refuses your home folder itself, anything outside it or on another disk, and `~/Library` and the Trash, and says why. Desktop, Documents and Downloads are allowed, because that is where projects often are. macOS may ask once whether the app may read them; if you say no, the folder is marked and nothing in it is searched.
+- A project is a folder with `Assets`, `Packages`, `ProjectSettings/ProjectVersion.txt` and a `Library` folder. Each one gets its own row, also each git worktree of the same project, and is cleared on its own after a question that names the project and its folder.
+- Only what is inside `Library` is deleted. `Assets`, `Packages`, `ProjectSettings`, `UserSettings`, `Build` and everything else stay.
+- Nothing is cleared while Unity has the project open, with a window or in batch mode, or while any other program uses the project folder. A `Temp/UnityLockfile` that a crash left behind stops blocking after ten minutes if no program holds it.
+- The folders you chose are stored, and the button that deletes everything the app has recorded removes them too. Names and sizes of projects are never stored.
 
 Apple Intelligence gets a note of its own, apart from everything that can be cleared. Its models take several gigabytes in `/System/Library/AssetsV2`, about 10 GB on one Mac, and only macOS can remove them. If you don't use Apple Intelligence, the note says where to turn it off and opens that page of System Settings. macOS then removes the models when it needs the space.
 

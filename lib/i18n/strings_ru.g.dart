@@ -640,6 +640,7 @@ class _Translations$volume$ru implements Translations$volume$vi {
 		'puppeteer': 'Браузеры Puppeteer',
 		'camoufox': 'Браузер Camoufox',
 		'claude-code': 'Старые версии Claude Code',
+		'unity-library': 'Папки Library проектов Unity',
 		'tmp': 'Большие папки в /private/tmp',
 		'apple-intelligence': 'Модели Apple Intelligence',
 	};
@@ -671,6 +672,7 @@ class _Translations$volume$ru implements Translations$volume$vi {
 		'puppeteer': 'папку с браузерами Puppeteer',
 		'camoufox': 'папку с браузером Camoufox',
 		'claude-code': 'папку Claude Code от старых версий',
+		'unity-library': 'папку Library проекта Unity',
 		'tmp': 'большие папки в /private/tmp',
 		'apple-intelligence': 'модели Apple Intelligence',
 	};
@@ -700,8 +702,9 @@ class _Translations$volume$ru implements Translations$volume$vi {
 		'docker': 'Если образ понадобится, его придётся собрать или загрузить снова.',
 		'chrome': 'Chrome снова загрузит страницы и изображения, когда они понадобятся; поначалу страницы будут открываться чуть медленнее. Закладок, истории и паролей здесь нет. Перед очисткой закройте Chrome.',
 		'puppeteer': 'Удалять безопасно, но перед следующим запуском браузеры придётся загрузить снова командой «npx puppeteer browsers install».',
-		'camoufox': 'Удалять безопасно, но перед следующим запуском браузер придётся загрузить снова командой «python3 -m camoufox fetch».',
+		'camoufox': 'Удалять безопасно, но перед следующим запуском браузер придётся загрузить снова — командой «python3 -m camoufox fetch», если вы пользуетесь пакетом для Python, или «npx camoufox-js fetch», если пакетом npm camoufox-js.',
 		'claude-code': 'Удаляются только версии Claude Code, которые больше не используются. Версия, которую запускает команда claude, остаётся, как и версии, которые сейчас запущены или только что записаны. Самому Claude Code старые версии не нужны; чтобы вернуться к одной из них, её придётся установить заново.',
+		'unity-library': 'Unity создаст папку Library заново, когда вы в следующий раз откроете проект; это открытие будет долгим, потому что Unity придётся заново всё импортировать и скомпилировать. Удаляется только содержимое Library; Assets, Packages, ProjectSettings, UserSettings, Build и всё остальное в проекте остаётся как есть.',
 		'tmp': 'Это папки, которые программы и скрипты оставили в /private/tmp. Приложение их не удаляет — оно не может знать, нужны ли они ещё какому-нибудь скрипту. Посмотрите их в Finder и удалите те, которые вам точно больше не нужны. macOS и сама удаляет там файлы, которые никто не читал и не изменял больше трёх дней.',
 		'apple-intelligence': 'macOS сама удаляет эти модели, когда ей нужно место, поэтому после выключения это число какое-то время может не меняться.',
 	};
@@ -860,6 +863,23 @@ class _Translations$volume$ru implements Translations$volume$vi {
 	@override String appleIntelligenceAdvice({required Object systemSettings, required Object pane, required Object writingTools}) => 'Не пользуетесь Apple Intelligence? Его можно выключить в разделе «${systemSettings}» › «${pane}». После этого перестанут работать функции, которым он нужен, например «${writingTools}» и Image Playground.';
 	@override String get appleIntelligenceUnmeasured => 'macOS не даёт brainrot заглянуть в эти папки, поэтому неизвестно, сколько занимают модели Apple Intelligence. Пока Apple Intelligence включён, это обычно несколько гигабайт; после выключения macOS сама удаляет их, когда ей нужно место.';
 	@override String get unreadableFolder => 'brainrot не удалось прочитать эту папку, поэтому неизвестно, сколько в ней занято.';
+	@override String unityRow({required Object name}) => 'Library проекта Unity ${name}';
+	@override String get unityOffer => 'Есть проекты Unity? Выберите папки, в которых они лежат, чтобы очищать папку Library каждого проекта.';
+	@override String get chooseFolder => 'Выбрать папку…';
+	@override String unityFolders({required num n, required Object count}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n,
+		one: 'Проекты Unity ищутся в этих папках, не глубже ${count} вложенной папки:',
+		few: 'Проекты Unity ищутся в этих папках, не глубже ${count} вложенных папок:',
+		many: 'Проекты Unity ищутся в этих папках, не глубже ${count} вложенных папок:',
+	);
+	@override String get addFolder => 'Добавить папку…';
+	@override String get removeFolder => 'Убрать';
+	@override String removeFolderLabel({required Object folder}) => 'Убрать ${folder} из папок, где ищутся проекты Unity';
+	@override String unityNoneFound({required Object size}) => 'Проектов Unity с папкой Library от ${size} не найдено.';
+	@override late final _Translations$volume$folderTrouble$ru folderTrouble = _Translations$volume$folderTrouble$ru._(_root);
+	@override late final _Translations$volume$folderRefused$ru folderRefused = _Translations$volume$folderRefused$ru._(_root);
+	@override String get folderChooserMessage => 'Выберите папку, в которой лежат проекты Unity';
+	@override String get folderChooserButton => 'Выбрать';
+	@override String unityLocked({required Object time}) => 'Ничего не очищено: в этом проекте есть файл Temp/UnityLockfile — признак того, что проект открыт в Unity, — и нет уверенности, что он остался после сбоя Unity. Закройте Unity и попробуйте снова; если сбой Unity произошёл только что, попробуйте снова через ${time}.';
 }
 
 // Path: ui.group
@@ -965,7 +985,7 @@ class _Translations$volume$groupMeaning$ru implements Translations$volume$groupM
 	// Translations
 	@override String get clearNow => 'При необходимости всё это создастся снова само; только следующая сборка или загрузка будет дольше.';
 	@override String get reviewFirst => 'Здесь данные или то, что придётся снова ставить вручную. Посмотрите, а лишнее удалите в приложении, которому оно принадлежит.';
-	@override String get advice => 'Приложение никогда не удаляет эти файлы и не считает их в том, что можно очистить.';
+	@override String get advice => 'Приложение никогда не удаляет эти файлы и не учитывает их в том, что можно очистить.';
 }
 
 // Path: volume.dockerPruneMeaning
@@ -1004,4 +1024,30 @@ class _Translations$volume$leftReason$ru implements Translations$volume$leftReas
 	@override String get otherVolume => 'на другом диске';
 	@override String get unsafe => 'папка изменилась';
 	@override String get unknown => 'другая ошибка';
+}
+
+// Path: volume.folderTrouble
+class _Translations$volume$folderTrouble$ru implements Translations$volume$folderTrouble$vi {
+	_Translations$volume$folderTrouble$ru._(this._root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get missing => 'этой папки больше нет';
+	@override String get unreadable => 'macOS не даёт доступа';
+	@override String get unsafe => 'это больше не ваша настоящая папка';
+}
+
+// Path: volume.folderRefused
+class _Translations$volume$folderRefused$ru implements Translations$volume$folderRefused$vi {
+	_Translations$volume$folderRefused$ru._(this._root);
+
+	final TranslationsRu _root; // ignore: unused_field
+
+	// Translations
+	@override String get home => 'Не добавлено: это ваша домашняя папка или папка, в которой она лежит. Приложение никогда не ищет по всей домашней папке; выберите папку, в которой лежат проекты.';
+	@override String get outside => 'Не добавлено: эта папка находится вне вашей домашней папки или на другом диске. Приложение очищает только внутри домашней папки.';
+	@override String protected({required Object trash}) => 'Не добавлено: эта папка находится в ~/Library или в папке «${trash}», где лежат данные программ и которые защищает macOS.';
+	@override String get unusable => 'Не добавлено: это не настоящая папка, принадлежащая вам.';
+	@override String get unreadable => 'Не добавлено: macOS не даёт brainrot прочитать эту папку. Если macOS спросит, можно ли brainrot получить к ней доступ, разрешите и выберите папку ещё раз.';
 }

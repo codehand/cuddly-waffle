@@ -134,6 +134,77 @@ abstract final class VolumeStrings {
   static String openFolderLabel(LargeFolder folder) =>
       t.volume.openInFinderLabel(name: folder.name);
 
+  // The Library folders of Unity projects, one row per project
+  /// What the row of a project is called; [name] is the end of its path.
+  static String unityRow(String name) => t.volume.unityRow(name: name);
+
+  /// What a screen reader says of that row, and of its button.
+  static String unityRowLabel(
+    String name,
+    int bytes, {
+    bool isUnreadable = false,
+  }) => t.volume.rowLabel(
+    name: unityRow(name),
+    size: isUnreadable ? unreadable : size(bytes),
+  );
+  static String clearUnityLabel(String name) =>
+      t.volume.clearButtonLabel(name: unityRow(name));
+
+  /// A folder below the home folder, as the tab shows it.
+  static String inHome(String relative) => '~/$relative';
+
+  /// The one folder of [project] that is cleared.
+  static String unityPlace(UnityProject project) => inHome(project.library);
+
+  /// What the dialog asks: how much, in which folder, and what it costs.
+  static String unityConfirmBody(UnityProject project) => UiStrings.sentences([
+    t.volume.confirmBody(
+      size: size(project.bytes, sign: false),
+      place: unityPlace(project),
+      trash: UiStrings.ofMac.trash,
+    ),
+    consequence(VolumeEntry.unityId),
+  ]);
+
+  /// Why nothing was cleared although no program holds the project: its
+  /// lock file may belong to a Unity that still runs. [quietFor] is how long
+  /// a lock has to stand before it counts as left behind.
+  static String unityLocked(Duration quietFor) =>
+      t.volume.unityLocked(time: UiStrings.durationWords(quietFor));
+
+  // Where projects are looked for: the folders the owner chose
+  /// The one line that offers to choose, before any folder was chosen.
+  static String get unityOffer => t.volume.unityOffer;
+  static String get chooseFolder => t.volume.chooseFolder;
+
+  /// Above the chosen folders, with how far below them a project may lie.
+  static String unityFolders(int depth) =>
+      t.volume.unityFolders(n: depth, count: UiStrings.number(depth));
+  static String get addFolder => t.volume.addFolder;
+  static String get removeFolder => t.volume.removeFolder;
+  static String removeFolderLabel(String folder) =>
+      t.volume.removeFolderLabel(folder: inHome(folder));
+  static String get unityNoneFound =>
+      t.volume.unityNoneFound(size: size(shownThreshold, sign: false));
+  static String folderTrouble(FolderTrouble trouble) => switch (trouble) {
+    FolderTrouble.missing => t.volume.folderTrouble.missing,
+    FolderTrouble.unreadable => t.volume.folderTrouble.unreadable,
+    FolderTrouble.unsafe => t.volume.folderTrouble.unsafe,
+  };
+  static String folderRefused(FolderRefusal refusal) => switch (refusal) {
+    FolderRefusal.home => t.volume.folderRefused.home,
+    FolderRefusal.outside => t.volume.folderRefused.outside,
+    FolderRefusal.protected => t.volume.folderRefused.protected(
+      trash: UiStrings.ofMac.trash,
+    ),
+    FolderRefusal.unusable => t.volume.folderRefused.unusable,
+    FolderRefusal.unreadable => t.volume.folderRefused.unreadable,
+  };
+
+  /// The words of this app in the folder chooser of macOS.
+  static String get folderChooserMessage => t.volume.folderChooserMessage;
+  static String get folderChooserButton => t.volume.folderChooserButton;
+
   // What only macOS can remove
   static String get openSystemSettings => RulesStrings.openSystemSettings;
 
