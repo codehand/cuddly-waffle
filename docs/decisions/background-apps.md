@@ -50,6 +50,8 @@ Dart.
   cover it because this data never lives in the preferences.
 - Background time is only shown. It never counts as screen time and never
   changes the health score, the groups or the day strip.
+- With every sample the service also asks how hot the Mac is, and the view
+  shows it above the table. That has a note of its own, temperature.md.
 - The place "Chạy ngầm" has no header button; the one line under "App đã
   dùng" in the Day view opens it. The header is full at 700 px, and a
   header button would have redrawn every golden image for a side feature.

@@ -143,7 +143,7 @@ class _DayStripState extends State<DayStrip> {
   double get _top =>
       _isLarge && widget.focusSessions.isNotEmpty ? DayStrip.sessionLane : 0;
 
-  _Scale _scale(double width) => _Scale(widget.range, width);
+  StripScale _scale(double width) => StripScale(widget.range, width);
 
   void _hover(Offset position, double width) {
     final target = _targetAt(position, width);
@@ -185,7 +185,7 @@ class _DayStripState extends State<DayStrip> {
 
   /// The block at [x], or the nearest one a few pixels away, since a block of
   /// five minutes can be as narrow as two pixels.
-  DayBlock? _blockAt(double x, _Scale scale) {
+  DayBlock? _blockAt(double x, StripScale scale) {
     DayBlock? nearest;
     var distance = 4.0;
     for (final block in widget.blocks) {
@@ -201,14 +201,14 @@ class _DayStripState extends State<DayStrip> {
     return nearest;
   }
 
-  Rect _rect(_Scale scale, TimeSpan span) => Rect.fromLTRB(
+  Rect _rect(StripScale scale, TimeSpan span) => Rect.fromLTRB(
     scale.x(span.start),
     _top,
     scale.x(span.end),
     _top + _height,
   );
 
-  Rect _blockRect(_Scale scale, DayBlock block) {
+  Rect _blockRect(StripScale scale, DayBlock block) {
     final rect = _rect(scale, block);
     // The gap on the right separates neighbours. Narrow blocks give up less,
     // so that five minutes never disappear.
@@ -219,7 +219,7 @@ class _DayStripState extends State<DayStrip> {
     return Rect.fromLTWH(rect.left, rect.top, width, rect.height);
   }
 
-  Rect _sessionRect(_Scale scale, StripSession session) {
+  Rect _sessionRect(StripScale scale, StripSession session) {
     final left = scale.x(session.start);
     return Rect.fromLTRB(
       left,
@@ -343,7 +343,7 @@ class _DayStripState extends State<DayStrip> {
       child: IgnorePointer(
         child: ExcludeSemantics(
           child: CustomSingleChildLayout(
-            delegate: _TooltipLayout(anchor),
+            delegate: StripTooltipLayout(anchor),
             child: DecoratedBox(
               decoration: theme.decoration ?? const BoxDecoration(),
               child: Padding(
@@ -392,9 +392,10 @@ class _Target {
   int get hashCode => Object.hash(rect, block, session, planned);
 }
 
-/// Above the target and centred on it, but always inside the window.
-class _TooltipLayout extends SingleChildLayoutDelegate {
-  const _TooltipLayout(this.anchor);
+/// Above the target and centred on it, but always inside the window. Where
+/// the tooltip of any strip goes.
+class StripTooltipLayout extends SingleChildLayoutDelegate {
+  const StripTooltipLayout(this.anchor);
 
   final Rect anchor;
 
@@ -413,7 +414,7 @@ class _TooltipLayout extends SingleChildLayoutDelegate {
   }
 
   @override
-  bool shouldRelayout(_TooltipLayout oldDelegate) =>
+  bool shouldRelayout(StripTooltipLayout oldDelegate) =>
       oldDelegate.anchor != anchor;
 }
 
@@ -438,9 +439,10 @@ class _ClearAction extends Action<_ClearIntent> {
   void invoke(_ClearIntent intent) => state._select(null);
 }
 
-/// Turns times into positions.
-class _Scale {
-  _Scale(this.range, this.width)
+/// Turns times into positions. Every strip of the app uses it, so that the
+/// same hour lies at the same place on all of them.
+class StripScale {
+  StripScale(this.range, this.width)
     : _start = _wallClock(range.start),
       _length = _wallClock(range.end) - _wallClock(range.start);
 
@@ -477,7 +479,7 @@ class _StripPainter extends CustomPainter {
   _StripPainter(this.state, this.scale, this.strip, this.showFocus);
 
   final _DayStripState state;
-  final _Scale scale;
+  final StripScale scale;
   final DayStrip strip;
   final bool showFocus;
 
@@ -726,7 +728,7 @@ class _AxisPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final scale = _Scale(axis.range, size.width);
+    final scale = StripScale(axis.range, size.width);
     var clock = Rect.zero;
 
     final now = axis.now;

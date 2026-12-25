@@ -153,6 +153,7 @@ format:
   megabytes: "{number} MB"
   kilobytes: "{number} KB"
   bytes: "{number} B"
+  celsius: "{degrees}\_°C"
 
 macos:
   systemSettings: System Settings
@@ -209,6 +210,22 @@ background:
     one: "That day: {count} background app, {app} {memory}"
     other: "That day: {count} background apps, {app} {memory}"
   openPlace: Background apps and storage
+
+  processor: Processor
+  hottestToday: highest today {temperature} at {time}
+  temperature: Temperature
+  heat:
+    normal: normal
+    warm: warm
+    hot: hot
+    veryHot: very hot
+  highestLevelToday: highest today was {level}, at {time}
+  temperatureStrip: Processor temperature today
+  levelStrip: Your Mac's temperature today
+  hourValue: "{hour}, {value}"
+  hourRange: "{hour}, {low} to {high}"
+  hourNotMeasured: "{hour}, not measured"
+  stripStep: "{span}, {value}"
 
 focus:
   chooserEyebrow: Focus

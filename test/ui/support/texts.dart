@@ -263,7 +263,7 @@ String? strangeIn(
 /// Names that no language translates, in the interface itself.
 const List<String> untranslated = [
   'brainrot', 'macOS', 'Mac', 'Finder', 'System Events', 'CPU', 'B', 'KB',
-  'MB', 'GB', 'APFS', 'npx playwright install',
+  'MB', 'GB', '°C', 'APFS', 'npx playwright install',
   'xcrun simctl delete unavailable', 'Device Manager', //
   // Programs whose caches the storage tab knows, and what they are made of
   'Go', 'Gradle', 'Kotlin', 'npm', 'npx', 'uv', 'Bun', 'Homebrew',

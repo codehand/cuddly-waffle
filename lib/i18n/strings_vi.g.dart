@@ -317,6 +317,9 @@ class Translations$format$vi {
 
 	/// vi: '{number} B'
 	String bytes({required Object number}) => '${number} B';
+
+	/// vi: '{degrees} °C'
+	String celsius({required Object degrees}) => '${degrees} °C';
 }
 
 // Path: macos
@@ -447,6 +450,38 @@ class Translations$background$vi {
 
 	/// vi: 'App chạy ngầm và Volume'
 	String get openPlace => 'App chạy ngầm và Volume';
+
+	/// vi: 'Bộ xử lý'
+	String get processor => 'Bộ xử lý';
+
+	/// vi: 'cao nhất hôm nay {temperature} lúc {time}'
+	String hottestToday({required Object temperature, required Object time}) => 'cao nhất hôm nay ${temperature} lúc ${time}';
+
+	/// vi: 'Nhiệt độ'
+	String get temperature => 'Nhiệt độ';
+
+	late final Translations$background$heat$vi heat = Translations$background$heat$vi._(_root);
+
+	/// vi: 'cao nhất hôm nay là {level}, lúc {time}'
+	String highestLevelToday({required Object level, required Object time}) => 'cao nhất hôm nay là ${level}, lúc ${time}';
+
+	/// vi: 'Nhiệt độ bộ xử lý hôm nay'
+	String get temperatureStrip => 'Nhiệt độ bộ xử lý hôm nay';
+
+	/// vi: 'Nhiệt độ của máy hôm nay'
+	String get levelStrip => 'Nhiệt độ của máy hôm nay';
+
+	/// vi: '{hour}, {value}'
+	String hourValue({required Object hour, required Object value}) => '${hour}, ${value}';
+
+	/// vi: '{hour}, từ {low} đến {high}'
+	String hourRange({required Object hour, required Object low, required Object high}) => '${hour}, từ ${low} đến ${high}';
+
+	/// vi: '{hour}, không đo'
+	String hourNotMeasured({required Object hour}) => '${hour}, không đo';
+
+	/// vi: '{span}, {value}'
+	String stripStep({required Object span, required Object value}) => '${span}, ${value}';
 }
 
 // Path: focus
@@ -1691,6 +1726,27 @@ class Translations$background$sort$vi {
 
 	/// vi: 'Chạy ngầm'
 	String get background => 'Chạy ngầm';
+}
+
+// Path: background.heat
+class Translations$background$heat$vi {
+	Translations$background$heat$vi._(this._root);
+
+	final Translations _root; // ignore: unused_field
+
+	// Translations
+
+	/// vi: 'bình thường'
+	String get normal => 'bình thường';
+
+	/// vi: 'ấm'
+	String get warm => 'ấm';
+
+	/// vi: 'nóng'
+	String get hot => 'nóng';
+
+	/// vi: 'rất nóng'
+	String get veryHot => 'rất nóng';
 }
 
 // Path: history.yesterday

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/app_clock.dart';
 import '../services/background_apps_service.dart';
 import '../services/macos_app_tracker.dart';
 import 'background_model.dart';
@@ -9,6 +10,7 @@ import 'headline.dart';
 import 'places.dart';
 import 'shell.dart';
 import 'tabular_text.dart';
+import 'temperature_strip.dart';
 import 'ui_strings.dart';
 import 'ui_theme.dart';
 
@@ -23,6 +25,7 @@ class BackgroundViewData {
     this.macOSCount = 0,
     this.frontPath,
     this.frontName,
+    this.temperature,
   });
 
   /// The running apps, unsorted; the view orders them.
@@ -43,6 +46,10 @@ class BackgroundViewData {
   /// The app in front right now: running, but not in the background.
   final String? frontPath;
   final String? frontName;
+
+  /// How hot the Mac is; null when nothing is known about that, and the
+  /// view is then as it was before it showed any temperature.
+  final TemperatureViewData? temperature;
 }
 
 /// The place: joins the sampled processes with today's usage records and
@@ -98,9 +105,37 @@ class _BackgroundPlaceState extends State<BackgroundPlace> {
             macOSCount: sample.macOSCount,
             frontPath: MacOSAppTracker.instance.currentAppPath,
             frontName: MacOSAppTracker.instance.currentApp,
+            temperature: _temperature(shell),
           ),
         );
       },
+    );
+  }
+
+  /// Today's temperatures, on the hours of today's strip in the Day view.
+  TemperatureViewData? _temperature(ShellAccess? shell) {
+    final clock = AppClock.now();
+    final today = startOfDay(clock);
+    final samples = _service.temperaturesOf(today);
+    // A reading from before the Mac slept is not the present. The next one
+    // comes within the minute.
+    final last = _service.temperatureNow;
+    final now =
+        last != null &&
+            clock.difference(last.time) <=
+                BackgroundAppsService.sampleInterval * 2
+        ? last
+        : null;
+    if (samples.isEmpty && now == null) return null;
+    final summary = shell?.today.data?.summary;
+    return TemperatureViewData(
+      day: today,
+      samples: samples,
+      now: now,
+      hours: summary != null && summary.day == today
+          ? summary.hours
+          : HourRange.standard,
+      clock: clock,
     );
   }
 }
@@ -202,6 +237,13 @@ class _BackgroundViewState extends State<BackgroundView> {
               style: UiText.muted,
             ),
           ),
+          // Above the table, which names the apps that keep the processor
+          // busy. It claims no cause: what heats the Mac may be macOS
+          // itself, whose processes the table leaves out.
+          if (data.temperature case final temperature?) ...[
+            const SizedBox(height: 18),
+            TemperatureBlock(data: temperature),
+          ],
           const SizedBox(height: 16),
           Row(
             children: [
