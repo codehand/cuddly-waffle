@@ -608,7 +608,7 @@ n/Users/x/.gradle/caches
 ''';
 
     test('knows which programs hold what', () {
-      final open = parseLsofOutput(output);
+      final open = parseLsofOutput(output)!;
       expect(open, hasLength(5));
       expect(namesOf(pidsUsing(open, '/Users/x/.gradle/caches'), open), [
         'gradle daemon',
@@ -620,6 +620,163 @@ n/Users/x/.gradle/caches
       expect(namesOf(pidsUsing(open, '/Users/x/.npm/_npx/zzz'), open), isEmpty);
       // A sibling whose name merely begins the same is another folder.
       expect(namesOf(pidsUsing(open, '/Users/x/.gradle/cach'), open), isEmpty);
+    });
+
+    // As `lsof +c 0 -n -P -F pcfDin` wrote it on a Mac, for a program that
+    // works in a folder called "Dự án" and holds a lock file in it open:
+    // once started by macOS, which gives an app no locale, and once with
+    // LC_ALL=en_US.UTF-8.
+    const withoutLocale = r'''
+p5858
+cperl
+fcwd
+D0x100000e
+i51851124
+n/private/tmp/work/D\xe1\xbb\xb1 \xc3\xa1n
+ftxt
+D0x100000e
+i1152921500312497904
+n/usr/bin/perl
+f0
+D0xc6de2c1
+i339
+n/dev/null
+f3
+D0x100000e
+i51851126
+n/private/tmp/work/D\xe1\xbb\xb1 \xc3\xa1n/Temp/UnityLockfile
+f4
+n->0xd3edf1deb1
+''';
+    // "Dự án" with each accented letter as one character, as in the bytes
+    // above.
+    const project = '/private/tmp/work/D\u1EF1 \u00E1n';
+    const withLocale =
+        '''
+p5858
+cperl
+fcwd
+D0x100000e
+i51851124
+n$project
+f3
+D0x100000e
+i51851126
+n$project/Temp/UnityLockfile
+''';
+
+    test('reads a name with letters outside ASCII the same with and without '
+        'a locale, and device and inode beside it', () {
+      for (final output in [withoutLocale, withLocale]) {
+        final open = parseLsofOutput(output)!;
+        expect(open.first.path, project);
+        expect(open.first.identity, (0x100000e, 51851124));
+        expect(open.last.pid, 5858);
+        expect(pidsUsing(open, project), {5858});
+        expect(pidsUsing(open, '/private/tmp/work/D\u1EF1'), isEmpty);
+        final lock = open.singleWhere(
+          (file) => file.path.endsWith('UnityLockfile'),
+        );
+        expect(lock.path, '$project/Temp/UnityLockfile');
+        expect(lock.identity, (0x100000e, 51851126));
+      }
+      final open = parseLsofOutput(withoutLocale)!;
+      // An inode of the system volume is larger than 2^60 and still a number.
+      expect(open[1].inode, 1152921500312497904);
+      // What has no device and inode has no identity: a pipe, a socket.
+      expect(open.last.path, '->0xd3edf1deb1');
+      expect(open.last.identity, isNull);
+      // And each file has its own: the one before it does not carry over.
+      expect(open[2].identity, (0xc6de2c1, 339));
+    });
+
+    test('knows a file again by device and inode, whatever its name was '
+        'printed as', () {
+      const open = [
+        // The name that came out is of no use: another notation, another
+        // case, a second name of the same file somewhere else.
+        OpenFile(
+          pid: 41,
+          command: 'Unity',
+          path: r'/somewhere/else/D??/Temp/UnityLockfile',
+          device: 0x100000e,
+          inode: 51851126,
+        ),
+        OpenFile(pid: 42, command: 'Unity', path: '/', device: 7, inode: 2),
+        OpenFile(pid: 43, command: 'zsh', path: '/tmp', device: 7, inode: 9),
+        // The same inode on another device is another file.
+        OpenFile(pid: 44, command: 'cat', path: '/x', device: 8, inode: 2),
+        OpenFile(pid: 45, command: 'node', path: 'no identity at all'),
+      ];
+      const project = '/Users/x/Projects/game';
+      expect(pidsUsing(open, project), isEmpty);
+      expect(
+        pidsUsing(open, project, identities: {(0x100000e, 51851126), (7, 2)}),
+        {41, 42},
+      );
+      expect(pidsUsing(open, project, identities: {(8, 9)}), isEmpty);
+    });
+
+    test('takes the notation of lsof out of a name, and nothing else', () {
+      for (final (printed, name) in [
+        (r'/a/plain name', '/a/plain name'),
+        (r'/a/back\\slash', r'/a/back\slash'),
+        (r'/a/lit\\x41eral', r'/a/lit\x41eral'),
+        (r'/a/new\nline', '/a/new\nline'),
+        (r'/a/tab\there', '/a/tab\there'),
+        (r'/a/b\bf\fr\r', '/a/b\bf\fr\r'),
+        (r'/a/del\x7fx', '/a/del\x7Fx'),
+        (r'/a/D\xe1\xbb\xb1', '/a/D\u1EF1'),
+        (r'/a/Du\xcc\x9b\xcc\xa3', '/a/Du\u031B\u0323'),
+        (r'/a/\xe3\x82\xb2\xe3\x83\xbc\xe3\x83\xa0', '/a/\u30B2\u30FC\u30E0'),
+        (r'/a/game\xf0\x9f\x8e\xae', '/a/game\u{1F3AE}'),
+        (r'/a/\xE1\xBB\xB1', '/a/\u1EF1'),
+        // Printed as it is, with a locale: nothing to take out.
+        ('/a/Dự án/ゲーム🎮', '/a/Dự án/ゲーム🎮'),
+        // Other control characters stay as lsof wrote them: ^K may be one,
+        // or a caret and a K.
+        (r'/a/vt^Kx', '/a/vt^Kx'),
+      ]) {
+        expect(decodeLsofName(printed), name, reason: printed);
+      }
+      // The path is written the same way before it is compared.
+      expect(lsofSpelling('/a/vt\x0Bx/esc\x1Bx'), '/a/vt^Kx/esc^[x');
+      expect(lsofSpelling('/a/new\nline\ttab'), '/a/new\nline\ttab');
+      expect(lsofSpelling('/a/Dự án'), '/a/Dự án');
+      final open = parseLsofOutput('p7\ncvim\nfcwd\nD0x1\ni2\nn/a/vt^Kx\n')!;
+      expect(pidsUsing(open, '/a/vt\x0Bx'), {7});
+    });
+
+    test('a line that is not what lsof writes makes the whole table '
+        'unreadable, so that nothing is concluded from it', () {
+      for (final (why, output) in [
+        ('a field nobody asked for', 'p1\ncx\nf3\nt REG\nn/a\n'),
+        ('a process without a number', 'pabc\ncx\nn/a\n'),
+        ('a process without anything', 'p\ncx\nn/a\n'),
+        ('a device that is no hex number', 'p1\ncx\nf3\nD16777230\nn/a\n'),
+        ('a device that is no number', 'p1\ncx\nf3\nD0xzz\nn/a\n'),
+        ('an inode that is no number', 'p1\ncx\nf3\ni12x\nn/a\n'),
+        ('an inode with a sign', 'p1\ncx\nf3\ni-12\nn/a\n'),
+        ('a file before any process', 'n/a\n'),
+        ('a notation lsof does not have', 'p1\ncx\nn/a\\q\n'),
+        ('half a byte', 'p1\ncx\nn/a\\xe\n'),
+        ('a byte that is no hex', 'p1\ncx\nn/a\\xzz\n'),
+        ('a backslash at the end', 'p1\ncx\nn/a\\\n'),
+        ('a line that continues a name', 'p1\ncx\nn/a\nb\n'),
+      ]) {
+        expect(parseLsofOutput(output), isNull, reason: why);
+      }
+      // Nothing at all is not a line that went wrong; the service takes an
+      // empty table as a failure of its own.
+      expect(parseLsofOutput(''), isEmpty);
+      expect(parseLsofOutput('p1\ncx\n\n'), isEmpty);
+      // An inode as large as 64 bits can say is the number stat gives too.
+      expect(
+        parseLsofOutput(
+          'p1\ncx\nf3\nD0xffffffff\ni18446744073709551615\nn/a',
+        )!.single.identity,
+        (0xFFFFFFFF, -1),
+      );
     });
 
     test('a program without a name is called by its number', () {
@@ -672,7 +829,7 @@ n/Users/x/.gradle/caches
    42 node $npx/abc/node_modules/.bin/server --token=secret
    43 $npx/def/bin/python -m thing
    44 $npx/def
-''');
+''')!;
       expect(processes, hasLength(4));
       expect(namesOf(pidsStartedFrom(processes, '$npx/abc'), open), ['node']);
       // One without a name keeps its number; its command line stays unsaid.
@@ -685,17 +842,67 @@ n/Users/x/.gradle/caches
     test('are found by the PATH that npx gave them', () {
       final processes = parsePsOutput(
         '  42 my-server PWD=/ PATH=$npx/abc/node_modules/.bin:/usr/bin HOME=/',
-      );
+      )!;
       expect(namesOf(pidsStartedFrom(processes, '$npx/abc'), open), ['node']);
     });
 
     test('are not those of a folder whose name only begins the same', () {
       final processes = parsePsOutput(
         '42 node $npx/abcdef/x.js\n43 du $npx-old',
-      );
+      )!;
       expect(namesOf(pidsStartedFrom(processes, '$npx/abc'), open), isEmpty);
       expect(namesOf(pidsStartedFrom(processes, npx), open), ['node']);
     });
+
+    test('are found when the path has letters outside ASCII, a tab or '
+        'another control character, as ps writes those', () {
+      // As `ps -axww -o pid=,command=` wrote them with LC_ALL=en_US.UTF-8:
+      // letters as they are, tab and newline as three octal digits, other
+      // control characters with a caret, a backslash as it is.
+      final processes = parsePsOutput(r'''
+   51 Unity -batchmode -projectPath /Users/x/Dự án/ゲーム🎮 -quit
+   52 Unity -projectPath /Users/x/tab\011here/new\012line
+   53 Unity -projectPath /Users/x/vt^Kx/del^?x
+   54 Unity -projectPath /Users/x/back\slash
+   55 Unity -projectPath /Users/x/lit\012eral
+   56
+''')!;
+      expect(processes, hasLength(6));
+      expect(processes.last.line, isEmpty);
+      Set<int> at(String path) => pidsStartedFrom(processes, path);
+      expect(at('/Users/x/Dự án/ゲーム🎮'), {51});
+      expect(at('/Users/x/Dự án'), {51});
+      // A command line does not say where a name ends: a folder called as
+      // this one up to its first space counts too, which can only refuse
+      // more. One whose name merely begins the same does not.
+      expect(at('/Users/x/Dự'), {51});
+      expect(at('/Users/x/D'), isEmpty);
+      expect(at('/Users/x/Dự á'), isEmpty);
+      expect(at('/USERS/x/Dự án'), {51}, reason: 'in any case of its letters');
+      expect(at('/Users/x/tab\there/new\nline'), {52});
+      expect(at('/Users/x/vt\x0Bx/del\x7Fx'), {53});
+      expect(at(r'/Users/x/back\slash'), {54});
+      // Three digits after a backslash may be just that: both are looked for.
+      expect(at(r'/Users/x/lit\012eral'), {55});
+      expect(at('/Users/x/lit\neral'), {55});
+      expect(processes[1].unescaped, contains('tab\there/new\nline'));
+      expect(processes[0].unescaped, isNull);
+    });
+
+    test(
+      'a line that is not what ps writes makes the whole list unreadable',
+      () {
+        for (final output in [
+          '  41 /sbin/launchd\nnot a process\n',
+          'PID COMMAND\n  41 /sbin/launchd\n',
+          '  4x1 /sbin/launchd\n',
+        ]) {
+          expect(parsePsOutput(output), isNull, reason: output);
+        }
+        expect(parsePsOutput(''), isEmpty);
+        expect(parsePsOutput('\n  41 /sbin/launchd\n\n'), hasLength(1));
+      },
+    );
   });
 
   group('a measurement', () {

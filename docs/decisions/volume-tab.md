@@ -283,7 +283,10 @@ groups, measured with lstat and cleared only through many checks.
     links. `Assets`, `Packages`, `ProjectSettings`, `UserSettings`,
     `Build`, `Logs`, `Temp` and everything else of the project are never
     touched, and neither is a folder that is only called `Library`
-    somewhere else.
+    somewhere else. The two databases of `Library`, `ArtifactDB` and
+    `SourceAssetDB`, go first, with the files that lock them. A clearing
+    that is stopped halfway then leaves files that no database knows,
+    not a database that points to files that are gone.
   - *In use.* Refused while any program uses the project, not only its
     `Library`: a file open or mapped anywhere in the folder of the
     project, a working directory in it, or a command line that names it.
@@ -293,6 +296,15 @@ groups, measured with lstat and cleared only through many checks.
     with its path. The services of macOS do not count, as everywhere, and
     neither does this app, which may be measuring the project at that
     moment.
+  - *By what a file is, not only by its name.* What Unity holds is also
+    known by device and inode, which `lsof` prints beside every name: the
+    lock file, the folder of the project, `Library`, `Temp`, and
+    everything that lies directly in one of these three, the databases
+    among them. A program that holds one of them, or works in one, uses
+    the project, whatever name was printed and whatever the folder is
+    called by now. This is what a wrong reading of names cannot undo; see
+    "Names with letters outside ASCII" under "Clearing". Further down a
+    file is known by its name alone.
   - *The lock file.* `Temp/UnityLockfile` means that Unity has the project
     open, but Unity leaves it behind when it crashes, and then it must not
     block for good. A lock counts as left behind when all of this holds.
@@ -434,7 +446,45 @@ groups, measured with lstat and cleared only through many checks.
   folder's path and the names of Gradle's programs, never kept, shown or
   logged. Anything in use refuses the
   entry and names the programs; for `_npx` only the subfolders nobody
-  uses are cleared. If either tool fails, nothing is cleared. The user
+  uses are cleared. If either tool fails, nothing is cleared.
+  - *Names with letters outside ASCII.* An app that macOS starts has no
+    `LANG` and no `LC_` variable. `lsof` and `ps` then write every such
+    letter in a notation of their own: "Dự" is `D\xe1\xbb\xb1` in `lsof`
+    and `DM-aM-;M-1` in `ps`. Names were compared as text, so a program
+    that used a folder with such a name was not seen at all, in a project
+    of Unity or in a cache under a home folder with such a name. From a
+    terminal, which has a locale, it never showed. Both tools now run
+    with `LC_ALL=en_US.UTF-8`, whatever the app was started with, and
+    this holds for every entry.
+  - *What `lsof` prints is read back.* Also with a locale `lsof` writes a
+    backslash twice, five control characters with a backslash, and every
+    byte it holds to be unprintable as `\x` and two hex digits. That
+    notation is taken out again, so the name is right with and without a
+    locale. The other control characters come as `^A` and so on, which
+    cannot be told from a caret and a letter; the path is written the
+    same way before it is compared, so such a folder is known again and
+    at worst one too many is refused. `ps` writes tab and newline as
+    three octal digits and a backslash as it is; both readings are
+    searched.
+  - *The path as the kernel spells it.* `lsof` prints a path in the
+    letters the disk has, upper or lower case and one form or the other
+    of an accented letter, whatever a program asked for. The app may have
+    another spelling: a chosen folder that was renamed afterwards so that
+    only the case differs is still found under the stored name. So every
+    path is also compared in the spelling the kernel gives (`realpath`),
+    taken only when it leads to the very folder that was verified.
+  - *Device and inode.* `lsof` is asked for both (`-F pcfDin`). The
+    folder or file of an entry is known by them under whatever name:
+    each cache folder, each old version of Claude Code, and for a project
+    of Unity what is listed there. A version of Claude Code that runs
+    under a second name is found this way, too.
+  - *A line that cannot be understood.* If `lsof` or `ps` prints a line
+    that is not what they write, such as a field that was not asked for,
+    a number that is none, or a notation `lsof` does not have, the whole
+    answer counts as not read and nothing is cleared, as when the tool
+    fails.
+
+  The user
   confirms in a dialog that names the entry, the size, the place and
   what gets slower, says it cannot be undone (really deleted, never the
   Trash — the Trash would free nothing), and keeps the focus on the
@@ -585,6 +635,32 @@ groups, measured with lstat and cleared only through many checks.
   those hold only while the file is open. The rule does not rest on that
   alone: a working directory in the project, the open databases of
   `Library` and the command line are signs of their own.
+- What remains of reading names. A file more than one step below the
+  folder of a project, its `Library` or its `Temp` is known by its name
+  alone. With the notation of `lsof` read back and the path spelled as
+  the kernel spells it, no name is known that would still be missed on
+  the disk of a Mac, whose names are valid UTF-8. Two things are treated
+  as the same that are not: a control character and a caret with a
+  letter, which can only refuse one clearing too many. And a file deep in
+  a project that a program opened under a second name outside it (a hard
+  link) is printed under that name and not found; for the lock file and
+  everything directly in the three folders, device and inode find it.
+- A command line is whatever somebody typed. A program that was started
+  with the folder of a project written through a link, from where it
+  stood, or with an accented letter in another form than the disk has
+  it, is not found by its command line. It is found by its working
+  directory and by what it has open, which is why those count by device
+  and inode.
+- `en_US.UTF-8` is taken to be on every Mac. On one without it `lsof`
+  would be read all the same, because its notation is taken out again;
+  `ps` would write letters outside ASCII in a notation that is not read,
+  and only the command line would be missed.
+- Nobody has checked how Unity reacts to a `Library` whose clearing was
+  stopped halfway. The two databases go first so that Unity finds none
+  and imports the project from the beginning, instead of trusting a
+  database whose files are partly gone. That it does so is what the
+  manual says of a missing `Library`; a half-empty one was not tried,
+  and no project was opened for this change.
 - Opening the tab searches the chosen folders and measures every
   `Library` in them, each time, because nothing about the projects is
   stored. With large projects that takes some seconds, in an isolate.

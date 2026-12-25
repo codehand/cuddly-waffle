@@ -763,24 +763,27 @@ class VolumeService extends ChangeNotifier {
   }
 
   /// Every open file, mapped file and working directory; null when that
-  /// could not be read. The whole table is far cheaper than walking a cache
-  /// of a million files and asking about each.
+  /// could not be read, or when a line of it could not be understood. The
+  /// whole table is far cheaper than walking a cache of a million files and
+  /// asking about each.
   Future<List<OpenFile>?> _readOpenFiles() async {
     if (_lsof case final lsof?) return lsof();
-    // +c 0 keeps command names whole; -n and -P skip every lookup.
+    // +c 0 keeps command names whole; -n and -P skip every lookup. D and i
+    // are device and inode: a file is known again by them whatever name was
+    // printed for it.
     final text = await outputOf('/usr/sbin/lsof', const [
       '+c',
       '0',
       '-n',
       '-P',
       '-F',
-      'pcn',
+      'pcfDin',
     ]);
     if (text == null) return null;
     // Its exit code says nothing: it is 1 whenever some process refused.
     // An empty table is a failure, because this app itself has files open.
     final open = parseLsofOutput(text);
-    return open.isEmpty ? null : open;
+    return open == null || open.isEmpty ? null : open;
   }
 
   /// The command line of every process; null when that could not be read.
@@ -799,7 +802,36 @@ class VolumeService extends ChangeNotifier {
     ]);
     if (text == null) return null;
     final processes = parsePsOutput(text);
-    return processes.isEmpty ? null : processes;
+    return processes == null || processes.isEmpty ? null : processes;
+  }
+
+  /// The programs that use what lies at [relative] under the home folder,
+  /// among [open] and [processes]: those that hold it or something in it
+  /// open, and those whose command line names it.
+  ///
+  /// By name, in every way the path is spelled: as this service has it, as
+  /// the kernel spells it, which is what lsof prints, and for a command line
+  /// also with the home folder as it was given. And by device and inode: the
+  /// file or folder itself and each of [identities] are known again under
+  /// whatever name they were printed.
+  Set<int> _pidsAt(
+    String relative, {
+    required Iterable<OpenFile> open,
+    required Iterable<ProcessLine> processes,
+    Set<FileIdentity> identities = const {},
+  }) {
+    final path = '$_home/$relative';
+    final facts = lstatPath(path);
+    final names = {path, if (facts != null) ?spellingOf(path, facts)};
+    final files = {...identities, ?facts?.identity};
+    return {
+      for (final name in names) ...pidsUsing(open, name, identities: files),
+      for (final name in {
+        ...names,
+        if (_homeAsGiven case final given?) '$given/$relative',
+      })
+        ...pidsStartedFrom(processes, name),
+    };
   }
 
   /// Starts clearing the entry with [id], after the view has asked the
@@ -943,13 +975,10 @@ class VolumeService extends ChangeNotifier {
       var openThere = open;
       var startedThere = processes;
       if (nested != null) {
-        final there = {
-          for (final spelling in {home, ?_homeAsGiven})
-            ...pidsStartedFrom(processes, '$spelling/${nested.root}'),
-        };
+        final there = _pidsAt(nested.root, open: open, processes: processes);
         openThere = [
           for (final file in open)
-            if (isWithin('$home/${nested.root}', file.path)) file,
+            if (there.contains(file.pid)) file,
         ];
         startedThere = [
           for (final process in processes)
@@ -963,9 +992,7 @@ class VolumeService extends ChangeNotifier {
       final holders = <int>{};
       for (final root in roots) {
         final pids = {
-          ...pidsUsing(openThere, '$home/${root.relative}'),
-          for (final spelling in {home, ?_homeAsGiven})
-            ...pidsStartedFrom(startedThere, '$spelling/${root.relative}'),
+          ..._pidsAt(root.relative, open: openThere, processes: startedThere),
           ...running,
         };
         final isJustWritten =
@@ -1062,9 +1089,14 @@ class VolumeService extends ChangeNotifier {
     for (final file in search.found) {
       final path = '$home/${file.relative}';
       final pids = {
-        ...pidsUsing(users.open, path),
-        for (final spelling in {home, ?_homeAsGiven})
-          ...pidsStartedFrom(users.processes, '$spelling/${file.relative}'),
+        // Also under another name: the file that was found is known by its
+        // device and inode.
+        ..._pidsAt(
+          file.relative,
+          open: users.open,
+          processes: users.processes,
+          identities: {(file.device & 0xFFFFFFFF, file.inode)},
+        ),
         for (final MapEntry(key: pid, value: executable)
             in users.executables.entries)
           if (executable == path) pid,
@@ -1152,6 +1184,12 @@ class VolumeService extends ChangeNotifier {
       // The lock first and the programs after it: a Unity that starts in
       // between is then seen by one of the two looks.
       final lock = unityLockAt(path);
+      // What a Unity that has the project open holds, by device and inode:
+      // a name that lsof printed in a way nobody expected cannot hide these.
+      final held = {
+        ...unityIdentities(path),
+        if (lock != null) (lock.device & 0xFFFFFFFF, lock.inode),
+      };
       final users = await _readUsers(withEnvironment: false);
       if (users == null) {
         run._refuse(ClearTrouble.checkFailed);
@@ -1160,11 +1198,12 @@ class VolumeService extends ChangeNotifier {
       // Whoever uses the project, not only its Library: Unity holds the lock
       // file open and works in the folder of the project, with a window or
       // in batch mode, and names the folder when it was started with one.
-      final holders = {
-        ...pidsUsing(users.open, path),
-        for (final spelling in {home, ?_homeAsGiven})
-          ...pidsStartedFrom(users.processes, '$spelling/${project.relative}'),
-      };
+      final holders = _pidsAt(
+        project.relative,
+        open: users.open,
+        processes: users.processes,
+        identities: held,
+      );
       // This app itself may be measuring the project at this moment, which
       // opens its folders one after the other. It needs none of them.
       holders.remove(pid);
@@ -2350,6 +2389,57 @@ StatFacts? verifyUnityProject(
   return library;
 }
 
+/// [path] as the kernel spells it, which is how lsof prints it: in the
+/// letters, upper or lower, and in the form of accented letters that the
+/// disk has, whatever was asked for. A folder that was renamed after it was
+/// chosen, so that only the case of its name differs, is still found under
+/// the old spelling, but printed under the new one.
+///
+/// [facts] are those of [path], which the caller has verified to have no
+/// link on its way. Null when the spelling cannot be asked, or leads to
+/// another file than the one that was verified: then nothing is built on it.
+String? spellingOf(String path, StatFacts facts) {
+  try {
+    final spelled = Directory(path).resolveSymbolicLinksSync();
+    final there = lstatPath(spelled);
+    return there != null && there.isSameFileAs(facts) ? spelled : null;
+  } on FileSystemException {
+    return null;
+  }
+}
+
+/// What a program that has the Unity project at [project] open is known by,
+/// whatever name lsof prints for it: the folder itself, which Unity works
+/// in, its `Library` and its `Temp`, and everything that lies directly in
+/// one of the three, the lock file and the databases of `Library` among
+/// them. Each by device and inode, asked with lstat, so a link counts as the
+/// link it is.
+///
+/// Deeper down a file is known by its name alone.
+Set<FileIdentity> unityIdentities(String project) {
+  final found = <FileIdentity>{};
+  for (final folder in [
+    project,
+    '$project/${UnityLibraries.library}',
+    '$project/${UnityLibraries.temp}',
+  ]) {
+    final facts = lstatPath(folder);
+    if (facts == null) continue;
+    found.add(facts.identity);
+    if (!facts.isDirectory) continue;
+    try {
+      for (final child in Directory(folder).listSync(followLinks: false)) {
+        if (lstatPath(child.path) case final childFacts?) {
+          found.add(childFacts.identity);
+        }
+      }
+    } on FileSystemException {
+      // Closed or gone meanwhile: the folder itself still counts.
+    }
+  }
+  return found;
+}
+
 /// What stands where Unity keeps the lock of an open project: which file,
 /// when it or the folder it lies in last changed, and whether it is a plain
 /// file of the user in a real folder of the user.
@@ -2710,7 +2800,8 @@ Future<void> clearVersionsIsolate(
 /// before, it asks everything again with [verifyUnityProject], and the lock
 /// file has to be exactly as the service saw it: one that appeared or
 /// changed since then means that Unity is opening the project. A `Library`
-/// that may not be listed is left as it is. Listens for 'stop'.
+/// that may not be listed is left as it is. The databases of `Library` go
+/// first, see [UnityLibraries.databases]. Listens for 'stop'.
 Future<void> clearUnityIsolate(
   (
     SendPort,
@@ -2743,7 +2834,11 @@ Future<void> clearUnityIsolate(
     state.left++;
     state.reasons.add('permission');
   } else {
-    await state.deleteContents('$home/${project.library}', library);
+    await state.deleteContents(
+      '$home/${project.library}',
+      library,
+      first: UnityLibraries.databases,
+    );
   }
   progress.send({
     'done': {
@@ -2755,6 +2850,24 @@ Future<void> clearUnityIsolate(
     },
   });
   control.close();
+}
+
+/// [children] with those called by one of the names [first] at the
+/// beginning, in the order of [first]; the others follow as they came.
+List<FileSystemEntity> firstThenRest(
+  List<FileSystemEntity> children,
+  List<String> first,
+) {
+  if (first.isEmpty) return children;
+  String nameOf(FileSystemEntity child) =>
+      child.path.substring(child.path.lastIndexOf('/') + 1);
+  return [
+    for (final name in first)
+      for (final child in children)
+        if (nameOf(child) == name) child,
+    for (final child in children)
+      if (!first.contains(nameOf(child))) child,
+  ];
 }
 
 class _DeleteState {
@@ -2798,8 +2911,13 @@ class _DeleteState {
   }
 
   /// Deletes everything inside [dir], not [dir] itself. A failing file is
-  /// counted and left; the rest goes on.
-  Future<void> deleteContents(String dir, StatFacts dirFacts) async {
+  /// counted and left; the rest goes on. What lies directly in [dir] under
+  /// one of the names [first] goes before everything else, in that order.
+  Future<void> deleteContents(
+    String dir,
+    StatFacts dirFacts, {
+    List<String> first = const [],
+  }) async {
     // The Go module cache keeps its folders read-only; emptying one needs
     // the write bit, on a folder that is doomed anyway.
     if (!dirFacts.ownerHasAccess) addOwnerAccess(dir, dirFacts.mode);
@@ -2820,7 +2938,7 @@ class _DeleteState {
       reasons.add('unsafe');
       return;
     }
-    for (final child in children) {
+    for (final child in firstThenRest(children, first)) {
       if (stopRequested()) return;
       await _breathe();
       final path = child.path;
