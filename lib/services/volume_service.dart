@@ -661,7 +661,16 @@ class VolumeService extends ChangeNotifier {
   /// that the place is a folder the owner chose and not one of the catalog:
   /// the look then asks of it what the search asks.
   Future<bool> _lookAt(String relative, {bool isChosen = false}) {
-    if (_askingPlaces.contains(relative)) return Future.value(false);
+    if (_askingPlaces.contains(relative)) {
+      // The measurement that asks now need not be the one that was told
+      // when macOS began to ask: "Xoá toàn bộ dữ liệu" removes that one, with
+      // its note that an answer is owed, while the look stays out. So the
+      // note is written again each time. Without it the entry would be
+      // stored as a folder that is not there, and nobody would look for it
+      // again after the app ended, or after an answer behind a closed tab.
+      _forget(relative);
+      return Future.value(false);
+    }
     final look = _looks[relative] ??= _startLook(relative, isChosen);
     final isBack = Completer<bool>();
     late final Timer limit;
@@ -705,6 +714,9 @@ class VolumeService extends ChangeNotifier {
   /// entry. Without that, an entry that was dropped here would look like a
   /// folder that is not there, and a tab that opens on a fresh measurement,
   /// after the app was started again, would never look for it.
+  ///
+  /// Called when macOS begins to ask, and again whenever somebody comes to
+  /// look while it still asks: the measurement may be a new one by then.
   void _forget(String relative) {
     final measurement = _measurement;
     if (measurement == null) return;

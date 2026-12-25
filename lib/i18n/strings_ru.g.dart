@@ -631,6 +631,7 @@ class _Translations$volume$ru implements Translations$volume$vi {
 	@override String unreadableMeaning({required Object button, required Object systemSettings, required Object privacyAndSecurity, required Object fullDiskAccess}) => 'macOS не даёт brainrot прочитать эту папку, потому что она принадлежит другой программе, поэтому неизвестно, сколько в ней занято. Если вы не разрешили доступ, когда macOS спрашивала, этот ответ действует, пока brainrot не завершит работу. Чтобы macOS спросила снова, завершите brainrot, откройте его снова и нажмите «${button}». В разделе «${systemSettings}» эту папку открывает только «${privacyAndSecurity}» › «${fullDiskAccess}», но вместе с ней и многое другое, а brainrot это не нужно.';
 	@override String get asking => 'macOS ждёт ответа';
 	@override String get askingMeaning => 'macOS спрашивает, можно ли brainrot получить доступ к данным других приложений, потому что эта папка принадлежит другой программе. Найдите этот вопрос, он может быть за другим окном. Пока вы не ответите, неизвестно, сколько в ней занято.';
+	@override String get askingReason => 'brainrot заглядывает в кэш анализа фото в macOS, чтобы измерить оставшиеся там незавершённые копии, и удаляет их, только когда вы об этом попросите. Фото и документов в них нет.';
 	@override Map<String, String> get entryName => {
 		'go-build': 'Кэш сборки Go',
 		'go-mod': 'Загруженные модули Go',

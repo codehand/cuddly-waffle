@@ -16,7 +16,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// the app would run, and one test reads that.
 ///
 /// What only a real Mac can show is said in the pull request: that the
-/// screen really goes off and the Mac keeps running.
+/// screen really goes off and the Mac keeps running. A Mac that is set to
+/// sleep after a time does so once its screen is off, also on power; that
+/// is macOS, not this command.
 const String harness = r'''
 import Foundation
 
@@ -303,11 +305,9 @@ void main() {
         contains('self?.onAction?(PanelViewController.screenOffAction)'),
       );
       // A sign has no words: it needs a tooltip and a name for screen readers.
-      expect(panel, contains('screenOff.toolTip = state.screenOff'));
-      expect(
-        panel,
-        contains('screenOff.setAccessibilityLabel(state.screenOff)'),
-      );
+      // That the button gets both, and only when the words change, is run
+      // in test/menu_bar_panel_words_test.dart.
+      expect(panel, contains('screenOff.words = state.screenOff'));
       final dart = File(
         'lib/services/menu_bar_service.dart',
       ).readAsStringSync();

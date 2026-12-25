@@ -103,6 +103,14 @@ abstract final class VolumeStrings {
   /// The same in the dialog, while a clearing waits for that answer.
   static String get askingNow => t.volume.askingNow;
 
+  /// What the question of macOS itself says under its own words, when the
+  /// app first looks into the cache of photo analysis. No view shows it:
+  /// macOS reads it from `InfoPlist.strings` of the app, in the language of
+  /// the Mac, before any of this code is asked. It stands here so that it
+  /// is written and translated with the words of the tab it belongs to;
+  /// test/ui/native_texts_test.dart holds those files to it.
+  static String get askingReason => t.volume.askingReason;
+
   /// Why there is no size, and how the owner can change that, for the
   /// folder in the container of another program. macOS keeps a no for as
   /// long as the app runs and has no switch for this question alone; the

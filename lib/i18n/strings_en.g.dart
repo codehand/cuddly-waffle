@@ -609,6 +609,7 @@ class _Translations$volume$en implements Translations$volume$vi {
 	@override String unreadableMeaning({required Object button, required Object systemSettings, required Object privacyAndSecurity, required Object fullDiskAccess}) => 'macOS didn\'t let brainrot read this folder, because it belongs to another program, so its size is unknown. If you chose not to allow it when macOS asked, that answer holds until brainrot quits. To be asked again, quit brainrot, open it again and press “${button}”. In ${systemSettings}, only ${privacyAndSecurity} › ${fullDiskAccess} opens this folder, along with far more than that, and brainrot works without it.';
 	@override String get asking => 'macOS is asking you';
 	@override String get askingMeaning => 'macOS is asking whether brainrot may access data from other apps, because this folder belongs to another program. Look for its question, which may be behind another window. Until you answer, the size here is unknown.';
+	@override String get askingReason => 'brainrot looks into the cache of macOS photo analysis to measure the unfinished copies left behind there, and clears them only when you ask. They hold no photos or documents.';
 	@override Map<String, String> get entryName => {
 		'go-build': 'Go build cache',
 		'go-mod': 'Downloaded Go modules',

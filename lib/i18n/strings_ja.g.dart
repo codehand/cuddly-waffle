@@ -581,6 +581,7 @@ class _Translations$volume$ja implements Translations$volume$vi {
 	@override String unreadableMeaning({required Object button, required Object systemSettings, required Object privacyAndSecurity, required Object fullDiskAccess}) => 'このフォルダは別のプログラムのものなので、macOSがbrainrotによる読み取りを許可していません。そのため、どれだけあるか分かりません。macOSに尋ねられたときに許可しなかった場合、その答えはbrainrotを終了するまで有効です。もう一度尋ねてもらうには、brainrotを終了して開き直し、「${button}」を押してください。「${systemSettings}」でこのフォルダを開けるのは「${privacyAndSecurity}」›「${fullDiskAccess}」だけですが、それはこのフォルダよりはるかに多くのものを開きます。brainrotには必要ありません。';
 	@override String get asking => 'macOSが回答待ち';
 	@override String get askingMeaning => 'このフォルダは別のプログラムのものなので、brainrotにほかのアプリのデータへのアクセスを許可するか、macOSが尋ねています。その質問はほかのウインドウの後ろに隠れていることがあるので、探してください。答えるまで、どれだけあるか分かりません。';
+	@override String get askingReason => 'brainrotは、macOSの写真解析のキャッシュに残された未完成のコピーを計測し、指示があったときにだけ消去するために、キャッシュの中身を見ます。コピーに写真や書類は含まれていません。';
 	@override Map<String, String> get entryName => {
 		'go-build': 'Goのビルドキャッシュ',
 		'go-mod': '取得済みのGoモジュール',

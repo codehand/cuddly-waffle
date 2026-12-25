@@ -29,6 +29,12 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
+	<!-- Why the app looks into the data of another app, which macOS shows
+	     under its question. Every language of the app has it in its
+	     InfoPlist.strings, where macOS looks first, in the language of the
+	     Mac. This is the English one again, for when it finds none. -->
+	<key>NSAppDataUsageDescription</key>
+	<string>brainrot looks into the cache of macOS photo analysis to measure the unfinished copies left behind there, and clears them only when you ask. They hold no photos or documents.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>$(PRODUCT_COPYRIGHT)</string>
 	<key>NSMainNibFile</key>

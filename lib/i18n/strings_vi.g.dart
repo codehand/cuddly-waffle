@@ -1247,6 +1247,9 @@ class Translations$volume$vi {
 	/// vi: 'macOS đang hỏi có cho brainrot truy cập dữ liệu của app khác không, vì thư mục này thuộc về một chương trình khác. Hãy tìm câu hỏi đó, có thể nó nằm sau một cửa sổ khác. Khi bạn chưa trả lời thì chưa biết ở đây có bao nhiêu.'
 	String get askingMeaning => 'macOS đang hỏi có cho brainrot truy cập dữ liệu của app khác không, vì thư mục này thuộc về một chương trình khác. Hãy tìm câu hỏi đó, có thể nó nằm sau một cửa sổ khác. Khi bạn chưa trả lời thì chưa biết ở đây có bao nhiêu.';
 
+	/// vi: 'brainrot xem bên trong bộ nhớ đệm phân tích ảnh của macOS để đo những bản sao dở dang bị bỏ lại ở đó, và chỉ dọn chúng khi bạn yêu cầu. Trong các bản sao đó không có ảnh hay tài liệu nào.'
+	String get askingReason => 'brainrot xem bên trong bộ nhớ đệm phân tích ảnh của macOS để đo những bản sao dở dang bị bỏ lại ở đó, và chỉ dọn chúng khi bạn yêu cầu. Trong các bản sao đó không có ảnh hay tài liệu nào.';
+
 	Map<String, String> get entryName => {
 		'go-build': 'Bộ nhớ đệm build của Go',
 		'go-mod': 'Kho module Go đã tải',

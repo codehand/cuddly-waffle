@@ -1,7 +1,10 @@
 import Foundation
 
 /// Turns the screen off, and only the screen: what `pmset displaysleepnow`
-/// does in a Terminal. The Mac keeps running.
+/// does in a Terminal. The Mac keeps running, unless macOS puts it to sleep
+/// afterwards: on battery, with the lid closed, or, also on power, when it
+/// is set to sleep after a time. macOS holds that sleep back only while the
+/// screen is on.
 ///
 /// The five seconds before it, and everything else about the button of the
 /// panel, are in Dart (lib/services/screen_off_service.dart), which asks for

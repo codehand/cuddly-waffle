@@ -340,8 +340,7 @@ final class PanelViewController: NSViewController {
     primary.title = state.primary
     secondary.title = state.secondary
     // A sign has no words of its own: these are what it is called.
-    screenOff.toolTip = state.screenOff
-    screenOff.setAccessibilityLabel(state.screenOff)
+    screenOff.words = state.screenOff
     // Not view.fittingSize: that never gets smaller than the size it was given
     // before, and the lines of Onest are lower than those of Be Vietnam Pro.
     preferredContentSize = NSSize(
@@ -433,6 +432,19 @@ final class PanelButton: NSButton {
       }
       imagePosition = icon == nil ? .noImage : .imageOnly
       invalidateIntrinsicContentSize()
+    }
+  }
+
+  /// What a button with a sign is called: its tooltip, and what a screen
+  /// reader says. Both are set only when the words change. The panel is told
+  /// everything anew with every update, which is every second while a
+  /// session counts down, and a tooltip that is set again may begin its wait
+  /// anew each time and never show.
+  var words = "" {
+    didSet {
+      guard words != oldValue else { return }
+      toolTip = words
+      setAccessibilityLabel(words)
     }
   }
 

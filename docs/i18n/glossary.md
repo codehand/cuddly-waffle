@@ -44,7 +44,7 @@ clear: what goes, that it cannot be undone, and what stays.
 | theo dõi | tracking | 記録 | запись | Noting down which app is in front |
 | dữ liệu | data | データ | данные | |
 | cài đặt | settings | 設定 | настройки | |
-| tắt màn hình | turn off the screen | 画面をオフにする | выключить экран | Only the screen goes dark and the Mac keeps running. Never "sleep", スリープ or «сон», which stop the Mac. On its button: Turn off screen, 画面をオフ |
+| tắt màn hình | turn off the screen | 画面をオフにする | выключить экран | Only the screen goes dark; the button does not put the Mac to sleep. Never "sleep", スリープ or «сон», which stop the Mac. macOS may still put it to sleep afterwards, when it is set to sleep after a time. On its button: Turn off screen, 画面をオフ |
 
 ## Focus
 
@@ -83,6 +83,7 @@ also the word for the volumes of Docker.
 | Tiếng Việt | English | 日本語 | Русский | |
 |---|---|---|---|---|
 | Volume (the tab) | Storage | ストレージ | Хранилище | macOS uses the same words |
+| đo | measure | 計測 | измерить | "Đo lại": measure again, 再計測, измерить снова |
 | dọn | clear | 消去 | очистить | Files that come back by themselves. In Russian only a cache or a folder: browsers and images are «удалить» |
 | xoá | delete | 削除 | удалить | Anything that does not |
 | xoá hẳn | delete for good | 完全に削除 | удалить навсегда | Past the Trash |
@@ -105,6 +106,14 @@ also the word for the volumes of Docker.
 | Chưa thêm | Not added | 追加していません | Не добавлено | A chosen folder that is not searched; the reason follows |
 | Chỉ macOS dọn được | Only macOS can clear this | macOSだけが消去できます | Очистить может только macOS | The part below both groups: what the app measures but never deletes |
 | macOS đang hỏi bạn | macOS is asking you | macOSが回答待ち | macOS ждёт ответа | Where a size would stand while macOS waits for its owner to say whether the app may look into a folder |
+
+One text of this tab is not shown by the app but by macOS, under its question
+whether brainrot may access data from other apps: `volume.askingReason`. It
+uses the words above. macOS reads it from
+`macos/Runner/<language>.lproj/InfoPlist.strings` and shows it in the
+language of the Mac, whatever language the app is set to. Change it in the
+YAML file and in that file at once; `test/ui/native_texts_test.dart` compares
+them, and has the words it must keep.
 
 ## Never translated
 

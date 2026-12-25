@@ -78,7 +78,7 @@ It also knows one place of macOS itself. Photo analysis (`mediaanalysisd`) leave
 
 The menu bar has today's working time, or the time left in a session. Click it for this panel.
 
-The button with the moon turns the screen off, and only the screen: the Mac keeps running, and so does a session. It waits 5 seconds first, so that you can let go of the mouse. The menu bar counts them down, and a click there cancels. The time with the screen off is not counted for any app. On battery or with the lid closed, macOS may still put the Mac to sleep, and the screen may lock if your settings say so.
+The button with the moon turns the screen off, and only the screen: the Mac keeps running, and so does a session. It waits 5 seconds first, so that you can let go of the mouse. The menu bar counts them down, and a click there cancels. The time with the screen off is not counted for any app. On battery or with the lid closed, macOS may still put the Mac to sleep, and the screen may lock if your settings say so. The same holds on power for a Mac that is set to sleep after a time: while the screen is on, macOS keeps the Mac from sleeping on its own, and once the screen is off it no longer does. Whether your Mac does that is set in System Settings, under Energy or Battery.
 
 <br>
 
