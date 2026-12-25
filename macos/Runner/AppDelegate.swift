@@ -25,12 +25,22 @@ class AppDelegate: FlutterAppDelegate {
   }
 
   /// Cmd+Q, logout and the menu bar's quit all pass through here: the open
-  /// session is stored first, so no time is lost. The two-second cap means
-  /// quitting never hangs, whatever state Dart is in.
+  /// session is stored first, so no time is lost. Dart has two seconds for
+  /// that; then quitting goes on without its answer.
+  ///
+  /// That cap only ends the wait for Dart. What comes after it can hang as
+  /// well: once this method has said yes, AppKit posts that the app will
+  /// terminate, the Flutter engine shuts down and waits for every Dart
+  /// isolate, and one that is held in a system call keeps it waiting for
+  /// good. The app once stayed until it was killed, with its data long
+  /// stored. So wherever this method lets the app end, QuitDeadline starts,
+  /// which ends the process a few seconds later; and never earlier than
+  /// that, because until then Dart may still be storing.
   override func applicationShouldTerminate(
     _ sender: NSApplication
   ) -> NSApplication.TerminateReply {
     guard !finishedFlush, let flush = AppBridge.shared.requestFlush else {
+      QuitDeadline.start()
       return .terminateNow
     }
     finishedFlush = true
@@ -39,6 +49,8 @@ class AppDelegate: FlutterAppDelegate {
     let proceed = {
       if !replied {
         replied = true
+        // Before the answer: AppKit may go on to the end from inside it.
+        QuitDeadline.start()
         sender.reply(toApplicationShouldTerminate: true)
       }
     }

@@ -216,6 +216,7 @@ class _Translations$macos$en implements Translations$macos$vi {
 	@override String get trash => 'Trash';
 	@override String get appleIntelligenceAndSiri => 'Apple Intelligence & Siri';
 	@override String get writingTools => 'Writing Tools';
+	@override String get fullDiskAccess => 'Full Disk Access';
 }
 
 // Path: background
@@ -265,6 +266,7 @@ class _Translations$background$en implements Translations$background$vi {
 		one: 'That day: ${count} background app, ${app} ${memory}',
 		other: 'That day: ${count} background apps, ${app} ${memory}',
 	);
+	@override String get openPlace => 'Background apps and storage';
 }
 
 // Path: focus
@@ -589,7 +591,9 @@ class _Translations$volume$en implements Translations$volume$vi {
 	@override String openInFinderLabel({required Object name}) => 'Open ${name} in Finder';
 	@override String rowLabel({required Object name, required Object size}) => '${name}, ${size}';
 	@override String get unreadable => 'macOS denied access';
-	@override String unreadableMeaning({required Object button}) => 'macOS didn\'t let brainrot read this folder, because it belongs to another program, so its size is unknown. If macOS asks whether brainrot may access data from other apps, allow it, then press “${button}”.';
+	@override String unreadableMeaning({required Object button, required Object systemSettings, required Object privacyAndSecurity, required Object fullDiskAccess}) => 'macOS didn\'t let brainrot read this folder, because it belongs to another program, so its size is unknown. If you chose not to allow it when macOS asked, that answer holds until brainrot quits. To be asked again, quit brainrot, open it again and press “${button}”. In ${systemSettings}, only ${privacyAndSecurity} › ${fullDiskAccess} opens this folder, along with far more than that, and brainrot works without it.';
+	@override String get asking => 'macOS is asking you';
+	@override String get askingMeaning => 'macOS is asking whether brainrot may access data from other apps, because this folder belongs to another program. Look for its question, which may be behind another window. Until you answer, the size here is unknown.';
 	@override Map<String, String> get entryName => {
 		'go-build': 'Go build cache',
 		'go-mod': 'Downloaded Go modules',
@@ -777,6 +781,7 @@ class _Translations$volume$en implements Translations$volume$vi {
 	@override String get checkFailed => 'Couldn\'t check whether an app is using this, so nothing was cleared.';
 	@override String get unsafePath => 'The folder isn\'t what the app expected, so nothing was cleared.';
 	@override String get unreadableNow => 'macOS didn\'t allow this folder to be read, so nothing was cleared.';
+	@override String get askingNow => 'macOS is asking whether brainrot may read this folder. Answer its question, which may be behind another window, and the check goes on.';
 	@override String get copiesBusy => 'Nothing was cleared: these copies are in use or were written a moment ago. Try again in a few minutes.';
 	@override String clearing({required num n, required Object count, required Object size}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
 		one: 'Clearing… ${count} item deleted, ${size}.',

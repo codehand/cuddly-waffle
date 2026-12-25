@@ -99,6 +99,10 @@ abstract final class BackgroundStrings {
       ? process.bundleName ?? process.executableName
       : process.executableName;
 
+  /// The same line on a day of which nothing is known: only where it leads,
+  /// to what runs unseen and to the Volume tab beside it.
+  static String get openPlace => t.background.openPlace;
+
   // The line in the Day view: short, because it shares a row with
   // "Xem thêm ..." and is the only way into the view.
   static String dayLine(BackgroundLineFacts facts, {required bool isToday}) =>

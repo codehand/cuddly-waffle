@@ -99,6 +99,7 @@ also the word for the volumes of Docker.
 | dự án (Unity) | project | プロジェクト | проект | `Library`, `Assets` and the other folders of a project keep their names |
 | Chưa thêm | Not added | 追加していません | Не добавлено | A chosen folder that is not searched; the reason follows |
 | Chỉ macOS dọn được | Only macOS can clear this | macOSだけが消去できます | Очистить может только macOS | The part below both groups: what the app measures but never deletes |
+| macOS đang hỏi bạn | macOS is asking you | macOSが回答待ち | macOS ждёт ответа | Where a size would stand while macOS waits for its owner to say whether the app may look into a folder |
 
 ## Never translated
 
@@ -121,6 +122,12 @@ calls them (`GM_OPTOUT_WARNING_MESSAGE`), both in
 `/System/Library/ExtensionKit/Extensions/SiriPreferenceExtension.appex/Contents/Resources/Localizable.loctable`.
 `Apple Intelligence`, `Siri` and `Image Playground` are the same in all
 four languages.
+
+"Full Disk Access" (`fullDiskAccess`) is as Apple's own help page for
+macOS 27 calls it in each language (support.apple.com, article 149699). In
+Russian that is «Полный доступ к диску»; macOS 15.3 has «Доступ к диску»
+there (`ALL_FILES` in the file named above), and the other three are the
+same in both.
 
 ## Short forms
 

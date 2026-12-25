@@ -159,6 +159,7 @@ macos:
   trash: ゴミ箱
   appleIntelligenceAndSiri: Apple IntelligenceとSiri
   writingTools: 作文ツール
+  fullDiskAccess: フルディスクアクセス
 
 background:
   place: バックグラウンド
@@ -198,6 +199,7 @@ background:
     other: バックグラウンドで{count}個、{app} {memory}
   pastDayLine(plural):
     other: この日はバックグラウンドで{count}個、{app} {memory}
+  openPlace: バックグラウンドのアプリとストレージ
 
 focus:
   chooserEyebrow: 集中
@@ -485,7 +487,9 @@ volume:
   openInFinderLabel: "{name}をFinderで開く"
   rowLabel: "{name}、{size}"
   unreadable: macOSが読み取りを拒否
-  unreadableMeaning: このフォルダは別のプログラムのものなので、macOSがbrainrotによる読み取りを許可していません。そのため、どれだけあるか分かりません。brainrotにほかのアプリのデータへのアクセスを許可するかmacOSに尋ねられたら、許可してから「{button}」を押してください。
+  unreadableMeaning: このフォルダは別のプログラムのものなので、macOSがbrainrotによる読み取りを許可していません。そのため、どれだけあるか分かりません。macOSに尋ねられたときに許可しなかった場合、その答えはbrainrotを終了するまで有効です。もう一度尋ねてもらうには、brainrotを終了して開き直し、「{button}」を押してください。「{systemSettings}」でこのフォルダを開けるのは「{privacyAndSecurity}」›「{fullDiskAccess}」だけですが、それはこのフォルダよりはるかに多くのものを開きます。brainrotには必要ありません。
+  asking: macOSが回答待ち
+  askingMeaning: このフォルダは別のプログラムのものなので、brainrotにほかのアプリのデータへのアクセスを許可するか、macOSが尋ねています。その質問はほかのウインドウの後ろに隠れていることがあるので、探してください。答えるまで、どれだけあるか分かりません。
 
   entryName(map):
     go-build: Goのビルドキャッシュ
@@ -658,6 +662,7 @@ volume:
   checkFailed: ここを使っているアプリがあるか確認できなかったため、何も消去していません。
   unsafePath: フォルダが想定と違うため、何も消去していません。
   unreadableNow: macOSがこのフォルダの読み取りを許可していないため、何も消去していません。
+  askingNow: brainrotにこのフォルダの読み取りを許可するか、macOSが尋ねています。その質問はほかのウインドウの後ろに隠れていることがあります。答えると、確認を続けます。
   copiesBusy: 消去していません。これらのコピーは使用中か、書き込まれたばかりです。数分後にもう一度お試しください。
   clearing(plural):
     other: 消去中… {count}項目、{size}を削除しました。

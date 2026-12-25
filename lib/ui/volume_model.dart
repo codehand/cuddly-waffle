@@ -627,9 +627,11 @@ class VolumeMeasurement {
     this.diskFree = 0,
     Map<String, int>? bytes,
     Set<String>? unreadable,
+    Set<String>? unanswered,
     this.docker,
   }) : bytes = bytes ?? {},
-       unreadable = unreadable ?? {};
+       unreadable = unreadable ?? {},
+       unanswered = unanswered ?? {};
 
   /// Throws on a damaged file; the caller treats that as never measured.
   factory VolumeMeasurement.fromJson(Map<String, dynamic> json) =>
@@ -646,6 +648,12 @@ class VolumeMeasurement {
         },
         unreadable: {
           for (final id in json['unreadable'] as List<dynamic>? ?? const [])
+            if (id is String && entryOf(id) != null) id,
+        },
+        // A file from before this was noted has none: for that version an
+        // entry without a size was a folder that is not there.
+        unanswered: {
+          for (final id in json['unanswered'] as List<dynamic>? ?? const [])
             if (id is String && entryOf(id) != null) id,
         },
         docker: json['docker'] == null
@@ -672,6 +680,15 @@ class VolumeMeasurement {
   /// Intelligence are there, but not what is in them. Such an entry has no
   /// size, never a size of zero, and its row says why.
   final Set<String> unreadable;
+
+  /// The ids of entries this measuring has no answer for: macOS was still
+  /// asking its owner whether the app may look into their folder. Such an
+  /// entry has neither a size nor a refusal here, like one whose folder is
+  /// not there, but for another reason, and only this tells the two apart.
+  /// A folder that is not there, a small one and a refused one were looked
+  /// at; this one was not, so it is looked at again when the tab opens,
+  /// however fresh the rest is, also in a later run of the app.
+  final Set<String> unanswered;
 
   DockerUsage? docker;
 
@@ -734,6 +751,7 @@ class VolumeMeasurement {
     'diskFree': diskFree,
     'entries': bytes,
     if (unreadable.isNotEmpty) 'unreadable': unreadable.toList()..sort(),
+    if (unanswered.isNotEmpty) 'unanswered': unanswered.toList()..sort(),
     if (docker case final docker?) 'docker': docker.toJson(),
   };
 }

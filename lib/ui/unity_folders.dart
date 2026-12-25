@@ -19,6 +19,7 @@ class UnityFolders extends StatelessWidget {
     required this.folders,
     required this.depth,
     this.troubles = const {},
+    this.asking = const {},
     this.refusal,
     this.noneFound = false,
     this.onAdd,
@@ -33,6 +34,10 @@ class UnityFolders extends StatelessWidget {
 
   /// The chosen folders that could not be searched, and why.
   final Map<String, FolderTrouble> troubles;
+
+  /// The chosen folders that macOS is asking its owner about right now.
+  /// Nothing is known about them until the answer is there.
+  final Set<String> asking;
 
   /// Why the folder that was chosen last was not taken.
   final FolderRefusal? refusal;
@@ -74,7 +79,13 @@ class UnityFolders extends StatelessWidget {
           child: _ChosenFolder(
             key: ValueKey(folder),
             folder: folder,
-            trouble: troubles[folder],
+            // The question comes first: what was known before it is old.
+            note: asking.contains(folder)
+                ? VolumeStrings.asking
+                : switch (troubles[folder]) {
+                    null => null,
+                    final trouble => VolumeStrings.folderTrouble(trouble),
+                  },
             onRemove: switch (onRemove) {
               null => null,
               final onRemove => () => onRemove(folder),
@@ -102,12 +113,14 @@ class _ChosenFolder extends StatelessWidget {
   const _ChosenFolder({
     super.key,
     required this.folder,
-    required this.trouble,
+    required this.note,
     required this.onRemove,
   });
 
   final String folder;
-  final FolderTrouble? trouble;
+
+  /// Why it is not searched, or that macOS is asking about it.
+  final String? note;
   final VoidCallback? onRemove;
 
   @override
@@ -123,9 +136,9 @@ class _ChosenFolder extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
         ),
       ),
-      if (trouble case final trouble?) ...[
+      if (note case final note?) ...[
         const SizedBox(width: 10),
-        Text(VolumeStrings.folderTrouble(trouble), style: UiText.muted),
+        Text(note, style: UiText.muted),
       ],
       const SizedBox(width: 12),
       UiButton.ghost(

@@ -124,12 +124,24 @@ class _DayViewState extends State<DayView> {
         // nothing was used.
         if (isPast && isEmpty) ...[
           const SizedBox(height: 24),
-          if (stored != null) _StoredPanel(stored),
+          if (stored != null) ...[
+            _StoredPanel(stored),
+            const SizedBox(height: 16),
+          ],
+          _backgroundLine(summary.day),
         ] else
           ..._stripAndApps(data, isNarrow),
       ],
     );
   }
+
+  /// The way to what runs unseen and to the Volume tab, on a day without
+  /// the list of apps it otherwise stands under. It is the only way there,
+  /// so a day without records has it as well.
+  Widget _backgroundLine(DateTime day) => Align(
+    alignment: Alignment.centerLeft,
+    child: BackgroundDayLine(day: day),
+  );
 
   List<Widget> _stripAndApps(DayData data, bool isNarrow) {
     final summary = data.summary;
@@ -157,19 +169,23 @@ class _DayViewState extends State<DayView> {
       const SizedBox(height: 26),
       if (!isEmpty)
         _columns(data, isNarrow)
-      else if (data.permissionMissing)
-        const _PermissionPanel()
-      else
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(UiStrings.emptyDayBody, style: UiText.muted),
-              UpcomingSessions(planned: data.planned, today: summary.day),
-            ],
+      else ...[
+        if (data.permissionMissing)
+          const _PermissionPanel()
+        else
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(UiStrings.emptyDayBody, style: UiText.muted),
+                UpcomingSessions(planned: data.planned, today: summary.day),
+              ],
+            ),
           ),
-        ),
+        const SizedBox(height: 16),
+        _backgroundLine(summary.day),
+      ],
     ];
   }
 

@@ -76,8 +76,14 @@ abstract final class VolumeStrings {
       t.volume.openInFinderLabel(name: nameInSentence(id));
 
   /// What a screen reader says of one row.
-  static String rowLabel(String id, int bytes, {bool isUnreadable = false}) =>
-      isUnreadable
+  static String rowLabel(
+    String id,
+    int bytes, {
+    bool isUnreadable = false,
+    bool isAsking = false,
+  }) => isAsking
+      ? t.volume.rowLabel(name: name(id), size: asking)
+      : isUnreadable
       ? t.volume.rowLabel(name: name(id), size: unreadable)
       : bytes > 0
       ? t.volume.rowLabel(name: name(id), size: size(bytes))
@@ -86,10 +92,27 @@ abstract final class VolumeStrings {
   /// Where the size would stand, for a folder that macOS keeps closed.
   static String get unreadable => t.volume.unreadable;
 
-  /// Why there is no size, and what the owner can do about it, for the
-  /// folder in the container of another program.
-  static String get unreadableMeaning =>
-      t.volume.unreadableMeaning(button: remeasure);
+  /// Where the size would stand while macOS asks its owner whether the app
+  /// may look into the folder, and waits for the answer.
+  static String get asking => t.volume.asking;
+
+  /// What macOS is asking and where its question may hide, for the folder
+  /// in the container of another program.
+  static String get askingMeaning => t.volume.askingMeaning;
+
+  /// The same in the dialog, while a clearing waits for that answer.
+  static String get askingNow => t.volume.askingNow;
+
+  /// Why there is no size, and how the owner can change that, for the
+  /// folder in the container of another program. macOS keeps a no for as
+  /// long as the app runs and has no switch for this question alone; the
+  /// one that opens the folder is named with what else it opens.
+  static String get unreadableMeaning => t.volume.unreadableMeaning(
+    button: remeasure,
+    systemSettings: UiStrings.ofMac.systemSettings,
+    privacyAndSecurity: UiStrings.ofMac.privacyAndSecurity,
+    fullDiskAccess: UiStrings.ofMac.fullDiskAccess,
+  );
 
   /// Why there is no size, for every other folder: it could not be read, and
   /// nothing is promised about how to change that.

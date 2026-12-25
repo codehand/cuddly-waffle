@@ -94,6 +94,8 @@ class VolumeViewData {
   const VolumeViewData({
     required this.measurement,
     this.measuring = const {},
+    this.asking = const {},
+    this.askingFolders = const {},
     this.available = true,
     this.clearingEnabled = true,
     this.clearingBusy = false,
@@ -110,6 +112,14 @@ class VolumeViewData {
 
   /// Entry ids being measured right now.
   final Set<String> measuring;
+
+  /// Entry ids that macOS is asking its owner about: it has not let the app
+  /// into their folder yet and waits for an answer. They are not being
+  /// measured, and nothing else waits for them.
+  final Set<String> asking;
+
+  /// The chosen folders that macOS is asking about in the same way.
+  final Set<String> askingFolders;
 
   /// False when this build knows no home folder and cannot measure at all.
   final bool available;
@@ -184,6 +194,8 @@ class _VolumePlaceState extends State<VolumePlace> {
       data: VolumeViewData(
         measurement: _service.measurement,
         measuring: _service.measuring,
+        asking: _service.asking,
+        askingFolders: _service.askingFolders,
         available: _service.available,
         clearingEnabled: _service.clearingEnabled,
         clearingBusy: !(_service.clearing?.isFinished ?? true),
@@ -377,11 +389,17 @@ class _VolumeViewState extends State<VolumeView> {
       folders: data.searchFolders,
       depth: unity.projects!.depth,
       troubles: data.searchTroubles,
+      asking: data.askingFolders,
       refusal: data.folderRefusal,
       // Only where the app could look: a folder that was refused or is gone
-      // says so itself, and that is not the same as holding no project.
+      // says so itself, and so does one that macOS is still asking about.
+      // Neither is the same as holding no project.
       noneFound:
-          data.searchTroubles.length < data.searchFolders.length &&
+          data.searchFolders.any(
+            (folder) =>
+                !data.searchTroubles.containsKey(folder) &&
+                !data.askingFolders.contains(folder),
+          ) &&
           data.unityProjects != null &&
           _projects.isEmpty &&
           !data.measuring.contains(unity.id),
@@ -389,6 +407,19 @@ class _VolumeViewState extends State<VolumeView> {
       onRemove: widget.onRemoveFolder,
     );
   }
+
+  /// Whether macOS is asking its owner about the folder of [entry].
+  bool _isAsking(VolumeEntry entry) => widget.data.asking.contains(entry.id);
+
+  /// What the row of [entry] says where its size would stand: that macOS is
+  /// asking, or that it kept the folder closed. Null for a row with a size.
+  /// A row with such words has no button.
+  String? _note(VolumeEntry entry, VolumeMeasurement measurement) =>
+      _isAsking(entry)
+      ? VolumeStrings.asking
+      : measurement.isUnreadable(entry)
+      ? VolumeStrings.unreadable
+      : null;
 
   /// The rows of [group], largest first: the places of the catalog, and in
   /// the first group one row for every Unity project among them.
@@ -402,17 +433,22 @@ class _VolumeViewState extends State<VolumeView> {
       for (final project in projects)
         if (!project.isUnreadable) project,
     ];
-    // What could not be read stands first: nobody knows its size, and it
-    // may be the largest.
+    // What macOS is asking about stands first, whatever was known of it
+    // before: its owner has something to do there. Then what could not be
+    // read: nobody knows its size, and it may be the largest.
     final rows = <_Row>[
+      for (final entry in volumeCatalog)
+        if (entry.group == group && entry.projects == null && _isAsking(entry))
+          _PlaceRow(entry, 0),
       for (final entry in entries)
-        if (measurement.isUnreadable(entry)) _PlaceRow(entry, 0),
+        if (!_isAsking(entry) && measurement.isUnreadable(entry))
+          _PlaceRow(entry, 0),
       for (final project in projects)
         if (project.isUnreadable) _ProjectRow(project, titles[project]!),
     ];
     var next = 0;
     for (final entry in entries) {
-      if (measurement.isUnreadable(entry)) continue;
+      if (_isAsking(entry) || measurement.isUnreadable(entry)) continue;
       final bytes = measurement.sizeOf(entry);
       while (next < sized.length && sized[next].bytes > bytes) {
         rows.add(_ProjectRow(sized[next], titles[sized[next]]!));
@@ -469,6 +505,7 @@ class _VolumeViewState extends State<VolumeView> {
                       entry.id,
                       row.bytes,
                       isUnreadable: measurement.isUnreadable(entry),
+                      isAsking: _isAsking(entry),
                     ),
                     _ProjectRow(:final title, :final project) =>
                       VolumeStrings.unityRowLabel(
@@ -478,9 +515,10 @@ class _VolumeViewState extends State<VolumeView> {
                       ),
                   },
                   bytes: row.bytes,
-                  isUnreadable: switch (row) {
-                    _PlaceRow(:final entry) => measurement.isUnreadable(entry),
-                    _ProjectRow(:final project) => project.isUnreadable,
+                  note: switch (row) {
+                    _PlaceRow(:final entry) => _note(entry, measurement),
+                    _ProjectRow(:final project) =>
+                      project.isUnreadable ? VolumeStrings.unreadable : null,
                   },
                   isFirst: index == 0,
                   isOpen: _open == row.id,
@@ -547,9 +585,12 @@ class _VolumeViewState extends State<VolumeView> {
   List<String> _texts(VolumeEntry entry, VolumeMeasurement measurement) {
     final docker = entry.isDocker ? measurement.docker : null;
     return [
+      // What macOS is asking, and where its question may hide.
+      if (_isAsking(entry))
+        VolumeStrings.askingMeaning
       // Only the container of another program can be opened by its owner;
       // for every other folder nothing is promised.
-      if (measurement.isUnreadable(entry))
+      else if (measurement.isUnreadable(entry))
         entry.nested != null
             ? VolumeStrings.unreadableMeaning
             : VolumeStrings.unreadableFolder,
@@ -637,10 +678,11 @@ class _VolumeViewState extends State<VolumeView> {
   /// The button at the end of a row. Clearing is offered on the row itself,
   /// greyed out while another clearing runs or this build may not clear.
   /// Docker has none while there is nothing for it to do, and neither has a
-  /// folder that could not be read: nobody knows what is in it.
+  /// folder that could not be read or that macOS is asking about: nobody
+  /// knows what is in it.
   Widget? _button(VolumeEntry entry, VolumeMeasurement measurement) {
     final data = widget.data;
-    if (measurement.isUnreadable(entry)) return null;
+    if (_note(entry, measurement) != null) return null;
     if (entry.isDocker) {
       final usage = data.docker?.usage;
       if (usage == null || usage.prunable == 0) return null;
@@ -803,7 +845,7 @@ class _EntryRow extends StatelessWidget {
     required this.name,
     required this.label,
     required this.bytes,
-    required this.isUnreadable,
+    required this.note,
     required this.isFirst,
     required this.isOpen,
     required this.onToggle,
@@ -818,9 +860,10 @@ class _EntryRow extends StatelessWidget {
   /// 0 when there is nothing to clear here; the row then shows no size.
   final int bytes;
 
-  /// macOS did not let the folder be read; the row says so where its size
-  /// would stand.
-  final bool isUnreadable;
+  /// What stands where the size would: that macOS did not let the folder be
+  /// read, or that it is asking its owner about it. Null for a row with a
+  /// size, or with nothing to say.
+  final String? note;
   final bool isFirst;
   final bool isOpen;
   final VoidCallback onToggle;
@@ -872,9 +915,9 @@ class _EntryRow extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (isUnreadable) ...[
+                if (note case final note?) ...[
                   const SizedBox(width: 10),
-                  Text(VolumeStrings.unreadable, style: UiText.muted),
+                  Text(note, style: UiText.muted),
                 ] else if (bytes > 0) ...[
                   const SizedBox(width: 10),
                   TabularText(

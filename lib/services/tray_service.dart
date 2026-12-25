@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:window_manager/window_manager.dart';
 import 'before_quit.dart';
+import 'menu_bar_service.dart';
 
 /// Keeps the app alive behind its window.
 ///
@@ -88,10 +89,20 @@ class TrayService with WindowListener {
   @visibleForTesting
   void Function(int code) endProcess = exit;
 
+  /// Tells the native side that everything is stored and the process is
+  /// about to end; replaceable for tests. See [quitApp].
+  @visibleForTesting
+  Future<void> Function() announceEnd = MenuBarService.announceEnd;
+
+  /// The button of the panel. Everything is stored first. Then the native
+  /// side is told, so that the process ends within seconds even if ending it
+  /// from here should hang: an isolate of the Volume tab may be held where
+  /// macOS waits for an answer of its owner, see QuitDeadline.swift.
   Future<void> quitApp() async {
     print('Quitting app completely...');
     windowManager.removeListener(this);
     await storeBeforeQuit();
+    await announceEnd();
     endProcess(0);
   }
 
