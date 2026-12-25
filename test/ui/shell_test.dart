@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cuddly_waffle/models/focus_streak.dart';
 import 'package:cuddly_waffle/models/mindful_prompt.dart';
+import 'package:cuddly_waffle/services/app_clock.dart';
 import 'package:cuddly_waffle/services/awareness_service.dart';
 import 'package:cuddly_waffle/services/daily_reset_service.dart';
 import 'package:cuddly_waffle/services/macos_app_tracker.dart';
@@ -33,6 +34,13 @@ void main() {
   final awareness = AwarenessService.instance;
   final storage = StorageService.instance;
 
+  // What the app takes for the time: from noon of one day on, never the real
+  // time. The use stored below is in the first hour of the day, and in that
+  // hour of a real day it would still lie ahead: the strip ends its last
+  // block at the current time.
+  final noon = DateTime(2026, 12, 24, 12);
+  var nextStart = noon;
+
   setUpAll(loadFonts);
 
   setUp(() async {
@@ -40,11 +48,11 @@ void main() {
     // of the storage, which does not finish in the fake time of these tests.
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('last_reset_date', DateTime.now().toIso8601String());
+    await prefs.setString('last_reset_date', noon.toIso8601String());
     DailyResetService.resetInstanceForTesting();
     await storage.saveHealthScores([]);
     await storage.removeData('app_classification_overrides');
-    final midnight = startOfDay(DateTime.now());
+    final midnight = startOfDay(noon);
     await storage.saveAppUsage([
       usage(
         'Google Chrome',
@@ -67,6 +75,14 @@ void main() {
   });
 
   Future<void> pumpShell(WidgetTester tester) async {
+    // The time passes with the time of the test, so that a new minute comes.
+    // Each test starts later than the one before, because the services are
+    // the same for all of them and remember when they did something.
+    final start = nextStart;
+    nextStart = start.add(const Duration(minutes: 10));
+    final began = tester.binding.clock.now();
+    AppClock.use(() => start.add(tester.binding.clock.now().difference(began)));
+    addTearDown(() => AppClock.use(null));
     tester.view
       ..physicalSize = const Size(1000, 700)
       ..devicePixelRatio = 1;
@@ -198,7 +214,7 @@ void main() {
     // From one ended session, so they are one notice.
     awareness.onFocusStreakUpdated!(
       FocusStreak(
-        date: DateTime.now(),
+        date: noon,
         currentStreak: 5,
         longestStreak: 5,
         totalFocusTime: const Duration(minutes: 125),
@@ -276,7 +292,7 @@ void main() {
   });
 
   testWidgets('a day opens from the week and from the month', (tester) async {
-    final today = startOfDay(DateTime.now());
+    final today = startOfDay(noon);
     DateTime ago(int days) =>
         DateTime(today.year, today.month, today.day - days);
     await storage.saveAppUsage([

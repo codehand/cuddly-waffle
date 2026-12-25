@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:cuddly_waffle/models/app_usage.dart';
+import 'package:cuddly_waffle/services/app_clock.dart';
 import 'package:cuddly_waffle/services/macos_app_tracker.dart';
 import 'package:cuddly_waffle/services/storage_service.dart';
 
@@ -62,14 +63,19 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await StorageService.instance.saveAppUsage([]);
-    // A recent base keeps fake records out of clearOldData's 30-day cutoff,
-    // which compares against the real clock. Whole milliseconds only:
-    // stored times round-trip through millisecondsSinceEpoch.
-    clock = FakeClock(DateTime.fromMillisecondsSinceEpoch(
-        DateTime.now().millisecondsSinceEpoch));
+    // A morning, never the real time: a session that crosses midnight is
+    // stored as one record per day, so a test run in the last minute of a
+    // day would find a record too many. Whole milliseconds only: stored
+    // times round-trip through millisecondsSinceEpoch.
+    clock = FakeClock(DateTime(2026, 12, 24, 10));
+    // clearOldData takes its 30-day cutoff from the app's clock, not from
+    // the tracker's, so that one shows the same day.
+    AppClock.use(() => clock.current);
     frontmostCalls = 0;
     frontmost = () async => errResult(transientStderr);
   });
+
+  tearDown(() => AppClock.use(null));
 
   group('permission error classification', () {
     test('recognises missing Automation and Accessibility permission', () {
