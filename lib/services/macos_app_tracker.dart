@@ -245,6 +245,13 @@ class MacOSAppTracker {
     }
   }
 
+  /// The app itself has just turned the screen off, with the button of the
+  /// menu bar panel (ScreenOffService). Use stops here, at the moment macOS
+  /// took the command, also when its own word of it comes late or never.
+  /// From then on the polls decide as always: a screen that is on again, or
+  /// never went off, is recorded again by the next one.
+  void screenTurnedOff() => handleSystemEvent('screensDidSleep');
+
   // Stop tracking
   void stopTracking() {
     if (!_isTracking) return;

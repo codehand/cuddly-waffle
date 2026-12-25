@@ -36,6 +36,7 @@
 		B1A1000000000000000B0005 /* FolderChooser.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A1000000000000000A0005 /* FolderChooser.swift */; };
 		B1A1000000000000000B0006 /* QuitDeadline.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A1000000000000000A0006 /* QuitDeadline.swift */; };
 		B1A1000000000000000B0007 /* TemperatureSensors.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A1000000000000000A0007 /* TemperatureSensors.swift */; };
+		B1A1000000000000000B0008 /* ScreenOff.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A1000000000000000A0008 /* ScreenOff.swift */; };
 		5E62146E9551D4655CC4F209 /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FB1C42C8B0DDE124E7054C42 /* Pods_RunnerTests.framework */; };
 /* End PBXBuildFile section */
 
@@ -91,6 +92,7 @@
 		B1A1000000000000000A0005 /* FolderChooser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderChooser.swift; sourceTree = "<group>"; };
 		B1A1000000000000000A0006 /* QuitDeadline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuitDeadline.swift; sourceTree = "<group>"; };
 		B1A1000000000000000A0007 /* TemperatureSensors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemperatureSensors.swift; sourceTree = "<group>"; };
+		B1A1000000000000000A0008 /* ScreenOff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenOff.swift; sourceTree = "<group>"; };
 		33CEB47222A05771004F2AC0 /* Flutter-Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Flutter-Debug.xcconfig"; sourceTree = "<group>"; };
 		33CEB47422A05771004F2AC0 /* Flutter-Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Flutter-Release.xcconfig"; sourceTree = "<group>"; };
 		33CEB47722A0578A004F2AC0 /* Flutter-Generated.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = "Flutter-Generated.xcconfig"; path = "ephemeral/Flutter-Generated.xcconfig"; sourceTree = "<group>"; };
@@ -204,6 +206,7 @@
 				B1A1000000000000000A0005 /* FolderChooser.swift */,
 				B1A1000000000000000A0006 /* QuitDeadline.swift */,
 				B1A1000000000000000A0007 /* TemperatureSensors.swift */,
+				B1A1000000000000000A0008 /* ScreenOff.swift */,
 				33E51913231747F40026EE4D /* DebugProfile.entitlements */,
 				33E51914231749380026EE4D /* Release.entitlements */,
 				33CC11242044D66E0003C045 /* Resources */,
@@ -476,6 +479,7 @@
 				B1A1000000000000000B0005 /* FolderChooser.swift in Sources */,
 				B1A1000000000000000B0006 /* QuitDeadline.swift in Sources */,
 				B1A1000000000000000B0007 /* TemperatureSensors.swift in Sources */,
+				B1A1000000000000000B0008 /* ScreenOff.swift in Sources */,
 				33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */,
 				335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */,
 			);

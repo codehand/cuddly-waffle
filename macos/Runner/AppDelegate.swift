@@ -36,9 +36,14 @@ class AppDelegate: FlutterAppDelegate {
   /// stored. So wherever this method lets the app end, QuitDeadline starts,
   /// which ends the process a few seconds later; and never earlier than
   /// that, because until then Dart may still be storing.
+  ///
+  /// Storing and that clock take seconds, and in them the five seconds of
+  /// the panel's third button could run out. Whoever quits wants the screen
+  /// to stay on, so ScreenOff is told before anything else.
   override func applicationShouldTerminate(
     _ sender: NSApplication
   ) -> NSApplication.TerminateReply {
+    ScreenOff.stayOnForQuitting()
     guard !finishedFlush, let flush = AppBridge.shared.requestFlush else {
       QuitDeadline.start()
       return .terminateNow

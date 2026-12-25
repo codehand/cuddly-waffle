@@ -521,6 +521,9 @@ class _Translations$menuBar$ru implements Translations$menuBar$vi {
 	@override String runningItemLabel({required Object type, required Object remaining}) => '${type}, ${remaining}';
 	@override String get stripLabelEmpty => 'Лента за сегодня, данных пока нет';
 	@override String stripLabel({required Object work, required Object total}) => 'Лента за сегодня: работа ${work}, за Mac ${total}';
+	@override String get screenOff => 'Выключить экран';
+	@override String screenOffIn({required Object time}) => 'Экран выключится через ${time}. Нажмите, чтобы отменить.';
+	@override String get screenOffFailed => 'Не удалось выключить экран. Команда macOS не выполнена.';
 	@override String limitNearTitle({required Object app}) => '${app}: время почти вышло';
 	@override String limitNearBody({required Object time}) => 'До сегодняшнего лимита осталось ${time}.';
 	@override String limitOverTitle({required Object app}) => '${app}: время вышло';

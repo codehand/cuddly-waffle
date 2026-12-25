@@ -44,6 +44,7 @@ clear: what goes, that it cannot be undone, and what stays.
 | theo dõi | tracking | 記録 | запись | Noting down which app is in front |
 | dữ liệu | data | データ | данные | |
 | cài đặt | settings | 設定 | настройки | |
+| tắt màn hình | turn off the screen | 画面をオフにする | выключить экран | Only the screen goes dark and the Mac keeps running. Never "sleep", スリープ or «сон», which stop the Mac. On its button: Turn off screen, 画面をオフ |
 
 ## Focus
 

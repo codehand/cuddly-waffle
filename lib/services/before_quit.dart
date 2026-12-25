@@ -4,6 +4,7 @@ import 'background_apps_service.dart';
 import 'focus_session_service.dart';
 import 'input_activity_service.dart';
 import 'macos_app_tracker.dart';
+import 'screen_off_service.dart';
 
 /// How long each part of [storeBeforeQuit] may take. All of them run at the
 /// same time, so this is also the limit for everything together. AppDelegate
@@ -25,6 +26,11 @@ const Duration quitLimit = Duration(milliseconds: 1500);
 /// - What the views and reminders derive from all this is made anew at the
 ///   next start.
 Future<void> storeBeforeQuit() async {
+  // Whoever quits wants the screen to stay on: storing and the end of the
+  // process take seconds, in which the countdown of the panel's third button
+  // could run out. The native side refuses from here on as well, see
+  // ScreenOff.swift.
+  ScreenOffService.instance.cancel();
   final tracker = MacOSAppTracker.instance;
   // Asked first: storing the open session ends it, and input counts only
   // while an app is being recorded.
