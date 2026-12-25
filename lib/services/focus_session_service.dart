@@ -354,7 +354,8 @@ class FocusSessionService {
   /// change to a distracting app counts as one distraction; staying in it
   /// does not count again. Time between two known readings is attributed
   /// to the app seen at the end of the interval. While the foreground app
-  /// cannot be read, nothing is counted at all.
+  /// cannot be read, nothing is counted at all, and no visit is drawn over
+  /// that time: with the screen off, nobody is in any app.
   void _observeForegroundApp(DateTime now,
       {required DateTime? previousTickAt, required bool attributeInterval}) {
     final session = _currentSession!;
@@ -385,6 +386,15 @@ class FocusSessionService {
         ));
         updated = updated.copyWith(
             distractionCount: updated.distractionCount + 1);
+      } else if (!attributeInterval) {
+        // The same app as before a stretch in which nobody could say what
+        // was in front: the screen was off or locked, the Mac slept, or the
+        // session was paused. That is no new distraction, but the visit
+        // does not reach across the stretch either: it goes on as a piece
+        // of its own, from here.
+        visits.add(
+          FocusDistraction(appName: foregroundApp, start: now, end: now),
+        );
       } else if (visits.isNotEmpty) {
         // Still the same visit: it now reaches this tick.
         visits.last = FocusDistraction(

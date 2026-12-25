@@ -34,6 +34,22 @@ abstract final class MenuBarStrings {
     return '$minutes:$seconds';
   }
 
+  // The button that turns the screen off. It has a sign and no words, so
+  // this is its tooltip and what a screen reader calls it.
+  static String get screenOff => t.menuBar.screenOff;
+
+  /// "5", in the menu bar in the place of the time, while the screen is
+  /// about to go off.
+  static String screenOffSeconds(int seconds) => UiStrings.number(seconds);
+
+  /// What a screen reader calls the menu bar button in those seconds.
+  static String screenOffIn(int seconds) => t.menuBar.screenOffIn(
+    time: UiStrings.durationExact(Duration(seconds: seconds)),
+  );
+
+  /// In the panel, when macOS did not turn the screen off.
+  static String get screenOffFailed => t.menuBar.screenOffFailed;
+
   /// What a screen reader calls the menu bar button.
   static String itemLabel(Duration work) => work == Duration.zero
       ? 'brainrot'

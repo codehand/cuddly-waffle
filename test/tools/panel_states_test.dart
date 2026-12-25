@@ -49,6 +49,12 @@ void main() {
             now: now,
             session: session,
           ),
+          // macOS did not turn the screen off.
+          'panel_${language.name}_screen_off_failed': menuBarPayload(
+            summary: summary,
+            now: now,
+            screenOffFailed: true,
+          ),
         });
       }
       Language.instance.reset();

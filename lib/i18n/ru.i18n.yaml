@@ -455,6 +455,9 @@ menuBar:
   runningItemLabel: "{type}, {remaining}"
   stripLabelEmpty: Лента за сегодня, данных пока нет
   stripLabel: "Лента за сегодня: работа {work}, за Mac {total}"
+  screenOff: Выключить экран
+  screenOffIn: Экран выключится через {time}. Нажмите, чтобы отменить.
+  screenOffFailed: Не удалось выключить экран. Команда macOS не выполнена.
 
   limitNearTitle: "{app}: время почти вышло"
   limitNearBody: До сегодняшнего лимита осталось {time}.

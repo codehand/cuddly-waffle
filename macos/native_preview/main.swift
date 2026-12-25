@@ -7,7 +7,9 @@ import Cocoa
 ///   ./render.sh            writes PNGs into rendered/
 ///   ./render.sh --run      shows a live status item with sample data; it is
 ///                          a bare binary without a bundle identifier, so it
-///                          cannot touch com.example.brainrot preferences
+///                          cannot touch com.example.brainrot preferences.
+///                          Its buttons only print their action: the one
+///                          that turns the screen off leaves it on
 ///   ./render.sh --states <file> <folder>
 ///                          the panel in every language, from a file that
 ///                          test/tools/panel_states_test.dart writes
@@ -42,6 +44,7 @@ func sampleState() -> MenuBarState {
   state.axisStart = "07:00"
   state.axisEnd = "20:00"
   state.stripLabel = "Dải hôm nay: làm việc 4 giờ 35 phút, dùng máy 6 giờ"
+  state.screenOff = "Tắt màn hình"
   state.now = fraction(920)
   state.blocks = sampleBlocks.map {
     StripBlock(from: fraction($0.from), to: fraction($0.to), group: $0.group)
@@ -70,6 +73,13 @@ func emptyState() -> MenuBarState {
   state.stripLabel = "Dải hôm nay, chưa có dữ liệu"
   state.blocks = []
   state.now = fraction(920)
+  return state
+}
+
+/// macOS did not turn the screen off: the panel opens by itself and says so.
+func failedState() -> MenuBarState {
+  var state = sampleState()
+  state.notice = "Không tắt được màn hình. macOS không thực hiện lệnh này."
   return state
 }
 
@@ -155,8 +165,10 @@ func panelView(_ state: MenuBarState) -> NSView {
 }
 
 /// What the status item roughly looks like in a light or dark menu bar: the
-/// brain as a template image and the time beside it.
-func menuBarMock(dark: Bool) -> NSView {
+/// brain as a template image and the time beside it. With [secondsLeft],
+/// as in the seconds before the screen goes off: the sign of that button and
+/// the seconds.
+func menuBarMock(dark: Bool, secondsLeft: Int? = nil) -> NSView {
   let bar = NSView(frame: NSRect(x: 0, y: 0, width: 220, height: 32))
   bar.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
   bar.wantsLayer = true
@@ -166,13 +178,17 @@ func menuBarMock(dark: Bool) -> NSView {
       : NSColor(srgbRed: 0.94, green: 0.95, blue: 0.96, alpha: 1)).cgColor
 
   let icon = NSImageView()
-  icon.image = NSImage(
-    systemSymbolName: "brain.head.profile", accessibilityDescription: nil)
+  icon.image =
+    secondsLeft == nil
+    ? NSImage(
+      systemSymbolName: "brain.head.profile", accessibilityDescription: nil)
+    : PanelIcons.screenOff(size: 13)
   icon.image?.isTemplate = true
   icon.contentTintColor = dark ? .white : .black
   icon.translatesAutoresizingMaskIntoConstraints = false
 
-  let title = NSTextField(labelWithString: "4h35")
+  let title = NSTextField(
+    labelWithString: secondsLeft.map { "\($0)" } ?? "4h35")
   title.font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .semibold)
   title.textColor = dark ? .white : .black
   title.translatesAutoresizingMaskIntoConstraints = false
@@ -266,6 +282,15 @@ if arguments.contains("--run") {
     to: out.appendingPathComponent("panel_running.png"))
   write(
     panelView(emptyState()), to: out.appendingPathComponent("panel_empty.png"))
+  write(
+    panelView(failedState()),
+    to: out.appendingPathComponent("panel_screen_off_failed.png"))
+  write(
+    menuBarMock(dark: false, secondsLeft: 5),
+    to: out.appendingPathComponent("menu_bar_item_screen_off_light.png"))
+  write(
+    menuBarMock(dark: true, secondsLeft: 5),
+    to: out.appendingPathComponent("menu_bar_item_screen_off_dark.png"))
   write(
     menuBarMock(dark: false),
     to: out.appendingPathComponent("menu_bar_item_light.png"))

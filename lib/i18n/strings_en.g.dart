@@ -502,6 +502,9 @@ class _Translations$menuBar$en implements Translations$menuBar$vi {
 	@override String runningItemLabel({required Object type, required Object remaining}) => '${type}, ${remaining}';
 	@override String get stripLabelEmpty => 'Today\'s strip, no data yet';
 	@override String stripLabel({required Object work, required Object total}) => 'Today\'s strip: work ${work}, on your Mac ${total}';
+	@override String get screenOff => 'Turn off screen';
+	@override String screenOffIn({required Object time}) => 'Screen turns off in ${time}. Click to cancel.';
+	@override String get screenOffFailed => 'Couldn\'t turn off the screen. macOS didn\'t carry out the command.';
 	@override String limitNearTitle({required Object app}) => 'Time is almost up for ${app}';
 	@override String limitNearBody({required Object time}) => 'You have ${time} left of today\'s limit.';
 	@override String limitOverTitle({required Object app}) => 'Time is up for ${app}';

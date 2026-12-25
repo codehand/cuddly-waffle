@@ -308,6 +308,90 @@ void main() {
       });
     }
 
+    test('the screen turned off by the app itself ends the session at '
+        'that moment, without a word from macOS', () async {
+      final tracker = makeTracker();
+      await tick(tracker, advance: const Duration(milliseconds: 5080));
+      final sessionStart = clock.current;
+      await tick(tracker, advance: const Duration(milliseconds: 4930));
+      await tick(tracker, advance: const Duration(milliseconds: 5110));
+      lastInputAt = clock.current;
+
+      // The button of the menu bar panel: pmset has just taken the command.
+      clock.advance(const Duration(milliseconds: 3400));
+      final off = clock.current;
+      tracker.screenTurnedOff();
+      await pumpEventQueue();
+
+      var records = await storedUsage();
+      expect(records, hasLength(1));
+      expect(records.single.startTime, sessionStart);
+      expect(records.single.endTime, off, reason: 'no tail is lost');
+      expect(tracker.currentApp, isNull);
+      expect(tracker.runningUsage, isEmpty);
+
+      // Two hours with the display asleep and the same app in front, also
+      // with something that would keep a screen awake.
+      displayAsleepState = true;
+      displaySleepPreventedState = true;
+      for (var i = 0; i < 1440; i++) {
+        await tick(tracker);
+      }
+      expect(await storedUsage(), hasLength(1));
+      expect(tracker.currentApp, isNull);
+
+      // A key wakes it.
+      displayAsleepState = false;
+      displaySleepPreventedState = false;
+      lastInputAt = clock.current.add(const Duration(seconds: 2));
+      await tick(tracker, advance: const Duration(milliseconds: 5040));
+      final on = clock.current;
+      expect(tracker.currentApp, 'Safari');
+      await tick(tracker, advance: const Duration(milliseconds: 4960));
+      frontmost = () async => okResult('Google Chrome');
+      await tick(tracker, advance: const Duration(milliseconds: 5020));
+
+      records = (await storedUsage())
+        ..sort((a, b) => a.startTime.compareTo(b.startTime));
+      expect(records, hasLength(2));
+      expect(records[1].startTime, on);
+      final total = records.fold(
+          Duration.zero, (sum, record) => sum + record.duration);
+      expect(total, lessThan(const Duration(seconds: 30)),
+          reason: 'not the two hours in the dark');
+    });
+
+    test('a screen that stays on after the app turned it off is recorded '
+        'again by the next poll', () async {
+      final tracker = makeTracker();
+      await tick(tracker, advance: const Duration(milliseconds: 5050));
+      await tick(tracker, advance: const Duration(milliseconds: 5010));
+      lastInputAt = clock.current;
+
+      clock.advance(const Duration(milliseconds: 1200));
+      final off = clock.current;
+      tracker.screenTurnedOff();
+      await pumpEventQueue();
+      expect(tracker.currentApp, isNull);
+
+      // The display never reads as asleep: something woke it at once.
+      lastInputAt = clock.current.add(const Duration(seconds: 1));
+      await tick(tracker, advance: const Duration(milliseconds: 3800));
+      final again = clock.current;
+      expect(tracker.currentApp, 'Safari');
+      lastInputAt = clock.current;
+      await tick(tracker, advance: const Duration(milliseconds: 5000));
+      frontmost = () async => okResult('Google Chrome');
+      await tick(tracker, advance: const Duration(milliseconds: 5000));
+
+      final records = (await storedUsage())
+        ..sort((a, b) => a.startTime.compareTo(b.startTime));
+      expect(records, hasLength(2));
+      expect(records[0].endTime, off);
+      expect(records[1].startTime, again);
+      expect(records[1].endTime, clock.current);
+    });
+
     test('a lock event with no unlock event does not stop recording: '
         'an hour of typing afterwards is stored', () async {
       final tracker = makeTracker();

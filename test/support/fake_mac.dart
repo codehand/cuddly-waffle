@@ -32,6 +32,9 @@ class FakeMac {
   bool isAllowed = true;
   bool isLocked = false;
 
+  /// Whether the display sleeps, as after `pmset displaysleepnow`.
+  bool isScreenOff = false;
+
   /// Time since the last key or mouse move.
   Duration idle = Duration.zero;
 
@@ -51,6 +54,7 @@ class FakeMac {
         idle: idle,
         displaySleepPrevented: false,
         screenLocked: isLocked,
+        displayAsleep: isScreenOff,
       ),
     );
     MacOSAppTracker.useForTesting(tracker);

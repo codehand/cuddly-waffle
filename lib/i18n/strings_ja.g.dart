@@ -477,6 +477,9 @@ class _Translations$menuBar$ja implements Translations$menuBar$vi {
 	@override String runningItemLabel({required Object type, required Object remaining}) => '${type}、${remaining}';
 	@override String get stripLabelEmpty => '今日のタイムライン、データはまだありません';
 	@override String stripLabel({required Object work, required Object total}) => '今日のタイムライン：仕事${work}、Macの使用${total}';
+	@override String get screenOff => '画面をオフ';
+	@override String screenOffIn({required Object time}) => '${time}後に画面がオフになります。クリックするとキャンセルします。';
+	@override String get screenOffFailed => '画面をオフにできませんでした。macOSがコマンドを実行しませんでした。';
 	@override String limitNearTitle({required Object app}) => '${app}の上限まであと少し';
 	@override String limitNearBody({required Object time}) => '今日の上限まで、残り${time}です。';
 	@override String limitOverTitle({required Object app}) => '${app}の上限に達しました';

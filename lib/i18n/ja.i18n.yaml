@@ -408,6 +408,9 @@ menuBar:
   runningItemLabel: "{type}、{remaining}"
   stripLabelEmpty: 今日のタイムライン、データはまだありません
   stripLabel: 今日のタイムライン：仕事{work}、Macの使用{total}
+  screenOff: 画面をオフ
+  screenOffIn: "{time}後に画面がオフになります。クリックするとキャンセルします。"
+  screenOffFailed: 画面をオフにできませんでした。macOSがコマンドを実行しませんでした。
 
   limitNearTitle: "{app}の上限まであと少し"
   limitNearBody: 今日の上限まで、残り{time}です。

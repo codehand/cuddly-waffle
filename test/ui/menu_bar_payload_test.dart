@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:cuddly_waffle/i18n/language.dart';
 import 'package:cuddly_waffle/models/app_usage.dart';
 import 'package:cuddly_waffle/models/focus_streak.dart';
 import 'package:cuddly_waffle/services/menu_bar_service.dart';
@@ -207,6 +208,143 @@ void main() {
         session: session(targetDuration: null),
       );
       expect(noTarget['running'], isFalse);
+    });
+  });
+
+  group('the button that turns the screen off', () {
+    tearDown(() => Language.instance.reset());
+
+    FocusSession running() => FocusSession(
+      id: 'session_1',
+      type: FocusType.pomodoro,
+      state: FocusSessionState.active,
+      startTime: now.subtract(const Duration(minutes: 10, seconds: 28)),
+      targetDuration: const Duration(minutes: 25),
+    );
+
+    test('has a name, whether a session runs or not, and nothing else '
+        'changes while it is not used', () {
+      final summary = summarize(normalDay());
+      for (final payload in [
+        menuBarPayload(summary: summary, now: now),
+        menuBarPayload(summary: summary, now: now, session: running()),
+        menuBarPayload(summary: null, now: now),
+      ]) {
+        expect(payload['screenOff'], MenuBarStrings.screenOff);
+        expect(payload['screenOff'], isNot(isEmpty));
+        expect(payload['screenOffCountdown'], isNull);
+        expect(payload['notice'], '');
+      }
+    });
+
+    test('in its five seconds the item shows them in the place of the '
+        'working time, and says what a click does', () {
+      final summary = summarize(normalDay());
+      final work = summary.timeIn(AppGroup.work);
+      for (final seconds in [5, 4, 3, 2, 1]) {
+        final payload = menuBarPayload(
+          summary: summary,
+          now: now,
+          screenOffIn: seconds,
+          screenOffCountdown: 17,
+        );
+        expect(payload['title'], '$seconds');
+        expect(payload['itemLabel'], MenuBarStrings.screenOffIn(seconds));
+        expect(payload['screenOffCountdown'], 17);
+        // The panel behind it is as it was.
+        expect(payload['heading'], MenuBarStrings.working(work));
+        expect(payload['primaryAction'], 'start');
+        expect(payload['notice'], '');
+      }
+    });
+
+    test('and in the place of the clock of a session, which goes on', () {
+      final payload = menuBarPayload(
+        summary: summarize(normalDay()),
+        now: now,
+        session: running(),
+        screenOffIn: 3,
+        screenOffCountdown: 17,
+      );
+      expect(payload['title'], '3');
+      expect(payload['itemLabel'], MenuBarStrings.screenOffIn(3));
+      expect(payload['running'], isTrue);
+      expect(
+        payload['heading'],
+        MenuBarStrings.remaining(const Duration(minutes: 14, seconds: 32)),
+      );
+      expect(payload['primaryAction'], 'pause');
+    });
+
+    test('a number without seconds is no countdown', () {
+      final payload = menuBarPayload(
+        summary: summarize(normalDay()),
+        now: now,
+        screenOffCountdown: 17,
+      );
+      expect(payload['screenOffCountdown'], isNull);
+      expect(payload['title'], isNot('17'));
+    });
+
+    test('a failure is a line in the panel, and the item is as always', () {
+      final summary = summarize(normalDay());
+      final payload = menuBarPayload(
+        summary: summary,
+        now: now,
+        screenOffFailed: true,
+      );
+      expect(payload['notice'], MenuBarStrings.screenOffFailed);
+      expect(
+        payload['title'],
+        UiStrings.durationShort(summary.timeIn(AppGroup.work)),
+      );
+      expect(payload['screenOffCountdown'], isNull);
+    });
+
+    test('every language says it in its own words', () {
+      const nbsp = '\u00A0';
+      final words = {
+        UiLanguage.vi: (
+          'Tắt màn hình',
+          'Màn hình tắt sau 5 giây. Bấm để huỷ.',
+          'Màn hình tắt sau 1 giây. Bấm để huỷ.',
+        ),
+        UiLanguage.en: (
+          'Turn off screen',
+          'Screen turns off in 5${nbsp}seconds. Click to cancel.',
+          'Screen turns off in 1${nbsp}second. Click to cancel.',
+        ),
+        UiLanguage.ja: (
+          '画面をオフ',
+          '5秒後に画面がオフになります。クリックするとキャンセルします。',
+          '1秒後に画面がオフになります。クリックするとキャンセルします。',
+        ),
+        UiLanguage.ru: (
+          'Выключить экран',
+          'Экран выключится через 5$nbsp' 'с. Нажмите, чтобы отменить.',
+          'Экран выключится через 1$nbsp' 'с. Нажмите, чтобы отменить.',
+        ),
+      };
+      expect(words.keys, UiLanguage.values);
+      final failures = <String>{};
+      for (final language in UiLanguage.values) {
+        Language.instance.reset(language);
+        final (button, five, one) = words[language]!;
+        final payload = menuBarPayload(
+          summary: null,
+          now: now,
+          screenOffIn: 5,
+          screenOffCountdown: 1,
+          screenOffFailed: true,
+        );
+        expect(payload['screenOff'], button);
+        expect(payload['itemLabel'], five);
+        expect(payload['title'], '5');
+        expect(MenuBarStrings.screenOffIn(1), one);
+        expect(payload['notice'], isNot(isEmpty));
+        failures.add(payload['notice']! as String);
+      }
+      expect(failures, hasLength(UiLanguage.values.length));
     });
   });
 }
