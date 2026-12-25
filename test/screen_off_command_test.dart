@@ -117,10 +117,14 @@ void main() {
     return (command: ['/usr/bin/touch', mark.path], mark: mark);
   }
 
-  test('the app runs pmset itself, with displaysleepnow and nothing else', () async {
-    final printed = await run(['command']);
-    expect(printed.text, '/usr/bin/pmset displaysleepnow');
-  }, timeout: patient);
+  test(
+    'the app runs pmset itself, with displaysleepnow and nothing else',
+    () async {
+      final printed = await run(['command']);
+      expect(printed.text, '/usr/bin/pmset displaysleepnow');
+    },
+    timeout: patient,
+  );
 
   test('no shell is anywhere near the command', () {
     final source = File('macos/Runner/ScreenOff.swift').readAsStringSync();
@@ -135,7 +139,10 @@ void main() {
     expect(code, isNot(contains('NSAppleScript')));
     // One way to start a program, with the path and the words as they are.
     expect('Process()'.allMatches(code), hasLength(1));
-    expect(code, contains('process.executableURL = URL(fileURLWithPath: command.path)'));
+    expect(
+      code,
+      contains('process.executableURL = URL(fileURLWithPath: command.path)'),
+    );
     expect(code, contains('process.arguments = command.arguments'));
   });
 
@@ -180,13 +187,23 @@ void main() {
       expect(ended.said['detail'], 'sh was stopped by signal 15');
     }, timeout: patient);
 
-    test('that never ends is given up after its time, and is failed', () async {
-      final ended = await run(['run', '1.5', '/bin/sleep', '120']);
-      expect(ended.said['outcome'], 'failed');
-      expect(ended.said['detail'], startsWith('sleep did not end within 1.5'));
-      expect(ended.took, greaterThanOrEqualTo(const Duration(milliseconds: 1450)));
-      expect(ended.took, lessThan(const Duration(seconds: 30)));
-    }, timeout: patient);
+    test(
+      'that never ends is given up after its time, and is failed',
+      () async {
+        final ended = await run(['run', '1.5', '/bin/sleep', '120']);
+        expect(ended.said['outcome'], 'failed');
+        expect(
+          ended.said['detail'],
+          startsWith('sleep did not end within 1.5'),
+        );
+        expect(
+          ended.took,
+          greaterThanOrEqualTo(const Duration(milliseconds: 1450)),
+        );
+        expect(ended.took, lessThan(const Duration(seconds: 30)));
+      },
+      timeout: patient,
+    );
   });
 
   group('when the five seconds are over', () {
@@ -227,12 +244,16 @@ void main() {
       expect(mark.existsSync(), isFalse);
     }, timeout: patient);
 
-    test('BRAINROT_SCREEN_OFF=fail runs nothing and counts as failed', () async {
-      final (:command, :mark) = marker('fail');
-      final ended = await run(['fail', ...command]);
-      expect(ended.said['outcome'], 'failed');
-      expect(mark.existsSync(), isFalse);
-    }, timeout: patient);
+    test(
+      'BRAINROT_SCREEN_OFF=fail runs nothing and counts as failed',
+      () async {
+        final (:command, :mark) = marker('fail');
+        final ended = await run(['fail', ...command]);
+        expect(ended.said['outcome'], 'failed');
+        expect(mark.existsSync(), isFalse);
+      },
+      timeout: patient,
+    );
   });
 
   group('the native side is wired to it', () {
@@ -321,7 +342,10 @@ void main() {
       final project = File(
         'macos/Runner.xcodeproj/project.pbxproj',
       ).readAsStringSync();
-      expect(project, contains('/* ScreenOff.swift in Sources */ = {isa = PBXBuildFile;'));
+      expect(
+        project,
+        contains('/* ScreenOff.swift in Sources */ = {isa = PBXBuildFile;'),
+      );
       expect(
         RegExp(r'/\* ScreenOff\.swift in Sources \*/,').allMatches(project),
         hasLength(1),

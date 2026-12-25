@@ -77,9 +77,9 @@ void main() {
   ];
 
   /// What is stored of the apps in front, oldest first.
-  Future<List<AppUsage>> stored() async => [
-    ...await StorageService.instance.getAppUsage(),
-  ]..sort((a, b) => a.startTime.compareTo(b.startTime));
+  Future<List<AppUsage>> stored() async =>
+      [...await StorageService.instance.getAppUsage()]
+        ..sort((a, b) => a.startTime.compareTo(b.startTime));
 
   Duration timeIn(List<AppUsage> usage) =>
       usage.fold(Duration.zero, (sum, record) => sum + record.duration);
@@ -166,7 +166,10 @@ void main() {
         reason: 'recorded again from the first look after it',
       );
       // Two minutes before and one after, not thirty-three.
-      expect(timeIn(usage), greaterThan(const Duration(minutes: 2, seconds: 45)));
+      expect(
+        timeIn(usage),
+        greaterThan(const Duration(minutes: 2, seconds: 45)),
+      );
       expect(timeIn(usage), lessThan(const Duration(minutes: 3, seconds: 20)));
 
       await app.close();
@@ -232,7 +235,10 @@ void main() {
 
       expect(asked(), hasLength(1));
       expect(updates().last['notice'], MenuBarStrings.screenOffFailed);
-      expect(toNative.where((call) => call.method == 'showPanel'), hasLength(1));
+      expect(
+        toNative.where((call) => call.method == 'showPanel'),
+        hasLength(1),
+      );
       expect(MacOSAppTracker.instance.currentApp, 'Orca');
 
       await app.pass(const Duration(minutes: 1));

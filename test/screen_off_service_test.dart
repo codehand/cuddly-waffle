@@ -49,9 +49,7 @@ void main() {
   /// The time of the app passes with the time of the test.
   void followTime(WidgetTester tester) {
     final began = tester.binding.clock.now();
-    AppClock.use(
-      () => start.add(tester.binding.clock.now().difference(began)),
-    );
+    AppClock.use(() => start.add(tester.binding.clock.now().difference(began)));
     addTearDown(() => AppClock.use(null));
   }
 

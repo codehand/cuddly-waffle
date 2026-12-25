@@ -34,9 +34,7 @@ void main() {
   /// the time of the test. The window is not there: as when it is hidden.
   Future<void> open(WidgetTester tester) async {
     final began = tester.binding.clock.now();
-    AppClock.use(
-      () => start.add(tester.binding.clock.now().difference(began)),
-    );
+    AppClock.use(() => start.add(tester.binding.clock.now().difference(began)));
     addTearDown(() => AppClock.use(null));
 
     toNative = [];
@@ -133,14 +131,10 @@ void main() {
     ];
     expect(seconds.toSet(), {5, 4, 3, 2, 1});
     expect(seconds, [...seconds]..sort((a, b) => b.compareTo(a)));
-    expect(
-      {
-        for (final update in updates())
-          if (update['screenOffCountdown'] != null)
-            update['screenOffCountdown'],
-      },
-      hasLength(1),
-    );
+    expect({
+      for (final update in updates())
+        if (update['screenOffCountdown'] != null) update['screenOffCountdown'],
+    }, hasLength(1));
     expect(asked(), hasLength(1));
     expect(told, 1);
   });
@@ -158,7 +152,10 @@ void main() {
     await sendFromNative('action', 'cancelScreenOff');
     expect(updates().last['title'], '');
     expect(updates().last['screenOffCountdown'], isNull);
-    expect(updates().last['itemLabel'], MenuBarStrings.itemLabel(Duration.zero));
+    expect(
+      updates().last['itemLabel'],
+      MenuBarStrings.itemLabel(Duration.zero),
+    );
 
     await tester.pump(const Duration(minutes: 1));
     expect(asked(), isEmpty);
