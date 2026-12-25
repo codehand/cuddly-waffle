@@ -145,18 +145,14 @@ void main() {
   Future<List<dynamic>> given(String moment, String what) async =>
       ((await noted)[moment] as Map<String, dynamic>)[what] as List<dynamic>;
 
-  test(
-    'the button gets its words once, when the panel opens',
-    () async {
-      // The app tells the panel its state before anybody has opened it.
-      expect(await given('before', 'toolTips'), isEmpty);
-      expect(await given('before', 'labels'), isEmpty);
-      expect(await given('opened', 'toolTips'), ['Tắt màn hình']);
-      expect(await given('opened', 'labels'), ['Tắt màn hình']);
-      expect((await noted)['signs'], 1, reason: 'one button has a sign');
-    },
-    timeout: patient,
-  );
+  test('the button gets its words once, when the panel opens', () async {
+    // The app tells the panel its state before anybody has opened it.
+    expect(await given('before', 'toolTips'), isEmpty);
+    expect(await given('before', 'labels'), isEmpty);
+    expect(await given('opened', 'toolTips'), ['Tắt màn hình']);
+    expect(await given('opened', 'labels'), ['Tắt màn hình']);
+    expect((await noted)['signs'], 1, reason: 'one button has a sign');
+  }, timeout: patient);
 
   test(
     'ninety updates of a session that counts down set neither again',
@@ -167,16 +163,12 @@ void main() {
     timeout: patient,
   );
 
-  test(
-    'other words are set once, and are what the button then has',
-    () async {
-      const both = ['Tắt màn hình', 'Turn off screen'];
-      expect(await given('changed', 'toolTips'), both);
-      expect(await given('changed', 'labels'), both);
-      final report = await noted;
-      expect(report['toolTipNow'], 'Turn off screen');
-      expect(report['labelNow'], 'Turn off screen');
-    },
-    timeout: patient,
-  );
+  test('other words are set once, and are what the button then has', () async {
+    const both = ['Tắt màn hình', 'Turn off screen'];
+    expect(await given('changed', 'toolTips'), both);
+    expect(await given('changed', 'labels'), both);
+    final report = await noted;
+    expect(report['toolTipNow'], 'Turn off screen');
+    expect(report['labelNow'], 'Turn off screen');
+  }, timeout: patient);
 }
