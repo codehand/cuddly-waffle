@@ -50,6 +50,7 @@ It knows a few more places that fill up on a Mac used for development:
 
 - The cache of Chrome in `~/Library/Caches/Google/Chrome`. It is not cleared while Chrome is running. Bookmarks, history and passwords are stored elsewhere and stay.
 - The browsers that Puppeteer (`~/.cache/puppeteer`) and Camoufox (`~/Library/Caches/camoufox`) downloaded. Like those of Playwright, they have to be downloaded again before the next run, and the row names the command.
+- The browser of Camoucat, as Camoufox is now called, in `~/Library/Caches/camoucat/browsers`. It has a row of its own, and only that folder is cleared: beside it, Camoucat Pro keeps saved browser sessions in `pro/profiles`, and no download brings those back. The old folder keeps its row, because a browser installed before the rename stays there and is still used. That row is not cleared while such sessions may be in it, and says so.
 - Old versions of Claude Code in `~/.local/share/claude/versions`, about 300 MB each. The version that `~/.local/bin/claude` points to stays, and so does every version that is still running in some terminal. If the app can't tell which version is the current one, it clears nothing.
 - Large folders in `/private/tmp`, 50 MB or more. These are only listed, each with a button that shows it in Finder. There is no button to clear them, because the app can't know whether a script still needs one.
 - The `Library` folder of each Unity project, often several gigabytes. Unity makes it again the next time you open the project, and that opening is slow.
@@ -67,6 +68,8 @@ Unity projects can be anywhere, so you say where to look. At the end of the tab,
 Apple Intelligence gets a note of its own, apart from everything that can be cleared. Its models take several gigabytes in `/System/Library/AssetsV2`, about 10 GB on one Mac, and only macOS can remove them. If you don't use Apple Intelligence, the note says where to turn it off and opens that page of System Settings. macOS then removes the models when it needs the space.
 
 macOS doesn't let an app look into these folders unless it has Full Disk Access, and the app doesn't ask for that. So the note usually has no size and says so. With that access it shows the size, from 1 GB on, which may stay the same for a while after you turn Apple Intelligence off. The app never deletes these files and never counts them as clearable. On macOS 27, which no longer has that switch, the note is left out.
+
+The folders stay whether Apple Intelligence is on or off, so without that access the app can't see that you turned it off. The note therefore has a button that hides it. One line then stands in its place and brings the note back, and so does the button that deletes everything the app has recorded.
 
 A folder that the app can't read is never shown as empty: its row says that macOS denied access, and has no size and no button.
 

@@ -528,14 +528,17 @@ void main() {
       }
     });
 
-    test('the browsers of Puppeteer and Camoufox are clearable, and their '
-        'words name the command that brings them back', () {
+    test('the browsers of Puppeteer, Camoufox and Camoucat are clearable, '
+        'and their words name the command that brings them back', () {
       for (final (id, command) in [
         ('puppeteer', 'npx puppeteer browsers install'),
         // Two packages keep their browser in this one folder: the one for
         // Python and camoufox-js of npm. Each has a command of its own.
         ('camoufox', 'python3 -m camoufox fetch'),
         ('camoufox', 'npx camoufox-js fetch'),
+        // Camoufox under its new name, for Python and for npm.
+        ('camoucat', 'python3 -m camoucat fetch'),
+        ('camoucat', 'npx camoucat fetch'),
       ]) {
         expect(entryOf(id)!.group, VolumeGroup.clearNow);
         expect(VolumeStrings.consequence(id), contains(command));
@@ -548,6 +551,9 @@ void main() {
       for (final language in UiLanguage.values) {
         Language.languagesOfMacForTesting = [language.name];
         Language.instance.reset(language);
+        // The old folder keeps the commands of the packages that only know
+        // it. The new packages go on using it while it is the only one, so
+        // their commands stand there as well.
         expect(
           VolumeStrings.consequence('camoufox'),
           allOf(
@@ -555,12 +561,109 @@ void main() {
             contains('Python'),
             contains('npx camoufox-js fetch'),
             contains('npm'),
+            contains('python3 -m camoucat fetch'),
+            contains('npx camoucat fetch'),
           ),
           reason: language.name,
         );
+        // The new folder is only ever filled by the new packages.
+        expect(
+          VolumeStrings.consequence('camoucat'),
+          allOf(
+            contains('python3 -m camoucat fetch'),
+            contains('Python'),
+            contains('npx camoucat fetch'),
+            contains('npm'),
+            isNot(contains('camoufox')),
+          ),
+          reason: language.name,
+        );
+        // Two rows that nobody can take for each other.
+        expect(VolumeStrings.name('camoufox'), contains('Camoufox'));
+        expect(VolumeStrings.name('camoucat'), contains('Camoucat'));
+        expect(
+          VolumeStrings.name('camoucat'),
+          isNot(VolumeStrings.name('camoufox')),
+        );
+        expect(VolumeStrings.nameInSentence('camoucat'), contains('Camoucat'));
+        // What the dialog says will go names one folder, its own: the whole
+        // old folder, and of the new one only where the builds lie.
+        for (final (id, place, other) in [
+          ('camoufox', '~/Library/Caches/camoufox', 'camoucat'),
+          ('camoucat', '~/Library/Caches/camoucat/browsers', 'camoufox'),
+        ]) {
+          final entry = entryOf(id)!;
+          expect(VolumeStrings.place(entry), place);
+          expect(
+            VolumeStrings.confirmBody(entry, 670000000),
+            allOf(contains(place), isNot(contains('~/Library/Caches/$other'))),
+            reason: '${language.name}, $id',
+          );
+        }
       }
       // The cache of Chrome is not where Chrome keeps what matters.
       expect(entryOf('chrome')!.paths, ['Library/Caches/Google/Chrome']);
+    });
+
+    test('what may lie in a cache folder and is no cache is a plain path '
+        'below one plain folder, and the refusal says what it is', () {
+      for (final entry in volumeCatalog) {
+        if (entry.dataInside.isEmpty) continue;
+        // Only where the entry is one fixed folder that is cleared as a
+        // whole: the clearing looks for these paths below that folder.
+        expect(entry.isClearable, isTrue, reason: entry.id);
+        expect(entry.paths, hasLength(1), reason: entry.id);
+        expect(entry.patternParent, isNull, reason: entry.id);
+        expect(entry.perChild, isFalse, reason: entry.id);
+        expect(entry.nested, isNull, reason: entry.id);
+        expect(entry.versions, isNull, reason: entry.id);
+        expect(entry.projects, isNull, reason: entry.id);
+        for (final inside in entry.dataInside) {
+          final segments = inside.split('/');
+          expect(inside.startsWith('/'), isFalse, reason: inside);
+          expect(
+            segments.any((s) => s.isEmpty || s == '.' || s == '..'),
+            isFalse,
+            reason: '${entry.id}: $inside must not wander',
+          );
+        }
+      }
+      expect(
+        {
+          for (final entry in volumeCatalog)
+            if (entry.dataInside.isNotEmpty) entry.id: entry.dataInside,
+        },
+        {
+          // The sessions that the paid mode of Camoucat keeps in the folder
+          // it uses, which is the old one while there is no new one.
+          'camoufox': ['pro/profiles'],
+        },
+      );
+      addTearDown(() {
+        // As flutter_test_config.dart sets it for every test.
+        Language.languagesOfMacForTesting = ['vi-VN'];
+        Language.instance.reset();
+      });
+      for (final language in UiLanguage.values) {
+        Language.languagesOfMacForTesting = [language.name];
+        Language.instance.reset(language);
+        final words = VolumeStrings.holdsData('camoufox');
+        expect(
+          words,
+          allOf(contains('Camoucat Pro'), contains('pro/profiles')),
+          reason: language.name,
+        );
+        expect(words, isNot(VolumeStrings.unsafePath), reason: language.name);
+        // An entry without words of its own says the general thing.
+        expect(VolumeStrings.holdsData('go-build'), VolumeStrings.unsafePath);
+      }
+      Language.instance.reset(UiLanguage.en);
+      expect(
+        VolumeStrings.holdsData('camoufox'),
+        'This folder may also hold browser sessions that Camoucat Pro has '
+        "saved (in pro/profiles), which can't be downloaded again, so nothing "
+        'was cleared.',
+      );
     });
 
     test('playwright is clearable, and its words stay honest about the '
@@ -1280,6 +1383,185 @@ n$project/Temp/UnityLockfile
         VolumeStrings.unreadableFolder,
         "brainrot couldn't read this folder, so its size is unknown.",
       );
+    });
+
+    test('advice that its owner hid is not shown and can be brought back, '
+        'and nothing else is ever hidden', () {
+      const id = VolumeEntry.appleIntelligenceId;
+      final entry = entryOf(id)!;
+      const groups = [VolumeGroup.clearNow, VolumeGroup.reviewFirst];
+      // Without a size, as on nearly every Mac, and with one.
+      for (final isMeasured in [false, true]) {
+        final measurement = sample()..unreadable.clear();
+        if (isMeasured) {
+          measurement.bytes[id] = 9700000000;
+        } else {
+          measurement.unreadable.add(id);
+        }
+        final clearable = measurement.clearableBytes;
+        final rows = [for (final group in groups) measurement.shown(group)];
+        expect(measurement.shown(VolumeGroup.advice), [entry]);
+        expect(measurement.hiddenAdvice, isEmpty);
+        expect(measurement.isHidden(entry), isFalse);
+
+        measurement.hidden.add(id);
+        expect(measurement.isHidden(entry), isTrue);
+        expect(measurement.shown(VolumeGroup.advice), isEmpty);
+        expect(measurement.hiddenAdvice, [entry]);
+        // Only what is shown changes. What was measured stays what it was.
+        expect(measurement.isUnreadable(entry), !isMeasured);
+        expect(measurement.sizeOf(entry), isMeasured ? 9700000000 : 0);
+        expect(measurement.clearableBytes, clearable);
+        expect([for (final group in groups) measurement.shown(group)], rows);
+
+        measurement.hidden.remove(id);
+        expect(measurement.shown(VolumeGroup.advice), [entry]);
+        expect(measurement.hiddenAdvice, isEmpty);
+      }
+
+      // Hidden advice that there is no reason for is not offered either: no
+      // models on this Mac, or too few to say a word about.
+      final none = sample()..unreadable.clear();
+      none.hidden.add(id);
+      expect(none.shown(VolumeGroup.advice), isEmpty);
+      expect(none.hiddenAdvice, isEmpty);
+      none.bytes[id] = adviceThreshold - 1;
+      expect(none.hiddenAdvice, isEmpty);
+      none.bytes[id] = adviceThreshold;
+      expect(none.hiddenAdvice, [entry]);
+      expect(none.shown(VolumeGroup.advice), isEmpty);
+
+      // A place that can be cleared, or that its owner should look at
+      // first, is always shown, whatever somebody wrote into the list.
+      final plain = sample();
+      final all = sample();
+      all.hidden.addAll([for (final entry in volumeCatalog) entry.id, 'nope']);
+      for (final group in groups) {
+        expect(all.shown(group), plain.shown(group));
+        expect(all.shown(group), isNotEmpty);
+        for (final entry in volumeCatalog) {
+          if (entry.group == group) {
+            expect(all.isHidden(entry), isFalse, reason: entry.id);
+          }
+        }
+      }
+      expect(all.clearableBytes, plain.clearableBytes);
+    });
+
+    test('what was hidden survives its file, a file from before has none, '
+        'and a damaged value hides nothing', () {
+      const id = VolumeEntry.appleIntelligenceId;
+      final entry = entryOf(id)!;
+      final measurement = sample();
+      measurement.unreadable.add(id);
+      measurement.hidden.add(id);
+      final json =
+          jsonDecode(jsonEncode(measurement.toJson())) as Map<String, dynamic>;
+      expect(json['hidden'], [id]);
+      final read = VolumeMeasurement.fromJson(json);
+      expect(read.hidden, {id});
+      expect(read.shown(VolumeGroup.advice), isEmpty);
+      expect(read.hiddenAdvice, [entry]);
+      // Nothing hidden: written as before there was such a choice.
+      expect(sample().toJson().containsKey('hidden'), isFalse);
+
+      // A file as the version before wrote it, letter for letter.
+      const before =
+          '{"at":1798013100000,"diskTotal":1000000000000,'
+          '"diskFree":180000000000,"entries":{"go-build":21400000000},'
+          '"unreadable":["apple-intelligence"]}';
+      Map<String, dynamic> stored() =>
+          jsonDecode(before) as Map<String, dynamic>;
+      final old = VolumeMeasurement.fromJson(stored());
+      expect(old.hidden, isEmpty);
+      expect(old.shown(VolumeGroup.advice), [entry]);
+      expect(old.hiddenAdvice, isEmpty);
+      expect(old.bytes['go-build'], 21400000000);
+
+      // Anything but a list with ids of advice: nothing is hidden, and the
+      // rest of the file is read as it is.
+      for (final damaged in <Object?>[
+        null,
+        true,
+        1,
+        '',
+        id,
+        '["$id"]',
+        {id: true},
+        {
+          'ids': [id],
+        },
+        <Object?>[],
+        [null],
+        [1, true],
+        [
+          [id],
+        ],
+        [
+          {id: true},
+        ],
+        ['nope'],
+        // Never a place to clear or to look at first.
+        ['go-build', 'claude-vm', 'docker', 'tmp', 'unity-library'],
+        ['Apple-Intelligence', ' $id', '$id '],
+      ]) {
+        final withValue =
+            jsonDecode(jsonEncode({...stored(), 'hidden': damaged}))
+                as Map<String, dynamic>;
+        final reason = jsonEncode(damaged);
+        final read = VolumeMeasurement.fromJson(withValue);
+        expect(read.hidden, isEmpty, reason: reason);
+        expect(read.shown(VolumeGroup.advice), [entry], reason: reason);
+        expect(read.hiddenAdvice, isEmpty, reason: reason);
+        expect(read.unreadable, {id}, reason: reason);
+        expect(read.bytes['go-build'], 21400000000, reason: reason);
+        expect(read.at, old.at, reason: reason);
+      }
+      // What is right in a list counts, beside what is not.
+      final mixed = VolumeMeasurement.fromJson({
+        ...stored(),
+        'hidden': [1, id, 'nope', id, null],
+      });
+      expect(mixed.hidden, {id});
+      expect(mixed.hiddenAdvice, [entry]);
+      expect(hiddenIn([id]), {id});
+      expect(hiddenIn(null), isEmpty);
+    });
+
+    test('the words for hiding the advice say what is hidden, in every '
+        'language', () {
+      addTearDown(() {
+        // As flutter_test_config.dart sets it for every test.
+        Language.languagesOfMacForTesting = ['vi-VN'];
+        Language.instance.reset();
+      });
+      for (final language in UiLanguage.values) {
+        Language.languagesOfMacForTesting = [language.name];
+        Language.instance.reset(language);
+        final texts = [
+          VolumeStrings.appleIntelligenceHide,
+          VolumeStrings.appleIntelligenceHideLabel,
+          VolumeStrings.appleIntelligenceHidden,
+          VolumeStrings.appleIntelligenceShow,
+          VolumeStrings.appleIntelligenceShowLabel,
+        ];
+        expect(texts.toSet(), hasLength(5), reason: language.name);
+        for (final text in texts) {
+          expect(text, isNotEmpty, reason: language.name);
+        }
+        // What a screen reader hears of each button, and the line that
+        // stands for the hidden advice, name what it is about.
+        for (final text in [texts[1], texts[2], texts[4]]) {
+          expect(text, contains('Apple Intelligence'), reason: language.name);
+        }
+      }
+      Language.instance.reset(UiLanguage.en);
+      expect(VolumeStrings.appleIntelligenceHide, 'Hide this note');
+      expect(
+        VolumeStrings.appleIntelligenceHidden,
+        'The note about Apple Intelligence is hidden.',
+      );
+      expect(VolumeStrings.appleIntelligenceShow, 'Show again');
     });
 
     test('the first number of the version of macOS, as the kernel says '

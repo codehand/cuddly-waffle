@@ -613,6 +613,7 @@ volume:
     chrome: Bộ nhớ đệm Chrome
     puppeteer: Trình duyệt của Puppeteer
     camoufox: Trình duyệt của Camoufox
+    camoucat: Trình duyệt của Camoucat
     claude-code: Bản cũ của Claude Code
     unity-library: Thư mục Library của dự án Unity
     tmp: Thư mục lớn trong /private/tmp
@@ -645,6 +646,7 @@ volume:
     chrome: bộ nhớ đệm Chrome
     puppeteer: trình duyệt của Puppeteer
     camoufox: trình duyệt của Camoufox
+    camoucat: trình duyệt của Camoucat
     claude-code: bản cũ của Claude Code
     unity-library: thư mục Library của dự án Unity
     tmp: thư mục lớn trong /private/tmp
@@ -676,7 +678,8 @@ volume:
     docker: Image đã xoá thì phải build hay pull lại khi cần.
     chrome: Chrome tải lại trang và hình ảnh khi cần; lúc đầu các trang mở chậm hơn một chút. Dấu trang, lịch sử và mật khẩu không nằm ở đây. Hãy thoát Chrome trước khi dọn.
     puppeteer: Xoá an toàn, nhưng trước lần chạy sau bạn phải chạy "npx puppeteer browsers install" để tải lại trình duyệt.
-    camoufox: Xoá an toàn, nhưng trước lần chạy sau bạn phải tải lại trình duyệt, bằng "python3 -m camoufox fetch" nếu bạn dùng gói Python, hoặc "npx camoufox-js fetch" nếu bạn dùng gói npm camoufox-js.
+    camoufox: Xoá an toàn, nhưng trước lần chạy sau bạn phải tải lại trình duyệt, bằng "python3 -m camoufox fetch" nếu bạn dùng gói Python, hoặc "npx camoufox-js fetch" nếu bạn dùng gói npm camoufox-js. Camoufox nay đã đổi tên thành Camoucat. Các gói camoucat mới vẫn dùng thư mục này chừng nào chúng chưa có thư mục riêng; với các gói đó, lệnh là "python3 -m camoucat fetch" hoặc "npx camoucat fetch".
+    camoucat: Xoá an toàn, nhưng trước lần chạy sau bạn phải tải lại trình duyệt, bằng "python3 -m camoucat fetch" nếu bạn dùng gói Python, hoặc "npx camoucat fetch" nếu bạn dùng gói npm.
     claude-code: Chỉ xoá những bản Claude Code cũ không còn dùng. Bản mà lệnh claude đang trỏ tới được giữ nguyên, và bản nào đang chạy hoặc vừa được ghi thì để lại. Claude Code không cần đến các bản cũ; muốn quay lại một bản cũ thì phải cài lại.
     unity-library: Unity tạo lại thư mục Library khi bạn mở dự án lần sau; lần mở đó sẽ chậm, vì Unity phải nhập và biên dịch lại mọi thứ. Chỉ những gì nằm trong Library bị xoá; Assets, Packages, ProjectSettings, UserSettings, Build và mọi thứ khác của dự án được giữ nguyên.
     tmp: Là những thư mục mà chương trình và script để lại trong /private/tmp. App này không xoá chúng, vì không biết được còn script nào cần đến hay không. Hãy xem trong Finder rồi tự xoá những thư mục bạn biết chắc là không cần nữa. macOS cũng tự xoá ở đó những tệp đã hơn ba ngày không ai đọc hay sửa.
@@ -764,6 +767,9 @@ volume:
   checkFailed: Không kiểm tra được có app nào đang dùng chỗ này không, nên chưa dọn gì cả.
   unsafePath: Thư mục không còn đúng như mong đợi, nên chưa dọn gì cả.
   unreadableNow: macOS không cho đọc thư mục này, nên chưa dọn gì cả.
+  # Why a folder is not cleared although it is as it should be: it holds, or may hold, what is no cache. One sentence per entry that has such a thing
+  holdsData(map):
+    camoufox: Thư mục này có thể còn chứa các phiên trình duyệt mà Camoucat Pro lưu lại (trong pro/profiles), là thứ không tải lại được, nên chưa dọn gì cả.
   # The same question, while a clearing waits for its answer
   askingNow: macOS đang hỏi có cho brainrot đọc thư mục này không. Hãy trả lời câu hỏi đó, có thể nó nằm sau một cửa sổ khác. Sau đó việc kiểm tra sẽ tiếp tục.
   copiesBusy: "Chưa dọn: các bản sao này đang được dùng hoặc vừa được ghi. Thử lại sau ít phút."
@@ -803,6 +809,13 @@ volume:
   appleIntelligenceAdvice: Không dùng Apple Intelligence? Tắt trong {systemSettings} › {pane}. Khi đó các tính năng cần đến nó, như "{writingTools}" và Image Playground, sẽ ngừng hoạt động.
   # Instead of a size, where macOS does not let the app look into the folders of the models. It has to stay true after Apple Intelligence was turned off
   appleIntelligenceUnmeasured: macOS không cho brainrot xem bên trong các thư mục này, nên không biết model của Apple Intelligence đang chiếm bao nhiêu. Khi Apple Intelligence đang bật, chúng thường chiếm vài GB; khi đã tắt, macOS tự xoá chúng lúc cần chỗ trống.
+  # The button on the note about Apple Intelligence that puts it away, and what a screen reader says of it. The app cannot see whether Apple Intelligence was turned off
+  appleIntelligenceHide: Ẩn ghi chú này
+  appleIntelligenceHideLabel: Ẩn ghi chú về Apple Intelligence
+  # The one line that stands for the hidden note, with the button that brings it back
+  appleIntelligenceHidden: Ghi chú về Apple Intelligence đang được ẩn.
+  appleIntelligenceShow: Hiện lại
+  appleIntelligenceShowLabel: Hiện lại ghi chú về Apple Intelligence
   # In the opened row of a folder that could not be read and is in no container of another program
   unreadableFolder: brainrot không đọc được thư mục này, nên chưa biết ở đây có bao nhiêu.
   # The Library folders of Unity projects, which are looked for in folders

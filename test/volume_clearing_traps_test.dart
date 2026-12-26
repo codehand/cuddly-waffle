@@ -203,6 +203,16 @@ void main() {
       'Library/Caches/Google/Chrome-headless/keep',
       'Library/Caches/Google/keep',
       'Library/Caches/camoufox-profiles/keep',
+      // Beside the folder of Camoucat: the cache its launchers share, and
+      // names that only begin like it.
+      'Library/Caches/camoucore/geoip/keep',
+      'Library/Caches/camoucat-profiles/keep',
+      'Library/Caches/camoucats/keep',
+      // In the folder of Camoucat, beside the builds that are cleared: a
+      // session of its paid mode that exists nowhere else, and its settings.
+      'Library/Caches/camoucat/pro/profiles/x/pending/y/cookies.sqlite',
+      'Library/Caches/camoucat/config.json',
+      'Library/Caches/camoucat/browsers-old/keep',
       '.cache/puppeteer-extra/keep',
       '.local/bin/tool',
       '.local/share/claude/settings.json',

@@ -938,7 +938,8 @@ final Map<String, TourStop> _volumeStops = {
     await _scrollToEnd(tester);
   },
   // Neither are the places that only some Macs have: the cache of Chrome,
-  // the browsers of two more tools and the old versions of Claude Code.
+  // the browsers of two more tools, one of them under its old and its new
+  // name, and the old versions of Claude Code.
   for (final id in _moreCaches)
     'storage, $id': (tester, size) async {
       await _pumpVolume(
@@ -1008,6 +1009,18 @@ final Map<String, TourStop> _volumeStops = {
       const Offset(0, -2000),
     );
     await settle(tester);
+  },
+  // Its owner hid the advice: one line offers to bring it back.
+  'storage, Apple Intelligence hidden': (tester, size) async {
+    await _pumpVolume(
+      tester,
+      size,
+      macOS: 15,
+      change: (measurement) => measurement
+        ..unreadable.add(VolumeEntry.appleIntelligenceId)
+        ..hidden.add(VolumeEntry.appleIntelligenceId),
+    );
+    await _scrollToEnd(tester);
   },
   // A cache that could not be read is no container of another program, and
   // its row says less.
@@ -1139,6 +1152,7 @@ const Map<String, String> _vietnameseNames = {
   'chrome': 'Bộ nhớ đệm Chrome',
   'puppeteer': 'Trình duyệt của Puppeteer',
   'camoufox': 'Trình duyệt của Camoufox',
+  'camoucat': 'Trình duyệt của Camoucat',
   _claudeCode: 'Bản cũ của Claude Code',
   _tmp: 'Thư mục lớn trong /private/tmp',
 };
@@ -1157,6 +1171,7 @@ const List<String> _moreCaches = [
   'chrome',
   'puppeteer',
   'camoufox',
+  'camoucat',
   _claudeCode,
 ];
 
@@ -1381,6 +1396,16 @@ final Map<String, TourStop> _clearDialogStops = () {
     'Chrome is running': _clearDialog(
       chrome,
       _run(ClearPhase.inUse, usedBy: ['Google Chrome']),
+    ),
+    // The old folder of Camoufox while sessions of the paid mode of
+    // Camoucat may be in it.
+    'Camoufox, not a cache alone': _clearDialog(
+      FolderSubject(entryOf('camoufox')!, 670000000),
+      ClearRun.forTesting(
+        entryId: 'camoufox',
+        phase: ClearPhase.refused,
+        trouble: ClearTrouble.holdsData,
+      ),
     ),
     'clear Docker?': _clearDialog(docker),
     'clear only images?': _clearDialog(

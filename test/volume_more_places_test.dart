@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -14,9 +16,11 @@ import 'volume_service_test.dart'
 /// The places that came with issue #4, each in a made-up home folder and a
 /// made-up `/`: the old versions of Claude Code, which are single files; the
 /// large folders of /private/tmp and the models of Apple Intelligence, which
-/// lie outside the home folder and are only ever measured; and the cache of
-/// Chrome, which Chrome uses without keeping it open. Nothing here touches
-/// the real ones.
+/// lie outside the home folder and are only ever measured; the cache of
+/// Chrome, which Chrome uses without keeping it open; and the browser of
+/// Camoufox, which has a folder under its old name and one under its new
+/// one, and in both the sessions that its paid mode keeps there, which are
+/// no cache (issue #14). Nothing here touches the real ones.
 const String claude = 'claude-code';
 const String tmp = 'tmp';
 const String models = VolumeEntry.appleIntelligenceId;
@@ -1039,12 +1043,289 @@ void main() {
         }
       }
     });
+
+    // Issue #12. Where macOS does not let the app look into the folders,
+    // the advice cannot go away by itself, so its owner can hide it.
+    final day = DateTime(2026, 12, 27, 9, 0);
+
+    /// A Mac as nearly every one is: the folders of the models are there,
+    /// and macOS does not let the app look into them.
+    (Directory, Directory) closedModels() {
+      final home = tempHome();
+      final slash = tempHome();
+      for (final folder in foldersIn(slash)) {
+        fileOf('$folder/purpose_auto/1a2b.asset/AssetData/model.bin');
+        Process.runSync('/bin/chmod', ['000', folder]);
+      }
+      return (home, slash);
+    }
+
+    /// The app on that Mac, [after] its first start.
+    VolumeService appOn(
+      (Directory, Directory) mac, {
+      Duration after = Duration.zero,
+      int? macOS = 15,
+    }) => serviceOf(
+      mac.$1,
+      outside: mac.$2.path,
+      macOS: macOS,
+      now: () => day.add(after),
+    );
+
+    /// What the app has stored, once its writing is through.
+    Future<Map<String, dynamic>> storedOn((Directory, Directory) mac) async {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      return jsonDecode(
+            File('${mac.$1.path}/.volume-store/volume.json').readAsStringSync(),
+          )
+          as Map<String, dynamic>;
+    }
+
+    test('its owner can hide the advice, and it stays hidden when the app '
+        'is started again', () async {
+      final mac = closedModels();
+      final entry = entryOf(models)!;
+      final service = appOn(mac);
+      await measured(service);
+      expect(service.measurement!.shown(VolumeGroup.advice), [entry]);
+      expect(service.measurement!.hiddenAdvice, isEmpty);
+      expect((await storedOn(mac)).containsKey('hidden'), isFalse);
+
+      var told = 0;
+      service.addListener(() => told++);
+      service.hideAdvice(models);
+      expect(told, 1, reason: 'the tab is told at once');
+      expect(service.measurement!.shown(VolumeGroup.advice), isEmpty);
+      expect(service.measurement!.hiddenAdvice, [entry]);
+      // Hidden, not forgotten: it is still there and still closed.
+      expect(service.measurement!.unreadable, {models});
+      expect(service.measurement!.clearableBytes, 0);
+      service.hideAdvice(models);
+      expect(told, 1, reason: 'hidden is hidden');
+      var stored = await storedOn(mac);
+      expect(stored['hidden'], [models]);
+      expect(stored['unreadable'], [models]);
+
+      // Measuring again does not bring it back.
+      service.remeasure();
+      await idle(service);
+      expect(service.measurement!.shown(VolumeGroup.advice), isEmpty);
+      expect(service.measurement!.hiddenAdvice, [entry]);
+      stored = await storedOn(mac);
+      expect(stored['hidden'], [models]);
+      service.closeTab();
+
+      // Neither does a new start of the app: a few minutes later, when the
+      // tab shows what is stored, and hours later, when it measures anew.
+      for (final after in const [Duration(minutes: 10), Duration(hours: 5)]) {
+        final again = appOn(mac, after: after);
+        await measured(again);
+        final measurement = again.measurement!;
+        expect(measurement.hidden, {models}, reason: '$after');
+        expect(
+          measurement.shown(VolumeGroup.advice),
+          isEmpty,
+          reason: '$after',
+        );
+        expect(measurement.hiddenAdvice, [entry], reason: '$after');
+        expect(measurement.unreadable, {models}, reason: '$after');
+        expect((await storedOn(mac))['hidden'], [models], reason: '$after');
+        again.closeTab();
+      }
+
+      // On a macOS without the switch there is nothing to hide or to bring
+      // back, as there is nothing to advise.
+      final later = appOn(mac, after: const Duration(hours: 6), macOS: 27);
+      await measured(later);
+      expect(later.measurement!.shown(VolumeGroup.advice), isEmpty);
+      expect(later.measurement!.hiddenAdvice, isEmpty);
+
+      // Nothing of macOS was touched by any of it.
+      for (final folder in foldersIn(mac.$2)) {
+        Process.runSync('/bin/chmod', ['755', folder]);
+        expect(
+          File(
+            '$folder/purpose_auto/1a2b.asset/AssetData/model.bin',
+          ).existsSync(),
+          isTrue,
+        );
+      }
+    });
+
+    test('hidden advice can be brought back, and that holds after a new '
+        'start as well', () async {
+      final mac = closedModels();
+      final entry = entryOf(models)!;
+      final service = appOn(mac);
+      await measured(service);
+      service.hideAdvice(models);
+      expect((await storedOn(mac))['hidden'], [models]);
+
+      var told = 0;
+      service.addListener(() => told++);
+      service.showAdvice(models);
+      expect(told, 1);
+      expect(service.measurement!.hidden, isEmpty);
+      expect(service.measurement!.shown(VolumeGroup.advice), [entry]);
+      expect(service.measurement!.hiddenAdvice, isEmpty);
+      service.showAdvice(models);
+      expect(told, 1, reason: 'shown is shown');
+      final stored = await storedOn(mac);
+      expect(
+        stored.containsKey('hidden'),
+        isFalse,
+        reason: 'written as before there was anything to hide',
+      );
+      expect(stored['unreadable'], [models]);
+      service.closeTab();
+
+      final again = appOn(mac, after: const Duration(minutes: 10));
+      await measured(again);
+      expect(again.measurement!.shown(VolumeGroup.advice), [entry]);
+      expect(again.measurement!.hiddenAdvice, isEmpty);
+    });
+
+    test('deleting everything the app has recorded brings hidden advice '
+        'back, in this run of the app and in the next', () async {
+      final mac = closedModels();
+      final entry = entryOf(models)!;
+      final service = appOn(mac);
+      await measured(service);
+      service.hideAdvice(models);
+      expect((await storedOn(mac))['hidden'], [models]);
+      final file = File('${mac.$1.path}/.volume-store/volume.json');
+
+      await service.deleteRecorded();
+      expect(file.existsSync(), isFalse);
+      expect(service.measurement, isNull);
+
+      for (final next in [service, appOn(mac)]) {
+        await measured(next);
+        expect(next.measurement!.hidden, isEmpty);
+        expect(next.measurement!.shown(VolumeGroup.advice), [entry]);
+        expect(next.measurement!.hiddenAdvice, isEmpty);
+        next.closeTab();
+      }
+      expect((await storedOn(mac)).containsKey('hidden'), isFalse);
+
+      // Hidden and deleted in one breath: the file must not come back with
+      // the choice in it.
+      await measured(service);
+      service.hideAdvice(models);
+      await service.deleteRecorded();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(file.existsSync(), isFalse);
+      final fresh = appOn(mac);
+      await measured(fresh);
+      expect(fresh.measurement!.shown(VolumeGroup.advice), [entry]);
+
+      // Deleting records never deletes anything else.
+      for (final folder in foldersIn(mac.$2)) {
+        expect(Directory(folder).existsSync(), isTrue);
+      }
+    });
+
+    test('a stored file from before there was anything to hide still loads, '
+        'and a damaged value in it hides nothing', () async {
+      final mac = closedModels();
+      final entry = entryOf(models)!;
+      final file = File('${mac.$1.path}/.volume-store/volume.json')
+        ..createSync(recursive: true);
+      // As the version before wrote it, five minutes ago, with the size of
+      // a cache that is not there: only reading the file can know it.
+      final at = day.subtract(const Duration(minutes: 5));
+      final before = <String, Object?>{
+        'at': at.millisecondsSinceEpoch,
+        'diskTotal': 1000,
+        'diskFree': 500,
+        'entries': {'go-build': 21400000000},
+        'unreadable': [models],
+      };
+      for (final stored in [
+        before,
+        {...before, 'hidden': null},
+        {...before, 'hidden': true},
+        {...before, 'hidden': models},
+        {
+          ...before,
+          'hidden': {models: true},
+        },
+        {
+          ...before,
+          'hidden': ['go-build', 7, null, 'nope'],
+        },
+      ]) {
+        file.writeAsStringSync(jsonEncode(stored));
+        final service = appOn(mac);
+        await measured(service);
+        final reason = jsonEncode(stored['hidden']);
+        final measurement = service.measurement!;
+        expect(measurement.at, at, reason: reason);
+        expect(measurement.bytes['go-build'], 21400000000, reason: reason);
+        expect(measurement.hidden, isEmpty, reason: reason);
+        expect(measurement.shown(VolumeGroup.advice), [entry], reason: reason);
+        expect(measurement.hiddenAdvice, isEmpty, reason: reason);
+        service.closeTab();
+        // Let its writing end before the file is written for the next one.
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+
+      // And the value as the app writes it is read.
+      file.writeAsStringSync(
+        jsonEncode({
+          ...before,
+          'hidden': [models],
+        }),
+      );
+      final service = appOn(mac);
+      await measured(service);
+      expect(service.measurement!.at, at);
+      expect(service.measurement!.shown(VolumeGroup.advice), isEmpty);
+      expect(service.measurement!.hiddenAdvice, [entry]);
+    });
+
+    test('nothing but advice can be hidden, and nothing before the tab has '
+        'anything to show', () async {
+      final mac = closedModels();
+      fileOf('${mac.$1.path}/Library/Caches/go-build/a.bin');
+      final service = appOn(mac);
+
+      // Before anything was measured or loaded there is no advice to hide.
+      service.hideAdvice(models);
+      service.showAdvice(models);
+      expect(service.measurement, isNull);
+      expect(
+        File('${mac.$1.path}/.volume-store/volume.json').existsSync(),
+        isFalse,
+      );
+
+      await measured(service);
+      for (final id in [
+        for (final entry in volumeCatalog)
+          if (entry.group != VolumeGroup.advice) entry.id,
+        'nope',
+        '',
+      ]) {
+        expect(() => service.hideAdvice(id), throwsArgumentError, reason: id);
+        expect(() => service.showAdvice(id), throwsArgumentError, reason: id);
+      }
+      expect(service.measurement!.hidden, isEmpty);
+      expect((await storedOn(mac)).containsKey('hidden'), isFalse);
+      // The one that can be: every entry that is advice.
+      expect(
+        [
+          for (final entry in volumeCatalog)
+            if (entry.group == VolumeGroup.advice) entry.id,
+        ],
+        [models],
+      );
+    });
   });
 
   group('a cache that may not be listed is not an empty one', () {
-    test('Chrome, Puppeteer and Camoufox: no size and no zero, a row that '
-        'says so, and the size again once it is open', () async {
-      for (final id in ['chrome', 'puppeteer', 'camoufox']) {
+    test('Chrome, Puppeteer, Camoufox and Camoucat: no size and no zero, a '
+        'row that says so, and the size again once it is open', () async {
+      for (final id in ['chrome', 'puppeteer', 'camoufox', 'camoucat']) {
         final home = tempHome();
         final entry = entryOf(id)!;
         final root = '${home.path}/${entry.paths.single}';
@@ -1110,6 +1391,650 @@ void main() {
       await idle(service);
       expect(service.measurement!.unreadable, {'updaters'});
       expect(service.measurement!.bytes.containsKey('updaters'), isFalse);
+    });
+  });
+
+  group('the browser of Camoufox, under its old name and its new one', () {
+    // Camoufox is called Camoucat now. Its packages keep the browser in a
+    // folder of the new name, an install from before in the old one, and a
+    // Mac may have both. The new row is only the folder of the downloaded
+    // builds, because the paid mode keeps sessions of its owner beside it.
+    // The old row is the whole old folder, and stays away from it while
+    // such sessions may be in it.
+    const ids = ['camoufox', 'camoucat'];
+    String otherOf(String id) => id == 'camoufox' ? 'camoucat' : 'camoufox';
+    String rootOf(Directory home, String id) =>
+        '${home.path}/${entryOf(id)!.paths.single}';
+
+    /// The folder that the launcher of [id] calls its own.
+    String folderOf(Directory home, String id) =>
+        '${home.path}/Library/Caches/$id';
+
+    /// A browser as its launcher unpacks it, much smaller than a real one:
+    /// in `browsers`, which is the folder of the new row and lies in the
+    /// folder of the old one.
+    File browserIn(Directory home, String id) => fileOf(
+      '${folderOf(home, id)}/browsers/official/159.0-beta.48/Browser.app'
+      '/Contents/MacOS/browser',
+      size: 1 << 20,
+    );
+
+    /// What the paid mode keeps in the folder of [id]: a session that could
+    /// not be synchronised, whose only copy this is.
+    File sessionIn(Directory home, String id) => fileOf(
+      '${folderOf(home, id)}/pro/profiles/x/pending/y/cookies.sqlite',
+      size: 65536,
+    );
+
+    /// The deleting on its own, as if every check of the service had let the
+    /// folder of the old row through, with what it reports at the end.
+    Future<Map<dynamic, dynamic>> deleting(Directory home) async {
+      final port = ReceivePort();
+      final done = port.firstWhere(
+        (message) => message is Map && message['done'] != null,
+      );
+      final entry = entryOf('camoufox')!;
+      await clearIsolate((
+        port.sendPort,
+        home.path,
+        [(relative: entry.paths.single, removeRoot: false)],
+        null,
+        entry.dataInside,
+      ));
+      final result = (await done as Map)['done'] as Map;
+      port.close();
+      return result;
+    }
+
+    test('are two plain folders of the catalog, each cleared for itself', () {
+      expect(entryOf('camoufox')!.paths, ['Library/Caches/camoufox']);
+      // Not the folder of Camoucat as a whole: only where its builds lie.
+      expect(entryOf('camoucat')!.paths, ['Library/Caches/camoucat/browsers']);
+      // The old folder has builds in it directly, so it stays whole, and is
+      // left alone while the sessions of the paid mode may be in it.
+      expect(entryOf('camoufox')!.dataInside, ['pro/profiles']);
+      expect(entryOf('camoucat')!.dataInside, isEmpty);
+      for (final id in ids) {
+        final entry = entryOf(id)!;
+        expect(entry.isClearable, isTrue, reason: id);
+        // One fixed folder and nothing else: no pattern, not folder by
+        // folder, no single files, nothing outside home, nothing chosen.
+        expect(entry.patternParent, isNull, reason: id);
+        expect(entry.perChild, isFalse, reason: id);
+        expect(entry.nested, isNull, reason: id);
+        expect(entry.versions, isNull, reason: id);
+        expect(entry.outside, isNull, reason: id);
+        expect(entry.projects, isNull, reason: id);
+      }
+    });
+
+    test('each is measured for itself, alone and side by side', () async {
+      for (final id in ids) {
+        final home = tempHome();
+        browserIn(home, id);
+        final service = serviceOf(home);
+        await measured(service);
+        final bytes = service.measurement!.bytes;
+        expect(bytes[id], allocatedIn(rootOf(home, id)), reason: id);
+        expect(bytes.containsKey(otherOf(id)), isFalse, reason: id);
+      }
+      final home = tempHome();
+      browserIn(home, 'camoufox');
+      browserIn(home, 'camoucat');
+      fileOf('${rootOf(home, 'camoucat')}/official/fonts.conf', size: 65536);
+      final service = serviceOf(home);
+      await measured(service);
+      final bytes = service.measurement!.bytes;
+      for (final id in ids) {
+        expect(bytes[id], allocatedIn(rootOf(home, id)), reason: id);
+      }
+    });
+
+    test('clearing one empties that folder and nothing else: the other one '
+        'and what lies beside them stay as they are', () async {
+      for (final id in ids) {
+        final home = tempHome();
+        final own = browserIn(home, id);
+        final other = browserIn(home, otherOf(id));
+        // A link from one to the other goes as a link, not as a folder.
+        Link(
+          '${rootOf(home, id)}/the-other',
+        ).createSync(rootOf(home, otherOf(id)));
+        final beside = [
+          // The cache that the launchers of both names share, their
+          // settings, and folders whose names only begin the same.
+          fileOf('${home.path}/Library/Caches/camoucore/geoip/database.mmdb'),
+          fileOf('${home.path}/Library/Caches/$id-profiles/keep'),
+          fileOf('${home.path}/Library/Caches/${id}s/keep'),
+          fileOf('${home.path}/Library/Application Support/$id/defaults.json'),
+        ];
+        final service = serviceOf(home);
+        final run = await finished(service.startClear(id));
+        expect(run.phase, ClearPhase.done, reason: id);
+        expect(run.leftBehind, 0, reason: id);
+        expect(own.existsSync(), isFalse, reason: id);
+        // The folder itself stays, empty.
+        expect(
+          Directory(rootOf(home, id)).listSync(followLinks: false),
+          isEmpty,
+          reason: id,
+        );
+        expect(other.existsSync(), isTrue, reason: id);
+        for (final file in beside) {
+          expect(file.existsSync(), isTrue, reason: '$id: ${file.path}');
+        }
+      }
+    });
+
+    test('the new row is only the folder of the downloaded builds: the '
+        'sessions of the paid mode and the settings beside it are neither '
+        'counted nor touched', () async {
+      final home = tempHome();
+      final folder = folderOf(home, 'camoucat');
+      final build = browserIn(home, 'camoucat');
+      // What the launcher keeps beside its builds, each with its own words.
+      final beside = {
+        for (final name in [
+          // Whole browser sessions of the owner; these two are only copies.
+          'pro/profiles/x/pending/y/cookies.sqlite',
+          'pro/profiles/x/conflicts/z/places.sqlite',
+          'pro/profiles/x/sessions/1/prefs.js',
+          'pro/profiles/x/marks/pending-y.json',
+          'pro/host.id',
+          // A build of the paid mode, which needs its key to come back.
+          'pro/browsers/159.0-pro.12/Browser.app/Contents/MacOS/browser',
+          // Which build is chosen, and the mark of the layout.
+          'config.json',
+          'repo_cache.json',
+          '.0.5_FLAG',
+          'fontconfig/fonts-0a1b2c3d4e5f.conf',
+          // A build that somebody put into the folder itself.
+          'version.json',
+          'Browser.app/Contents/MacOS/browser',
+        ])
+          name: 'kept $name',
+      };
+      beside.forEach(
+        (name, text) => File('$folder/$name')
+          ..createSync(recursive: true)
+          ..writeAsStringSync(text),
+      );
+
+      final service = serviceOf(home);
+      await measured(service);
+      expect(
+        service.measurement!.bytes['camoucat'],
+        allocatedIn('$folder/browsers'),
+        reason: 'only the builds are counted',
+      );
+      final run = await finished(service.startClear('camoucat'));
+      expect(run.phase, ClearPhase.done);
+      expect(run.leftBehind, 0);
+      expect(build.existsSync(), isFalse);
+      expect(Directory('$folder/browsers').listSync(), isEmpty);
+      beside.forEach((name, text) {
+        final file = File('$folder/$name');
+        expect(file.existsSync(), isTrue, reason: name);
+        expect(file.readAsStringSync(), text, reason: name);
+      });
+
+      // Without a folder of builds there is no row, whatever else is there.
+      final without = tempHome();
+      final session = sessionIn(without, 'camoucat');
+      fileOf('${folderOf(without, 'camoucat')}/config.json');
+      final other = serviceOf(without);
+      await measured(other);
+      expect(other.measurement!.bytes.containsKey('camoucat'), isFalse);
+      final nothing = await finished(other.startClear('camoucat'));
+      expect(nothing.phase, ClearPhase.done);
+      expect(nothing.deletedFiles, 0);
+      expect(session.existsSync(), isTrue);
+
+      // The folder of Camoucat as a link: the builds behind it are not ours.
+      final linked = tempHome();
+      final kept = fileOf(
+        '${linked.path}/elsewhere/browsers/official/1/browser',
+        size: 1 << 20,
+      );
+      Directory('${linked.path}/Library/Caches').createSync(recursive: true);
+      Link(folderOf(linked, 'camoucat')).createSync('${linked.path}/elsewhere');
+      final third = serviceOf(linked);
+      await measured(third);
+      expect(third.measurement!.bytes.containsKey('camoucat'), isFalse);
+      final refused = await finished(third.startClear('camoucat'));
+      expect(refused.phase, ClearPhase.refused);
+      expect(refused.trouble, ClearTrouble.unsafePath);
+      expect(kept.existsSync(), isTrue);
+    });
+
+    test('the old row is not cleared while sessions of the paid mode are in '
+        'its folder: there when it was measured, or only since', () async {
+      for (final isThereFromTheStart in [true, false]) {
+        final home = tempHome();
+        final folder = folderOf(home, 'camoufox');
+        final build = browserIn(home, 'camoufox');
+        // A build as older versions unpacked it, directly in the folder.
+        final flat = fileOf('$folder/Browser.app/Contents/MacOS/browser');
+        final config = fileOf('$folder/config.json');
+        if (isThereFromTheStart) sessionIn(home, 'camoufox');
+        final service = serviceOf(home);
+        await measured(service);
+        // The row is there as before, with what the whole folder takes up.
+        expect(service.measurement!.bytes['camoufox'], allocatedIn(folder));
+        // It appears after the measuring: the new packages use this folder
+        // for as long as it is the only one.
+        final session = sessionIn(home, 'camoufox');
+
+        final reason = 'there from the start: $isThereFromTheStart';
+        final run = await finished(service.startClear('camoufox'));
+        expect(run.phase, ClearPhase.refused, reason: reason);
+        expect(run.trouble, ClearTrouble.holdsData, reason: reason);
+        expect(run.deletedFiles, 0, reason: reason);
+        // Nothing at all went: not the sessions, and not the builds either.
+        for (final file in [session, build, flat, config]) {
+          expect(file.existsSync(), isTrue, reason: '$reason: ${file.path}');
+        }
+        expect(session.lengthSync(), 65536, reason: reason);
+      }
+    });
+
+    test('nor when they appear while the programs are read, which is after '
+        'the first look of the clearing', () async {
+      final home = tempHome();
+      final build = browserIn(home, 'camoufox');
+      File? session;
+      final service = serviceOf(
+        home,
+        lsof: () async {
+          session = sessionIn(home, 'camoufox');
+          return const [];
+        },
+      );
+      final run = await finished(service.startClear('camoufox'));
+      expect(session, isNotNull, reason: 'the programs were read');
+      expect(run.phase, ClearPhase.refused);
+      expect(run.trouble, ClearTrouble.holdsData);
+      expect(session!.existsSync(), isTrue);
+      expect(build.existsSync(), isTrue);
+    });
+
+    test('the deleting itself looks again, and passes the sessions by even '
+        'when they appear after that last look', () async {
+      // There when the deleting begins: the service did not see them.
+      var home = tempHome();
+      var build = browserIn(home, 'camoufox');
+      var session = sessionIn(home, 'camoufox');
+      var result = await deleting(home);
+      expect(result['files'], 0);
+      expect(result['left'], 1);
+      expect(result['reasons'], ['unsafe']);
+      expect(session.existsSync(), isTrue);
+      expect(build.existsSync(), isTrue, reason: 'the folder stays as it is');
+
+      // Appearing right after the last look: the look and the listing of
+      // the folder are over when this runs, and nothing is deleted yet.
+      home = tempHome();
+      build = browserIn(home, 'camoufox');
+      final hostId = fileOf('${folderOf(home, 'camoufox')}/pro/host.id');
+      final late = home;
+      scheduleMicrotask(() => session = sessionIn(late, 'camoufox'));
+      result = await deleting(home);
+      expect(session.path, startsWith(home.path), reason: 'it did appear');
+      expect(session.existsSync(), isTrue);
+      expect(session.lengthSync(), 65536);
+      // The rest went, as the service had decided before they appeared.
+      expect(build.existsSync(), isFalse);
+      expect(hostId.existsSync(), isFalse);
+      expect(result['left'], 1, reason: 'counted as left behind');
+      expect(result['reasons'], ['unsafe']);
+      expect(
+        [
+          for (final inside in Directory(
+            folderOf(home, 'camoufox'),
+          ).listSync(recursive: true, followLinks: false))
+            inside.path.substring(folderOf(home, 'camoufox').length + 1),
+        ]..sort(),
+        [
+          'pro',
+          'pro/profiles',
+          'pro/profiles/x',
+          'pro/profiles/x/pending',
+          'pro/profiles/x/pending/y',
+          'pro/profiles/x/pending/y/cookies.sqlite',
+        ],
+      );
+    });
+
+    test('whatever is not a certain "not there" keeps the old row from being '
+        'cleared: a link, a file, a folder that may not be read', () async {
+      // Each arranges the folder and names what must still be there after.
+      final cases =
+          <String, List<String> Function(Directory home, String folder)>{
+            'the place is a link to a folder': (home, folder) {
+              final moved = fileOf(
+                '${home.path}/moved/x/pending/y/cookies.sqlite',
+              );
+              Link(
+                '$folder/pro/profiles',
+              ).createSync('${home.path}/moved', recursive: true);
+              return [moved.path, '$folder/pro/profiles'];
+            },
+            'the place is a link that leads nowhere, as to a disk that is not '
+                'connected': (home, folder) {
+              Link(
+                '$folder/pro/profiles',
+              ).createSync('/Volumes/not-connected/profiles', recursive: true);
+              return ['$folder/pro/profiles'];
+            },
+            'the place is a file': (home, folder) => [
+              fileOf('$folder/pro/profiles').path,
+            ],
+            'the folder on the way is a link': (home, folder) {
+              final moved = fileOf(
+                '${home.path}/moved/profiles/x/pending/y/cookies.sqlite',
+              );
+              Link('$folder/pro').createSync('${home.path}/moved');
+              return [moved.path, '$folder/pro'];
+            },
+            'the folder on the way is a link that leads nowhere':
+                (home, folder) {
+                  Link('$folder/pro').createSync('/Volumes/not-connected/pro');
+                  return ['$folder/pro'];
+                },
+            'the folder on the way is a file': (home, folder) => [
+              fileOf('$folder/pro').path,
+            ],
+            'the folder on the way may not be read': (home, folder) {
+              final session = sessionIn(home, 'camoufox');
+              Process.runSync('/bin/chmod', ['000', '$folder/pro']);
+              return [session.path];
+            },
+            'the folder on the way may not be read, and is empty':
+                (home, folder) {
+                  Directory('$folder/pro').createSync();
+                  Process.runSync('/bin/chmod', ['000', '$folder/pro']);
+                  return ['$folder/pro'];
+                },
+            'the folder on the way can be listed but not entered':
+                (home, folder) {
+                  final session = sessionIn(home, 'camoufox');
+                  Process.runSync('/bin/chmod', ['400', '$folder/pro']);
+                  return [session.path];
+                },
+            'the place is written in other letters': (home, folder) => [
+              fileOf('$folder/Pro/Profiles/x/pending/y/cookies.sqlite').path,
+            ],
+            'the folder of the row may not be read': (home, folder) {
+              final session = sessionIn(home, 'camoufox');
+              Process.runSync('/bin/chmod', ['000', folder]);
+              return [session.path];
+            },
+          };
+      for (final MapEntry(key: why, value: arrange) in cases.entries) {
+        final home = tempHome();
+        final folder = folderOf(home, 'camoufox');
+        final build = browserIn(home, 'camoufox');
+        final kept = arrange(home, folder);
+        expect(isCertainlyAbsent(folder, 'pro/profiles'), isFalse, reason: why);
+
+        final service = serviceOf(home);
+        final run = await finished(service.startClear('camoufox'));
+        expect(run.phase, ClearPhase.refused, reason: why);
+        expect(run.trouble, ClearTrouble.holdsData, reason: why);
+        expect(run.deletedFiles, 0, reason: why);
+        // And the deleting, asked all the same, leaves the folder alone.
+        final result = await deleting(home);
+        expect(result['files'], 0, reason: why);
+        expect(result['left'], 1, reason: why);
+        expect(result['reasons'], ['unsafe'], reason: why);
+
+        // Nothing went, not even a link. Opened again only to look.
+        Process.runSync('/bin/chmod', ['-R', 'u+rwX', folder]);
+        for (final path in [build.path, ...kept]) {
+          expect(
+            FileSystemEntity.typeSync(path, followLinks: false),
+            isNot(FileSystemEntityType.notFound),
+            reason: '$why: $path',
+          );
+        }
+      }
+    });
+
+    test('without them the old row is cleared as before, with whatever else '
+        'the paid mode keeps in the folder', () async {
+      final cases = <String, void Function(String folder)>{
+        'nothing of the paid mode': (folder) {},
+        'its folder without sessions': (folder) {
+          fileOf('$folder/pro/host.id');
+          fileOf('$folder/pro/browsers/159.0-pro.12/Browser.app/browser');
+        },
+        'its folder, empty': (folder) =>
+            Directory('$folder/pro').createSync(recursive: true),
+        'a name that only begins the same': (folder) {
+          fileOf('$folder/pro/profiles-old/keep');
+          fileOf('$folder/profiles/keep');
+          fileOf('$folder/pro-profiles/keep');
+        },
+      };
+      for (final MapEntry(key: why, value: arrange) in cases.entries) {
+        final home = tempHome();
+        final folder = folderOf(home, 'camoufox');
+        browserIn(home, 'camoufox');
+        fileOf('$folder/Browser.app/Contents/MacOS/browser');
+        fileOf('$folder/version.json');
+        arrange(folder);
+        expect(isCertainlyAbsent(folder, 'pro/profiles'), isTrue, reason: why);
+
+        final service = serviceOf(home);
+        final run = await finished(service.startClear('camoufox'));
+        expect(run.phase, ClearPhase.done, reason: why);
+        expect(run.leftBehind, 0, reason: '$why: ${run.leftReasons}');
+        expect(Directory(folder).existsSync(), isTrue, reason: why);
+        expect(
+          Directory(folder).listSync(followLinks: false),
+          isEmpty,
+          reason: why,
+        );
+      }
+    });
+
+    test(
+      'a link in the place of the folder, on the way to it, or from one '
+      'name to the other: nothing is measured or cleared through it',
+      () async {
+        for (final id in ids) {
+          // The folder itself is a link to somewhere else.
+          var home = tempHome();
+          var kept = fileOf('${home.path}/elsewhere/keep.bin', size: 1 << 20);
+          Link(
+            rootOf(home, id),
+          ).createSync('${home.path}/elsewhere', recursive: true);
+          var service = serviceOf(home);
+          await measured(service);
+          expect(
+            service.measurement!.bytes.containsKey(id),
+            isFalse,
+            reason: id,
+          );
+          var run = await finished(service.startClear(id));
+          expect(run.phase, ClearPhase.refused, reason: id);
+          expect(run.trouble, ClearTrouble.unsafePath, reason: id);
+          expect(kept.existsSync(), isTrue, reason: id);
+          expect(
+            Link(rootOf(home, id)).existsSync(),
+            isTrue,
+            reason: '$id: not even the link is touched',
+          );
+
+          // A link on the way there.
+          home = tempHome();
+          final relative = entryOf(
+            id,
+          )!.paths.single.substring('Library/Caches/'.length);
+          kept = fileOf('${home.path}/elsewhere/$relative/keep.bin');
+          Directory('${home.path}/Library').createSync();
+          Link(
+            '${home.path}/Library/Caches',
+          ).createSync('${home.path}/elsewhere');
+          service = serviceOf(home);
+          await measured(service);
+          expect(
+            service.measurement!.bytes.containsKey(id),
+            isFalse,
+            reason: id,
+          );
+          run = await finished(service.startClear(id));
+          expect(run.phase, ClearPhase.refused, reason: id);
+          expect(run.trouble, ClearTrouble.unsafePath, reason: id);
+          expect(kept.existsSync(), isTrue, reason: id);
+
+          // One name as a link to the folder of the other, as somebody may
+          // set it up to keep a single browser: it is counted once, under its
+          // real name, and goes only when that one is cleared.
+          home = tempHome();
+          kept = browserIn(home, otherOf(id));
+          Link(
+            rootOf(home, id),
+          ).createSync(rootOf(home, otherOf(id)), recursive: true);
+          service = serviceOf(home);
+          await measured(service);
+          expect(
+            service.measurement!.bytes.containsKey(id),
+            isFalse,
+            reason: id,
+          );
+          expect(
+            service.measurement!.bytes[otherOf(id)],
+            allocatedIn(rootOf(home, otherOf(id))),
+            reason: id,
+          );
+          run = await finished(service.startClear(id));
+          expect(run.phase, ClearPhase.refused, reason: id);
+          expect(run.trouble, ClearTrouble.unsafePath, reason: id);
+          expect(kept.existsSync(), isTrue, reason: id);
+          run = await finished(service.startClear(otherOf(id)));
+          expect(run.phase, ClearPhase.done, reason: id);
+          expect(kept.existsSync(), isFalse, reason: id);
+          expect(Link(rootOf(home, id)).existsSync(), isTrue, reason: id);
+        }
+      },
+    );
+
+    // With the real lsof and ps, one way of using the folder at a time.
+    for (final id in ids) {
+      for (final how in [
+        'was started from it',
+        'has a file of it open',
+        'works in it',
+      ]) {
+        test('$id: a program that $how keeps it, and only it: the other '
+            'folder still goes', () async {
+          final home = tempHome();
+          final own = browserIn(home, id);
+          final other = browserIn(home, otherOf(id));
+          final process = switch (how) {
+            // Its command line names a file of the folder, as that of an
+            // interpreter does. It has nothing of the folder open.
+            'was started from it' => await Process.start('/usr/bin/perl', [
+              '-e',
+              'sleep 60',
+              own.path,
+            ]),
+            // Only the table of open files shows this one: neither its
+            // command line nor the folder it works in names the place.
+            'has a file of it open' => await Process.start(
+              '/usr/bin/perl',
+              [
+                '-e',
+                r'open(my $held, "<", $ENV{"HELD"}) or die; $| = 1; '
+                    r'print "open\n"; sleep 60',
+              ],
+              environment: {'HELD': own.path},
+              workingDirectory: '/',
+            ),
+            _ => await Process.start('/bin/sleep', [
+              '60',
+            ], workingDirectory: own.parent.path),
+          };
+          addTearDown(process.kill);
+          if (how == 'has a file of it open') {
+            // Not before the file really is open.
+            expect(
+              await process.stdout.transform(utf8.decoder).first,
+              contains('open'),
+            );
+          }
+          final service = serviceOf(home, realTools: true);
+          final run = await finished(service.startClear(id));
+          expect(run.phase, ClearPhase.inUse);
+          expect(run.trouble, ClearTrouble.inUse);
+          expect(
+            run.usedBy.single,
+            contains(how == 'works in it' ? 'sleep' : 'perl'),
+          );
+          expect(own.existsSync(), isTrue);
+          expect(other.existsSync(), isTrue);
+
+          // Nobody uses the other folder, which is a place of its own.
+          final next = await finished(service.startClear(otherOf(id)));
+          expect(next.phase, ClearPhase.done);
+          expect(other.existsSync(), isFalse);
+          expect(own.existsSync(), isTrue);
+        });
+      }
+    }
+
+    test('a program that uses a folder whose name only begins the same is '
+        'no user of it', () async {
+      for (final id in ids) {
+        final home = tempHome();
+        final own = browserIn(home, id);
+        final root = rootOf(home, id);
+        final service = serviceOf(
+          home,
+          lsof: () async => [
+            OpenFile(
+              pid: 4100,
+              command: 'browser',
+              path: '$root-profiles/one/places.sqlite',
+            ),
+            OpenFile(pid: 4100, command: 'browser', path: '${root}s'),
+          ],
+          processes: (_) async => [
+            ProcessLine(
+              pid: 4100,
+              line: '${root}x/browser --profile $root-profiles/one',
+            ),
+          ],
+          // Whatever really runs under this number on the Mac of the test.
+          executable: (_) => null,
+        );
+        final run = await finished(service.startClear(id));
+        expect(run.phase, ClearPhase.done, reason: id);
+        expect(own.existsSync(), isFalse, reason: id);
+      }
+    });
+
+    test('without knowing what is open or what runs, neither is cleared, and '
+        'neither on a build that may only look', () async {
+      for (final id in ids) {
+        for (final isWithoutLsof in [true, false]) {
+          final home = tempHome();
+          final kept = browserIn(home, id);
+          final service = isWithoutLsof
+              ? serviceOf(home, lsof: () async => null)
+              : serviceOf(home, processes: (_) async => null);
+          final run = await finished(service.startClear(id));
+          expect(run.phase, ClearPhase.refused, reason: id);
+          expect(run.trouble, ClearTrouble.checkFailed, reason: id);
+          expect(kept.existsSync(), isTrue, reason: id);
+        }
+        final home = tempHome();
+        final kept = browserIn(home, id);
+        final service = serviceOf(home, clearingEnabled: false);
+        expect(() => service.startClear(id), throwsStateError, reason: id);
+        expect(kept.existsSync(), isTrue, reason: id);
+      }
     });
   });
 

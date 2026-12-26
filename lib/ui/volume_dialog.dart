@@ -90,6 +90,7 @@ class FolderSubject extends FilesSubject {
   String refused(ClearRun run) => switch (run.trouble) {
     ClearTrouble.checkFailed => VolumeStrings.checkFailed,
     ClearTrouble.unreadable => VolumeStrings.unreadableNow,
+    ClearTrouble.holdsData => VolumeStrings.holdsData(entry.id),
     ClearTrouble.currentUnknown => VolumeStrings.currentUnknown,
     ClearTrouble.gradleBuilding => VolumeStrings.gradleBuilding,
     ClearTrouble.gradleStays => VolumeStrings.gradleStays(run.usedBy),

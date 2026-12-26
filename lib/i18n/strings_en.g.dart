@@ -637,6 +637,7 @@ class _Translations$volume$en implements Translations$volume$vi {
 		'chrome': 'Chrome cache',
 		'puppeteer': 'Puppeteer browsers',
 		'camoufox': 'Camoufox browser',
+		'camoucat': 'Camoucat browser',
 		'claude-code': 'Old versions of Claude Code',
 		'unity-library': 'Library folders of Unity projects',
 		'tmp': 'Large folders in /private/tmp',
@@ -669,6 +670,7 @@ class _Translations$volume$en implements Translations$volume$vi {
 		'chrome': 'the Chrome cache',
 		'puppeteer': 'the Puppeteer browsers',
 		'camoufox': 'the Camoufox browser',
+		'camoucat': 'the Camoucat browser',
 		'claude-code': 'the old versions of Claude Code',
 		'unity-library': 'the Library folder of this Unity project',
 		'tmp': 'the large folders in /private/tmp',
@@ -700,7 +702,8 @@ class _Translations$volume$en implements Translations$volume$vi {
 		'docker': 'A deleted image has to be built or pulled again when you need it.',
 		'chrome': 'Chrome downloads pages and images again when it needs them; pages load a little slower at first. Bookmarks, history and passwords aren\'t stored here. Quit Chrome before clearing.',
 		'puppeteer': 'Safe to delete, but before the next run you have to download the browsers again with “npx puppeteer browsers install”.',
-		'camoufox': 'Safe to delete, but before the next run you have to download the browser again, with “python3 -m camoufox fetch” if you use the Python package, or “npx camoufox-js fetch” if you use the npm package camoufox-js.',
+		'camoufox': 'Safe to delete, but before the next run you have to download the browser again, with “python3 -m camoufox fetch” if you use the Python package, or “npx camoufox-js fetch” if you use the npm package camoufox-js. Camoufox is now called Camoucat. The new camoucat packages still use this folder as long as they have no folder of their own; with them, the command is “python3 -m camoucat fetch” or “npx camoucat fetch”.',
+		'camoucat': 'Safe to delete, but before the next run you have to download the browser again, with “python3 -m camoucat fetch” if you use the Python package, or “npx camoucat fetch” if you use the npm package.',
 		'claude-code': 'Only versions of Claude Code that are no longer used are deleted. The version that the claude command starts stays, and so does any version that is running or was written a moment ago. Claude Code doesn\'t need the old ones; to go back to one, you would have to install it again.',
 		'unity-library': 'Unity makes the Library folder again the next time you open the project; that opening is slow, because Unity has to import and compile everything again. Only what is inside Library is deleted; Assets, Packages, ProjectSettings, UserSettings, Build and everything else in the project stay as they are.',
 		'tmp': 'These are folders that programs and scripts left in /private/tmp. This app doesn\'t delete them, because it can\'t know whether a script still needs them. Look at them in Finder and delete the ones you are sure you no longer need. macOS also deletes files there by itself once nobody has read or changed them for more than three days.',
@@ -797,6 +800,9 @@ class _Translations$volume$en implements Translations$volume$vi {
 	@override String get checkFailed => 'Couldn\'t check whether an app is using this, so nothing was cleared.';
 	@override String get unsafePath => 'The folder isn\'t what the app expected, so nothing was cleared.';
 	@override String get unreadableNow => 'macOS didn\'t allow this folder to be read, so nothing was cleared.';
+	@override Map<String, String> get holdsData => {
+		'camoufox': 'This folder may also hold browser sessions that Camoucat Pro has saved (in pro/profiles), which can\'t be downloaded again, so nothing was cleared.',
+	};
 	@override String get askingNow => 'macOS is asking whether brainrot may read this folder. Answer its question, which may be behind another window, and the check goes on.';
 	@override String get copiesBusy => 'Nothing was cleared: these copies are in use or were written a moment ago. Try again in a few minutes.';
 	@override String clearing({required num n, required Object count, required Object size}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,
@@ -841,6 +847,11 @@ class _Translations$volume$en implements Translations$volume$vi {
 	);
 	@override String appleIntelligenceAdvice({required Object systemSettings, required Object pane, required Object writingTools}) => 'Not using Apple Intelligence? Turn it off in ${systemSettings} › ${pane}. Features that need it, such as “${writingTools}” and Image Playground, will then stop working.';
 	@override String get appleIntelligenceUnmeasured => 'macOS doesn\'t let brainrot look into these folders, so it can\'t tell how much the models of Apple Intelligence take up. While Apple Intelligence is on, that is usually several gigabytes; once it is off, macOS removes them by itself when it needs the space.';
+	@override String get appleIntelligenceHide => 'Hide this note';
+	@override String get appleIntelligenceHideLabel => 'Hide the note about Apple Intelligence';
+	@override String get appleIntelligenceHidden => 'The note about Apple Intelligence is hidden.';
+	@override String get appleIntelligenceShow => 'Show again';
+	@override String get appleIntelligenceShowLabel => 'Show the note about Apple Intelligence again';
 	@override String get unreadableFolder => 'brainrot couldn\'t read this folder, so its size is unknown.';
 	@override String unityRow({required Object name}) => 'Library of Unity project ${name}';
 	@override String get unityOffer => 'Have Unity projects? Choose the folders they are in to clear the Library folder of each project.';

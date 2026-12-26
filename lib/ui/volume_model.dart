@@ -45,6 +45,7 @@ class VolumeEntry {
     this.patternSuffix,
     this.perChild = false,
     this.nested,
+    this.dataInside = const [],
     this.heldBy = const [],
     this.versions,
     this.outside,
@@ -75,6 +76,14 @@ class VolumeEntry {
   /// steps below one fixed folder; see [NestedPattern]. Everything else in
   /// that folder stays.
   final NestedPattern? nested;
+
+  /// What some versions of the tool keep inside its cache folder although
+  /// it is no cache: each a path below every folder of [paths]. Nobody can
+  /// download it again, so the whole entry is refused while one of them is
+  /// there, and also while nobody can tell for certain that it is not: a
+  /// link or a file on the way to it, or a folder that may not be read. The
+  /// deleting itself passes these paths by as well, whatever it was told.
+  final List<String> dataInside;
 
   /// Programs that use the entry for as long as they run, whatever they have
   /// open at the moment: each is the end of the path of an executable, as
@@ -493,10 +502,28 @@ const List<VolumeEntry> volumeCatalog = [
     group: VolumeGroup.clearNow,
     paths: ['.cache/puppeteer'],
   ),
+  // Camoufox is called Camoucat now, and its packages keep the browser in a
+  // folder of that name. A browser that was installed under the old name
+  // stays where it is: the new packages go on using the old folder while
+  // there is no new one, and camoufox-js of npm knows no other. So these are
+  // two places, each with a row, its own command and a clearing of its own.
+  //
+  // The folder of Camoucat is not only a cache. Its paid mode keeps whole
+  // browser sessions of its owner in pro/profiles there, some of them the
+  // only copy, and no download brings those back. So the new row is only
+  // the folder that every downloaded build lies in, browsers. The old folder
+  // cannot be narrowed like that, because older builds lie in it directly:
+  // it is not cleared at all while pro/profiles may be in it.
   VolumeEntry(
     id: 'camoufox',
     group: VolumeGroup.clearNow,
     paths: ['Library/Caches/camoufox'],
+    dataInside: ['pro/profiles'],
+  ),
+  VolumeEntry(
+    id: 'camoucat',
+    group: VolumeGroup.clearNow,
+    paths: ['Library/Caches/camoucat/browsers'],
   ),
   // Claude Code keeps every version it ever updated to, each as one file of
   // some 300 MB. The one that ~/.local/bin/claude leads to stays, and so
@@ -619,7 +646,8 @@ bool hasAppleIntelligenceSwitch(int? major) =>
     major != null && major >= 15 && major < 27;
 
 /// One measuring of the disk: when, the volume, and the bytes of every entry
-/// that exists. Only ids and sizes, never a file name.
+/// that exists. Only ids and sizes, never a file name. With it goes which
+/// advice its owner chose not to see, again as ids only.
 class VolumeMeasurement {
   VolumeMeasurement({
     this.at,
@@ -628,10 +656,12 @@ class VolumeMeasurement {
     Map<String, int>? bytes,
     Set<String>? unreadable,
     Set<String>? unanswered,
+    Set<String>? hidden,
     this.docker,
   }) : bytes = bytes ?? {},
        unreadable = unreadable ?? {},
-       unanswered = unanswered ?? {};
+       unanswered = unanswered ?? {},
+       hidden = hidden ?? {};
 
   /// Throws on a damaged file; the caller treats that as never measured.
   factory VolumeMeasurement.fromJson(Map<String, dynamic> json) =>
@@ -656,6 +686,7 @@ class VolumeMeasurement {
           for (final id in json['unanswered'] as List<dynamic>? ?? const [])
             if (id is String && entryOf(id) != null) id,
         },
+        hidden: hiddenIn(json['hidden']),
         docker: json['docker'] == null
             ? null
             : DockerUsage.fromJson(json['docker'] as Map<String, dynamic>),
@@ -690,6 +721,18 @@ class VolumeMeasurement {
   /// however fresh the rest is, also in a later run of the app.
   final Set<String> unanswered;
 
+  /// The ids of the advice that its owner chose not to see any more. Where
+  /// macOS does not let the app look into the folders of the models, the
+  /// advice about Apple Intelligence cannot go away by itself: the folders
+  /// are there whether the switch is on or off. Whoever turned it off, or
+  /// has read enough, hides it.
+  ///
+  /// A choice, and no measuring. It is kept here all the same, so that it
+  /// is stored with the measurement and "Xoá toàn bộ dữ liệu", which removes
+  /// that, brings the advice back. Only advice is ever hidden, see
+  /// [isHidden].
+  final Set<String> hidden;
+
   DockerUsage? docker;
 
   int get diskUsed => diskTotal - diskFree;
@@ -722,11 +765,28 @@ class VolumeMeasurement {
   /// Whether the folder of [entry] could not be read when it was measured.
   bool isUnreadable(VolumeEntry entry) => unreadable.contains(entry.id);
 
+  /// Whether the owner hid [entry]. Only advice can be hidden, whatever
+  /// [hidden] holds: a place that can be cleared, or that its owner should
+  /// look at, is always shown.
+  bool isHidden(VolumeEntry entry) =>
+      entry.group == VolumeGroup.advice && hidden.contains(entry.id);
+
+  /// The advice that would stand in the tab had its owner not hidden it,
+  /// so that the tab can offer to bring it back. Advice that there is no
+  /// reason for is not among it: about that nothing is said at all.
+  List<VolumeEntry> get hiddenAdvice => [
+    for (final entry in volumeCatalog)
+      if (isHidden(entry) &&
+          (isUnreadable(entry) || _weightOf(entry) >= adviceThreshold))
+        entry,
+  ];
+
   /// The rows of one group, largest first, leaving out what does not exist
   /// or is smaller than [shownThreshold], and for [VolumeGroup.advice] than
-  /// [adviceThreshold]. What could not be read comes before them: nobody
-  /// knows its size, and it may be the largest. The `Library` folders of
-  /// Unity projects are not among them: the view adds one row per project.
+  /// [adviceThreshold], and the advice that its owner hid. What could not be
+  /// read comes before them: nobody knows its size, and it may be the
+  /// largest. The `Library` folders of Unity projects are not among them:
+  /// the view adds one row per project.
   List<VolumeEntry> shown(VolumeGroup group) {
     final atLeast = group == VolumeGroup.advice
         ? adviceThreshold
@@ -736,6 +796,7 @@ class VolumeMeasurement {
         // The projects of Unity have a row each; the entry itself has none.
         if (entry.group == group &&
             entry.projects == null &&
+            !isHidden(entry) &&
             (isUnreadable(entry) || _weightOf(entry) >= atLeast))
           entry,
     ]..sort((a, b) {
@@ -752,9 +813,22 @@ class VolumeMeasurement {
     'entries': bytes,
     if (unreadable.isNotEmpty) 'unreadable': unreadable.toList()..sort(),
     if (unanswered.isNotEmpty) 'unanswered': unanswered.toList()..sort(),
+    if (hidden.isNotEmpty) 'hidden': hidden.toList()..sort(),
     if (docker case final docker?) 'docker': docker.toJson(),
   };
 }
+
+/// Which advice a stored file says its owner hid, from what stands under
+/// `hidden` there: a list with the ids of advice. A file from before there
+/// was such a choice has none. A value that is anything else is damaged,
+/// and so is an id in it that names no advice. Each then counts as not
+/// hidden: the advice is shown again, which loses nothing, and the rest of
+/// the file is read as it is.
+Set<String> hiddenIn(Object? stored) => {
+  if (stored is List)
+    for (final id in stored)
+      if (id is String && entryOf(id)?.group == VolumeGroup.advice) id,
+};
 
 /// Total size and free space of the volume [path] lies on, from `df -k`.
 /// Null when the answer makes no sense.
@@ -1125,6 +1199,11 @@ enum ClearTrouble {
   /// macOS does not let this app read the folder, which lies in the
   /// container of another program. Nothing was touched.
   unreadable,
+
+  /// Something that is no cache lies in the folder, or nobody can tell for
+  /// certain that it does not; see [VolumeEntry.dataInside]. Nothing was
+  /// touched.
+  holdsData,
 
   /// Docker stopped answering or failed while it was deleting; what became
   /// of it is unknown.

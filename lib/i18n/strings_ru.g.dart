@@ -659,6 +659,7 @@ class _Translations$volume$ru implements Translations$volume$vi {
 		'chrome': 'Кэш Chrome',
 		'puppeteer': 'Браузеры Puppeteer',
 		'camoufox': 'Браузер Camoufox',
+		'camoucat': 'Браузер Camoucat',
 		'claude-code': 'Старые версии Claude Code',
 		'unity-library': 'Папки Library проектов Unity',
 		'tmp': 'Большие папки в /private/tmp',
@@ -691,6 +692,7 @@ class _Translations$volume$ru implements Translations$volume$vi {
 		'chrome': 'кэш Chrome',
 		'puppeteer': 'папку с браузерами Puppeteer',
 		'camoufox': 'папку с браузером Camoufox',
+		'camoucat': 'папку с браузером Camoucat',
 		'claude-code': 'папку Claude Code от старых версий',
 		'unity-library': 'папку Library проекта Unity',
 		'tmp': 'большие папки в /private/tmp',
@@ -722,7 +724,8 @@ class _Translations$volume$ru implements Translations$volume$vi {
 		'docker': 'Если образ понадобится, его придётся собрать или загрузить снова.',
 		'chrome': 'Chrome снова загрузит страницы и изображения, когда они понадобятся; поначалу страницы будут открываться чуть медленнее. Закладок, истории и паролей здесь нет. Перед очисткой закройте Chrome.',
 		'puppeteer': 'Удалять безопасно, но перед следующим запуском браузеры придётся загрузить снова командой «npx puppeteer browsers install».',
-		'camoufox': 'Удалять безопасно, но перед следующим запуском браузер придётся загрузить снова — командой «python3 -m camoufox fetch», если вы пользуетесь пакетом для Python, или «npx camoufox-js fetch», если пакетом npm camoufox-js.',
+		'camoufox': 'Удалять безопасно, но перед следующим запуском браузер придётся загрузить снова — командой «python3 -m camoufox fetch», если вы пользуетесь пакетом для Python, или «npx camoufox-js fetch», если пакетом npm camoufox-js. Camoufox теперь называется Camoucat. Новые пакеты camoucat по-прежнему используют эту папку, пока у них нет собственной; для них команда — «python3 -m camoucat fetch» или «npx camoucat fetch».',
+		'camoucat': 'Удалять безопасно, но перед следующим запуском браузер придётся загрузить снова — командой «python3 -m camoucat fetch», если вы пользуетесь пакетом для Python, или «npx camoucat fetch», если пакетом npm.',
 		'claude-code': 'Удаляются только версии Claude Code, которые больше не используются. Версия, которую запускает команда claude, остаётся, как и версии, которые сейчас запущены или только что записаны. Самому Claude Code старые версии не нужны; чтобы вернуться к одной из них, её придётся установить заново.',
 		'unity-library': 'Unity создаст папку Library заново, когда вы в следующий раз откроете проект; это открытие будет долгим, потому что Unity придётся заново всё импортировать и скомпилировать. Удаляется только содержимое Library; Assets, Packages, ProjectSettings, UserSettings, Build и всё остальное в проекте остаётся как есть.',
 		'tmp': 'Это папки, которые программы и скрипты оставили в /private/tmp. Приложение их не удаляет — оно не может знать, нужны ли они ещё какому-нибудь скрипту. Посмотрите их в Finder и удалите те, которые вам точно больше не нужны. macOS и сама удаляет там файлы, которые никто не читал и не изменял больше трёх дней.',
@@ -831,6 +834,9 @@ class _Translations$volume$ru implements Translations$volume$vi {
 	@override String get checkFailed => 'Не удалось проверить, использует ли какое-нибудь приложение эти файлы, поэтому ничего не очищено.';
 	@override String get unsafePath => 'Папка не такая, как ожидалось, поэтому ничего не очищено.';
 	@override String get unreadableNow => 'macOS не даёт прочитать эту папку, поэтому ничего не очищено.';
+	@override Map<String, String> get holdsData => {
+		'camoufox': 'В этой папке могут лежать сеансы браузера, сохранённые Camoucat Pro (в pro/profiles), а загрузить их заново нельзя, поэтому ничего не очищено.',
+	};
 	@override String get askingNow => 'macOS спрашивает, можно ли brainrot прочитать эту папку. Ответьте на этот вопрос, он может быть за другим окном, и проверка продолжится.';
 	@override String get copiesBusy => 'Ничего не очищено: эти копии сейчас используются или только что записаны. Попробуйте снова через несколько минут.';
 	@override String clearing({required num n, required Object count, required Object size}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n,
@@ -883,6 +889,11 @@ class _Translations$volume$ru implements Translations$volume$vi {
 	);
 	@override String appleIntelligenceAdvice({required Object systemSettings, required Object pane, required Object writingTools}) => 'Не пользуетесь Apple Intelligence? Его можно выключить в разделе «${systemSettings}» › «${pane}». После этого перестанут работать функции, которым он нужен, например «${writingTools}» и Image Playground.';
 	@override String get appleIntelligenceUnmeasured => 'macOS не даёт brainrot заглянуть в эти папки, поэтому неизвестно, сколько занимают модели Apple Intelligence. Пока Apple Intelligence включён, это обычно несколько гигабайт; после выключения macOS сама удаляет их, когда ей нужно место.';
+	@override String get appleIntelligenceHide => 'Скрыть эту заметку';
+	@override String get appleIntelligenceHideLabel => 'Скрыть заметку об Apple Intelligence';
+	@override String get appleIntelligenceHidden => 'Заметка об Apple Intelligence скрыта.';
+	@override String get appleIntelligenceShow => 'Показать снова';
+	@override String get appleIntelligenceShowLabel => 'Снова показать заметку об Apple Intelligence';
 	@override String get unreadableFolder => 'brainrot не удалось прочитать эту папку, поэтому неизвестно, сколько в ней занято.';
 	@override String unityRow({required Object name}) => 'Library проекта Unity ${name}';
 	@override String get unityOffer => 'Есть проекты Unity? Выберите папки, в которых они лежат, чтобы очищать папку Library каждого проекта.';

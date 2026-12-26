@@ -1277,6 +1277,7 @@ class Translations$volume$vi {
 		'chrome': 'Bộ nhớ đệm Chrome',
 		'puppeteer': 'Trình duyệt của Puppeteer',
 		'camoufox': 'Trình duyệt của Camoufox',
+		'camoucat': 'Trình duyệt của Camoucat',
 		'claude-code': 'Bản cũ của Claude Code',
 		'unity-library': 'Thư mục Library của dự án Unity',
 		'tmp': 'Thư mục lớn trong /private/tmp',
@@ -1309,6 +1310,7 @@ class Translations$volume$vi {
 		'chrome': 'bộ nhớ đệm Chrome',
 		'puppeteer': 'trình duyệt của Puppeteer',
 		'camoufox': 'trình duyệt của Camoufox',
+		'camoucat': 'trình duyệt của Camoucat',
 		'claude-code': 'bản cũ của Claude Code',
 		'unity-library': 'thư mục Library của dự án Unity',
 		'tmp': 'thư mục lớn trong /private/tmp',
@@ -1340,7 +1342,8 @@ class Translations$volume$vi {
 		'docker': 'Image đã xoá thì phải build hay pull lại khi cần.',
 		'chrome': 'Chrome tải lại trang và hình ảnh khi cần; lúc đầu các trang mở chậm hơn một chút. Dấu trang, lịch sử và mật khẩu không nằm ở đây. Hãy thoát Chrome trước khi dọn.',
 		'puppeteer': 'Xoá an toàn, nhưng trước lần chạy sau bạn phải chạy "npx puppeteer browsers install" để tải lại trình duyệt.',
-		'camoufox': 'Xoá an toàn, nhưng trước lần chạy sau bạn phải tải lại trình duyệt, bằng "python3 -m camoufox fetch" nếu bạn dùng gói Python, hoặc "npx camoufox-js fetch" nếu bạn dùng gói npm camoufox-js.',
+		'camoufox': 'Xoá an toàn, nhưng trước lần chạy sau bạn phải tải lại trình duyệt, bằng "python3 -m camoufox fetch" nếu bạn dùng gói Python, hoặc "npx camoufox-js fetch" nếu bạn dùng gói npm camoufox-js. Camoufox nay đã đổi tên thành Camoucat. Các gói camoucat mới vẫn dùng thư mục này chừng nào chúng chưa có thư mục riêng; với các gói đó, lệnh là "python3 -m camoucat fetch" hoặc "npx camoucat fetch".',
+		'camoucat': 'Xoá an toàn, nhưng trước lần chạy sau bạn phải tải lại trình duyệt, bằng "python3 -m camoucat fetch" nếu bạn dùng gói Python, hoặc "npx camoucat fetch" nếu bạn dùng gói npm.',
 		'claude-code': 'Chỉ xoá những bản Claude Code cũ không còn dùng. Bản mà lệnh claude đang trỏ tới được giữ nguyên, và bản nào đang chạy hoặc vừa được ghi thì để lại. Claude Code không cần đến các bản cũ; muốn quay lại một bản cũ thì phải cài lại.',
 		'unity-library': 'Unity tạo lại thư mục Library khi bạn mở dự án lần sau; lần mở đó sẽ chậm, vì Unity phải nhập và biên dịch lại mọi thứ. Chỉ những gì nằm trong Library bị xoá; Assets, Packages, ProjectSettings, UserSettings, Build và mọi thứ khác của dự án được giữ nguyên.',
 		'tmp': 'Là những thư mục mà chương trình và script để lại trong /private/tmp. App này không xoá chúng, vì không biết được còn script nào cần đến hay không. Hãy xem trong Finder rồi tự xoá những thư mục bạn biết chắc là không cần nữa. macOS cũng tự xoá ở đó những tệp đã hơn ba ngày không ai đọc hay sửa.',
@@ -1533,6 +1536,10 @@ class Translations$volume$vi {
 	/// vi: 'macOS không cho đọc thư mục này, nên chưa dọn gì cả.'
 	String get unreadableNow => 'macOS không cho đọc thư mục này, nên chưa dọn gì cả.';
 
+	Map<String, String> get holdsData => {
+		'camoufox': 'Thư mục này có thể còn chứa các phiên trình duyệt mà Camoucat Pro lưu lại (trong pro/profiles), là thứ không tải lại được, nên chưa dọn gì cả.',
+	};
+
 	/// vi: 'macOS đang hỏi có cho brainrot đọc thư mục này không. Hãy trả lời câu hỏi đó, có thể nó nằm sau một cửa sổ khác. Sau đó việc kiểm tra sẽ tiếp tục.'
 	String get askingNow => 'macOS đang hỏi có cho brainrot đọc thư mục này không. Hãy trả lời câu hỏi đó, có thể nó nằm sau một cửa sổ khác. Sau đó việc kiểm tra sẽ tiếp tục.';
 
@@ -1607,6 +1614,21 @@ class Translations$volume$vi {
 
 	/// vi: 'macOS không cho brainrot xem bên trong các thư mục này, nên không biết model của Apple Intelligence đang chiếm bao nhiêu. Khi Apple Intelligence đang bật, chúng thường chiếm vài GB; khi đã tắt, macOS tự xoá chúng lúc cần chỗ trống.'
 	String get appleIntelligenceUnmeasured => 'macOS không cho brainrot xem bên trong các thư mục này, nên không biết model của Apple Intelligence đang chiếm bao nhiêu. Khi Apple Intelligence đang bật, chúng thường chiếm vài GB; khi đã tắt, macOS tự xoá chúng lúc cần chỗ trống.';
+
+	/// vi: 'Ẩn ghi chú này'
+	String get appleIntelligenceHide => 'Ẩn ghi chú này';
+
+	/// vi: 'Ẩn ghi chú về Apple Intelligence'
+	String get appleIntelligenceHideLabel => 'Ẩn ghi chú về Apple Intelligence';
+
+	/// vi: 'Ghi chú về Apple Intelligence đang được ẩn.'
+	String get appleIntelligenceHidden => 'Ghi chú về Apple Intelligence đang được ẩn.';
+
+	/// vi: 'Hiện lại'
+	String get appleIntelligenceShow => 'Hiện lại';
+
+	/// vi: 'Hiện lại ghi chú về Apple Intelligence'
+	String get appleIntelligenceShowLabel => 'Hiện lại ghi chú về Apple Intelligence';
 
 	/// vi: 'brainrot không đọc được thư mục này, nên chưa biết ở đây có bao nhiêu.'
 	String get unreadableFolder => 'brainrot không đọc được thư mục này, nên chưa biết ở đây có bao nhiêu.';

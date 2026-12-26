@@ -253,6 +253,20 @@ abstract final class VolumeStrings {
     writingTools: UiStrings.ofMac.writingTools,
   );
 
+  /// The button that puts this advice away, and what a screen reader says
+  /// of it. The app cannot see whether Apple Intelligence was turned off,
+  /// so its owner says when the advice has done its work.
+  static String get appleIntelligenceHide => t.volume.appleIntelligenceHide;
+  static String get appleIntelligenceHideLabel =>
+      t.volume.appleIntelligenceHideLabel;
+
+  /// The one line that stands for the hidden advice, and the button that
+  /// brings it back.
+  static String get appleIntelligenceHidden => t.volume.appleIntelligenceHidden;
+  static String get appleIntelligenceShow => t.volume.appleIntelligenceShow;
+  static String get appleIntelligenceShowLabel =>
+      t.volume.appleIntelligenceShowLabel;
+
   // The Docker row
   /// What can be cleared, part by part. Null unless there are two: a single
   /// part would only repeat the number of the row.
@@ -432,6 +446,11 @@ abstract final class VolumeStrings {
   static String get checkFailed => t.volume.checkFailed;
   static String get unsafePath => t.volume.unsafePath;
   static String get unreadableNow => t.volume.unreadableNow;
+
+  /// Why nothing of the entry [id] was cleared although its folder is as it
+  /// should be: something lies in it, or may lie in it, that is no cache
+  /// and that no download brings back. Each such entry says what that is.
+  static String holdsData(String id) => t.volume.holdsData[id] ?? unsafePath;
 
   // The copies photo analysis leaves behind: nobody can close macOS, so
   // these say when to try again instead of what to close.

@@ -609,6 +609,7 @@ class _Translations$volume$ja implements Translations$volume$vi {
 		'chrome': 'Chromeのキャッシュ',
 		'puppeteer': 'Puppeteerのブラウザ',
 		'camoufox': 'Camoufoxのブラウザ',
+		'camoucat': 'Camoucatのブラウザ',
 		'claude-code': 'Claude Codeの古いバージョン',
 		'unity-library': 'UnityプロジェクトのLibraryフォルダ',
 		'tmp': '/private/tmpの大きなフォルダ',
@@ -641,6 +642,7 @@ class _Translations$volume$ja implements Translations$volume$vi {
 		'chrome': 'Chromeのキャッシュ',
 		'puppeteer': 'Puppeteerのブラウザ',
 		'camoufox': 'Camoufoxのブラウザ',
+		'camoucat': 'Camoucatのブラウザ',
 		'claude-code': 'Claude Codeの古いバージョン',
 		'unity-library': 'UnityプロジェクトのLibrary',
 		'tmp': '/private/tmpの大きなフォルダ',
@@ -672,7 +674,8 @@ class _Translations$volume$ja implements Translations$volume$vi {
 		'docker': '削除したイメージは、必要になったら再びビルドするかプルする必要があります。',
 		'chrome': 'Chromeは必要に応じてページや画像を再ダウンロードします。最初のうちはページの表示が少し遅くなります。ブックマーク、履歴、パスワードはここにはありません。消去する前にChromeを終了してください。',
 		'puppeteer': '削除しても安全ですが、次に実行する前に、「npx puppeteer browsers install」でブラウザを再ダウンロードする必要があります。',
-		'camoufox': '削除しても安全ですが、次に実行する前に、ブラウザを再ダウンロードする必要があります。Pythonのパッケージを使っている場合は「python3 -m camoufox fetch」、npmのパッケージcamoufox-jsを使っている場合は「npx camoufox-js fetch」を実行してください。',
+		'camoufox': '削除しても安全ですが、次に実行する前に、ブラウザを再ダウンロードする必要があります。Pythonのパッケージを使っている場合は「python3 -m camoufox fetch」、npmのパッケージcamoufox-jsを使っている場合は「npx camoufox-js fetch」を実行してください。Camoufoxは現在Camoucatという名前になっています。新しいcamoucatパッケージも、専用のフォルダがまだない間はこのフォルダを使い続けます。その場合のコマンドは「python3 -m camoucat fetch」または「npx camoucat fetch」です。',
+		'camoucat': '削除しても安全ですが、次に実行する前に、ブラウザを再ダウンロードする必要があります。Pythonのパッケージを使っている場合は「python3 -m camoucat fetch」、npmのパッケージを使っている場合は「npx camoucat fetch」を実行してください。',
 		'claude-code': '削除するのは、使われなくなったClaude Codeのバージョンだけです。claudeコマンドが起動するバージョンはそのまま残り、実行中のバージョンや書き込まれたばかりのバージョンも残します。古いバージョンはClaude Codeには不要ですが、戻したい場合は再インストールが必要です。',
 		'unity-library': '次にプロジェクトを開くと、UnityがLibraryフォルダを作り直します。すべてをもう一度読み込んでコンパイルするため、そのときは開くのに時間がかかります。削除するのはLibraryの中身だけで、Assets、Packages、ProjectSettings、UserSettings、Buildなど、プロジェクトのほかのものはそのまま残ります。',
 		'tmp': 'プログラムやスクリプトが/private/tmpに残したフォルダです。スクリプトがまだ必要としているか分からないため、このアプリでは削除しません。Finderで確認して、不要だと分かっているものを自分で削除してください。3日以上読み書きされていないファイルは、macOSも自動的に削除します。',
@@ -757,6 +760,9 @@ class _Translations$volume$ja implements Translations$volume$vi {
 	@override String get checkFailed => 'ここを使っているアプリがあるか確認できなかったため、何も消去していません。';
 	@override String get unsafePath => 'フォルダが想定と違うため、何も消去していません。';
 	@override String get unreadableNow => 'macOSがこのフォルダの読み取りを許可していないため、何も消去していません。';
+	@override Map<String, String> get holdsData => {
+		'camoufox': 'このフォルダには、Camoucat Proが保存したブラウザセッション（pro/profiles内）が残っている可能性があり、それらは再ダウンロードできないため、何も消去していません。',
+	};
 	@override String get askingNow => 'brainrotにこのフォルダの読み取りを許可するか、macOSが尋ねています。その質問はほかのウインドウの後ろに隠れていることがあります。答えると、確認を続けます。';
 	@override String get copiesBusy => '消去していません。これらのコピーは使用中か、書き込まれたばかりです。数分後にもう一度お試しください。';
 	@override String clearing({required num n, required Object count, required Object size}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ja'))(n,
@@ -793,6 +799,11 @@ class _Translations$volume$ja implements Translations$volume$vi {
 	);
 	@override String appleIntelligenceAdvice({required Object systemSettings, required Object pane, required Object writingTools}) => 'Apple Intelligenceを使っていない場合は、「${systemSettings}」›「${pane}」でオフにできます。オフにすると、「${writingTools}」やImage Playgroundなど、Apple Intelligenceが必要な機能は使えなくなります。';
 	@override String get appleIntelligenceUnmeasured => 'macOSがbrainrotにこれらのフォルダの中身を見せないため、Apple Intelligenceのモデルがどれだけの容量を使っているか分かりません。Apple Intelligenceがオンの間は通常数GBを使いますが、オフにすると、空き容量が必要になったときにmacOSが自動的に削除します。';
+	@override String get appleIntelligenceHide => 'この案内を非表示';
+	@override String get appleIntelligenceHideLabel => 'Apple Intelligenceについての案内を非表示';
+	@override String get appleIntelligenceHidden => 'Apple Intelligenceについての案内は非表示になっています。';
+	@override String get appleIntelligenceShow => '再表示';
+	@override String get appleIntelligenceShowLabel => 'Apple Intelligenceについての案内を再表示';
 	@override String get unreadableFolder => 'brainrotがこのフォルダを読み取れなかったため、どれだけあるか分かりません。';
 	@override String unityRow({required Object name}) => 'Unityプロジェクト「${name}」のLibrary';
 	@override String get unityOffer => 'Unityプロジェクトがある場合は、それが入っているフォルダを選ぶと、各プロジェクトのLibraryフォルダを消去できます。';
