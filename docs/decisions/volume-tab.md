@@ -827,11 +827,12 @@ groups, measured with lstat and cleared only through many checks.
   is not read back. On macOS 15.3.1 these are some symbols such as ⚔
   (U+2694, printed as `-&M^T`), the joiner inside emoji such as 👩‍💻
   (U+200D, `\040^M`), the skin tones of emoji, and newer emoji such as
-  🧑 (U+1F9D1) and 🫠 (U+1FAE0). So a command line that names a folder
-  with one of them in its name is not matched (issue #15). `lsof` writes
-  the same characters byte by byte, which is read back, so a program
-  that works in such a folder or has a file of it open is found as
-  before.
+  🧑 (U+1F9D1) and 🫠 (U+1FAE0); on macOS 26.7.3, of those tried
+  there, only the joiner was left. So a command line that names a
+  folder with one of them in its name is not matched (issue #15). `lsof`
+  writes the same characters byte by byte, which is read back, so a
+  program that works in such a folder or has a file of it open is found
+  as before.
 - A command line is whatever somebody typed. A program that was started
   with the folder of a project written through a link, from where it
   stood, or with an accented letter in another form than the disk has
