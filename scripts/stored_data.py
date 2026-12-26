@@ -40,6 +40,14 @@ def dropped(key, row):
     return row.get("state") == "planned" and when(row["startTime"]) <= now - timedelta(minutes=30)
 
 
+def is_day(name):
+    try:
+        datetime.strptime(name, "%Y-%m-%d")
+        return True
+    except ValueError:
+        return False
+
+
 # Whether a day is over and still kept, so that nothing may change in it.
 def settled(day):
     return now - timedelta(days=30) < datetime.strptime(day, "%Y-%m-%d") and day != f"{now:%Y-%m-%d}"
@@ -62,14 +70,19 @@ for key in ("app_usage_data", "focus_sessions", "health_scores_data", "mindful_r
 for key in sorted(k for k in before if k.startswith("flutter.")):
     day = key.partition("flutter.input_activity_")[2]
     # Of the other keys only the presence counts: they change while the app runs.
-    gone = settled(day) and stored.get(key) != before[key] if day else key not in stored
+    gone = settled(day) and stored.get(key) != before[key] if is_day(day) else key not in stored
     if gone:
         print("missing or changed:", key)
         lost += 1
 
 for file in sorted((backup / "Application Support/background_apps").glob("*.json")):
     current = support / "background_apps" / file.name
-    if settled(file.stem) and not (current.exists() and current.read_bytes() == file.read_bytes()):
+    # The temperatures of a day are kept in <date>.heat.json, as long as the day itself.
+    day = file.stem[:-len(".heat")] if file.stem.endswith(".heat") else file.stem
+    same = current.exists() and current.read_bytes() == file.read_bytes()
+    # The app leaves a file without a day in its name alone, so that one has to be there.
+    gone = settled(day) and not same if is_day(day) else not current.exists()
+    if gone:
         print("missing or changed:", current)
         lost += 1
 
