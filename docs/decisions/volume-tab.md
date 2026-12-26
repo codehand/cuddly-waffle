@@ -176,6 +176,43 @@ groups, measured with lstat and cleared only through many checks.
   Python package from before the rename, and by the new packages
   themselves for as long as the old folder is there and the new one is
   not. So a Mac can have either, or both.
+  - *Not only a cache.* The paid mode, Camoucat Pro, keeps whole browser
+    sessions of its owner in the same folder, in
+    `pro/profiles/<id>/` with `sessions`, `pending` and `conflicts`. A
+    session that could not be synchronised, one whose browser never
+    closed, and one of a profile that is not synchronised at all have
+    their only copy there, and no download brings them back. The first
+    version of this change took the whole folder for the browser and
+    called it safe to delete; a review found that before it was merged.
+  - *The new row is only `browsers`.* Every build that the new packages
+    download lies in `~/Library/Caches/camoucat/browsers`, for Python and
+    for npm, and after only that folder was emptied `camoucat fetch`
+    brings a build back: the launcher then finds none installed. So the
+    entry is that one folder. The sessions, the builds of the paid mode
+    (`pro/browsers`), the chosen version (`config.json`) and the mark of
+    the layout (`.0.5_FLAG`) lie beside it and are never counted or
+    touched. The mark matters: a launcher that finds its folder without
+    it removes the whole folder itself.
+  - *The old row stays away while the sessions may be there.* The old
+    folder cannot be narrowed the same way: versions from before kept
+    their one build in the folder itself. And the new packages can put
+    `pro/profiles` into it, because they go on using it. So the entry
+    names that path (`dataInside` in the catalog), and nothing of it is
+    cleared while the path is there. The refusal has a sentence of its
+    own, which names Camoucat Pro and the path.
+  - *Only a certain "not there" lets the clearing go on.* That is: every
+    folder on the way is a real one, and the one the path would lie in
+    could be listed and has no such name, in any case of its letters.
+    `lstat` alone cannot say it, because it answers "nothing" for what is
+    missing and for what it may not look at. A link or a file in the
+    place or on the way, and a folder that may not be read, all mean: do
+    not clear. A link may lead to a disk that is not connected.
+  - *When.* Not when the row is measured: the sessions can appear in
+    between. The service looks when the clearing begins and again after
+    it has read the programs, and the isolate looks a last time right
+    before it deletes; found there, the folder stays as it is and counts
+    as left behind. And the deleting passes that path by whatever
+    happens after the last look, with everything in it.
   - *Two entries, not one with two folders.* An entry is cleared as a
     whole or not at all, so a browser that runs from one folder would keep
     what was left behind in the other. Its dialog would name a folder that
@@ -190,8 +227,13 @@ groups, measured with lstat and cleared only through many checks.
   - *What this rests on.* The packages themselves, read and not run:
     `camoucat` 0.5.12 of PyPI, which is `camoucore` 0.8.3 under another
     name (`Product._user_dir` in `camoucore/product.py` chooses the
-    folder, `camoucat fetch` downloads), and `camoufox-js` 0.14.0 of npm.
-    No browser was installed for it.
+    folder, `browsers_dir` in `launcher/multiversion.py` is where a build
+    is unpacked, `camoucat fetch` downloads), and `camoufox-js` 0.14.0 of
+    npm. The paid mode came with `camoucore` 0.9.0 and is in the
+    pre-releases of `camoucat` from 0.5.13 on; what it keeps where was
+    read in `camoucore` 0.9.3 and 0.9.4 (`camoucat/pro_profile.py`,
+    `pro_update.py` and `pro.py`). No browser was installed for it, and
+    nobody here has an account of the paid mode.
 - **The old versions of Claude Code** are the only entry that deletes
   single files instead of emptying folders. The installer keeps every
   version as one file of some 300 MB in `~/.local/share/claude/versions`,
@@ -747,6 +789,18 @@ groups, measured with lstat and cleared only through many checks.
   download the browser into it again; the folder of the new name is only
   made on a Mac that has neither. The database that the launchers of
   Camoucat share, `~/Library/Caches/camoucore`, is not in the catalog.
+- The old row of Camoufox shows its size and its button, and counts as
+  clearable, also while sessions of Camoucat Pro are in its folder. Only
+  the press on "Dọn" says that nothing is cleared, and why. To say it in
+  the row beforehand, the measuring would have to note it, as it notes a
+  folder that could not be read.
+- What Camoucat keeps in its folder beside `browsers` is not counted and
+  not cleared, also where it could be: the builds of the paid mode, the
+  list of releases, generated font settings, and a build that somebody
+  put into the folder itself.
+- That the sessions lie in `pro/profiles` is what `camoucore` 0.9.3 and
+  0.9.4 do. A later version that keeps them elsewhere in the old folder
+  would not be known, and the old row would be cleared with them.
 - Opening the tab can bring up a question of macOS now, because the cache
   of photo analysis lies in another program's container. Whoever says no
   sees a row that says so, and nothing else changes. macOS asks again in

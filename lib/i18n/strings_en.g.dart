@@ -800,6 +800,9 @@ class _Translations$volume$en implements Translations$volume$vi {
 	@override String get checkFailed => 'Couldn\'t check whether an app is using this, so nothing was cleared.';
 	@override String get unsafePath => 'The folder isn\'t what the app expected, so nothing was cleared.';
 	@override String get unreadableNow => 'macOS didn\'t allow this folder to be read, so nothing was cleared.';
+	@override Map<String, String> get holdsData => {
+		'camoufox': 'This folder may also hold browser sessions that Camoucat Pro has saved (in pro/profiles), which can\'t be downloaded again, so nothing was cleared.',
+	};
 	@override String get askingNow => 'macOS is asking whether brainrot may read this folder. Answer its question, which may be behind another window, and the check goes on.';
 	@override String get copiesBusy => 'Nothing was cleared: these copies are in use or were written a moment ago. Try again in a few minutes.';
 	@override String clearing({required num n, required Object count, required Object size}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('en'))(n,

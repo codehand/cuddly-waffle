@@ -1536,6 +1536,10 @@ class Translations$volume$vi {
 	/// vi: 'macOS không cho đọc thư mục này, nên chưa dọn gì cả.'
 	String get unreadableNow => 'macOS không cho đọc thư mục này, nên chưa dọn gì cả.';
 
+	Map<String, String> get holdsData => {
+		'camoufox': 'Thư mục này có thể còn chứa các phiên trình duyệt mà Camoucat Pro lưu lại (trong pro/profiles), là thứ không tải lại được, nên chưa dọn gì cả.',
+	};
+
 	/// vi: 'macOS đang hỏi có cho brainrot đọc thư mục này không. Hãy trả lời câu hỏi đó, có thể nó nằm sau một cửa sổ khác. Sau đó việc kiểm tra sẽ tiếp tục.'
 	String get askingNow => 'macOS đang hỏi có cho brainrot đọc thư mục này không. Hãy trả lời câu hỏi đó, có thể nó nằm sau một cửa sổ khác. Sau đó việc kiểm tra sẽ tiếp tục.';
 

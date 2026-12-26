@@ -45,6 +45,7 @@ class VolumeEntry {
     this.patternSuffix,
     this.perChild = false,
     this.nested,
+    this.dataInside = const [],
     this.heldBy = const [],
     this.versions,
     this.outside,
@@ -75,6 +76,14 @@ class VolumeEntry {
   /// steps below one fixed folder; see [NestedPattern]. Everything else in
   /// that folder stays.
   final NestedPattern? nested;
+
+  /// What some versions of the tool keep inside its cache folder although
+  /// it is no cache: each a path below every folder of [paths]. Nobody can
+  /// download it again, so the whole entry is refused while one of them is
+  /// there, and also while nobody can tell for certain that it is not: a
+  /// link or a file on the way to it, or a folder that may not be read. The
+  /// deleting itself passes these paths by as well, whatever it was told.
+  final List<String> dataInside;
 
   /// Programs that use the entry for as long as they run, whatever they have
   /// open at the moment: each is the end of the path of an executable, as
@@ -498,15 +507,23 @@ const List<VolumeEntry> volumeCatalog = [
   // stays where it is: the new packages go on using the old folder while
   // there is no new one, and camoufox-js of npm knows no other. So these are
   // two places, each with a row, its own command and a clearing of its own.
+  //
+  // The folder of Camoucat is not only a cache. Its paid mode keeps whole
+  // browser sessions of its owner in pro/profiles there, some of them the
+  // only copy, and no download brings those back. So the new row is only
+  // the folder that every downloaded build lies in, browsers. The old folder
+  // cannot be narrowed like that, because older builds lie in it directly:
+  // it is not cleared at all while pro/profiles may be in it.
   VolumeEntry(
     id: 'camoufox',
     group: VolumeGroup.clearNow,
     paths: ['Library/Caches/camoufox'],
+    dataInside: ['pro/profiles'],
   ),
   VolumeEntry(
     id: 'camoucat',
     group: VolumeGroup.clearNow,
-    paths: ['Library/Caches/camoucat'],
+    paths: ['Library/Caches/camoucat/browsers'],
   ),
   // Claude Code keeps every version it ever updated to, each as one file of
   // some 300 MB. The one that ~/.local/bin/claude leads to stays, and so
@@ -1175,6 +1192,11 @@ enum ClearTrouble {
   /// macOS does not let this app read the folder, which lies in the
   /// container of another program. Nothing was touched.
   unreadable,
+
+  /// Something that is no cache lies in the folder, or nobody can tell for
+  /// certain that it does not; see [VolumeEntry.dataInside]. Nothing was
+  /// touched.
+  holdsData,
 
   /// Docker stopped answering or failed while it was deleting; what became
   /// of it is unknown.

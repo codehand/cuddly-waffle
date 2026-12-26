@@ -1397,6 +1397,16 @@ final Map<String, TourStop> _clearDialogStops = () {
       chrome,
       _run(ClearPhase.inUse, usedBy: ['Google Chrome']),
     ),
+    // The old folder of Camoufox while sessions of the paid mode of
+    // Camoucat may be in it.
+    'Camoufox, not a cache alone': _clearDialog(
+      FolderSubject(entryOf('camoufox')!, 670000000),
+      ClearRun.forTesting(
+        entryId: 'camoufox',
+        phase: ClearPhase.refused,
+        trouble: ClearTrouble.holdsData,
+      ),
+    ),
     'clear Docker?': _clearDialog(docker),
     'clear only images?': _clearDialog(
       DockerPruneSubject(_dockerWith(dangling: 1300000000).usage),

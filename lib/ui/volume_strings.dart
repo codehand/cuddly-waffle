@@ -447,6 +447,11 @@ abstract final class VolumeStrings {
   static String get unsafePath => t.volume.unsafePath;
   static String get unreadableNow => t.volume.unreadableNow;
 
+  /// Why nothing of the entry [id] was cleared although its folder is as it
+  /// should be: something lies in it, or may lie in it, that is no cache
+  /// and that no download brings back. Each such entry says what that is.
+  static String holdsData(String id) => t.volume.holdsData[id] ?? unsafePath;
+
   // The copies photo analysis leaves behind: nobody can close macOS, so
   // these say when to try again instead of what to close.
   static String get copiesBusy => t.volume.copiesBusy;

@@ -586,25 +586,84 @@ void main() {
           isNot(VolumeStrings.name('camoufox')),
         );
         expect(VolumeStrings.nameInSentence('camoucat'), contains('Camoucat'));
-        // What the dialog says will go names one folder, its own.
-        for (final (id, other) in [
-          ('camoufox', 'camoucat'),
-          ('camoucat', 'camoufox'),
+        // What the dialog says will go names one folder, its own: the whole
+        // old folder, and of the new one only where the builds lie.
+        for (final (id, place, other) in [
+          ('camoufox', '~/Library/Caches/camoufox', 'camoucat'),
+          ('camoucat', '~/Library/Caches/camoucat/browsers', 'camoufox'),
         ]) {
           final entry = entryOf(id)!;
-          expect(VolumeStrings.place(entry), '~/Library/Caches/$id');
+          expect(VolumeStrings.place(entry), place);
           expect(
             VolumeStrings.confirmBody(entry, 670000000),
-            allOf(
-              contains('~/Library/Caches/$id'),
-              isNot(contains('~/Library/Caches/$other')),
-            ),
+            allOf(contains(place), isNot(contains('~/Library/Caches/$other'))),
             reason: '${language.name}, $id',
           );
         }
       }
       // The cache of Chrome is not where Chrome keeps what matters.
       expect(entryOf('chrome')!.paths, ['Library/Caches/Google/Chrome']);
+    });
+
+    test('what may lie in a cache folder and is no cache is a plain path '
+        'below one plain folder, and the refusal says what it is', () {
+      for (final entry in volumeCatalog) {
+        if (entry.dataInside.isEmpty) continue;
+        // Only where the entry is one fixed folder that is cleared as a
+        // whole: the clearing looks for these paths below that folder.
+        expect(entry.isClearable, isTrue, reason: entry.id);
+        expect(entry.paths, hasLength(1), reason: entry.id);
+        expect(entry.patternParent, isNull, reason: entry.id);
+        expect(entry.perChild, isFalse, reason: entry.id);
+        expect(entry.nested, isNull, reason: entry.id);
+        expect(entry.versions, isNull, reason: entry.id);
+        expect(entry.projects, isNull, reason: entry.id);
+        for (final inside in entry.dataInside) {
+          final segments = inside.split('/');
+          expect(inside.startsWith('/'), isFalse, reason: inside);
+          expect(
+            segments.any((s) => s.isEmpty || s == '.' || s == '..'),
+            isFalse,
+            reason: '${entry.id}: $inside must not wander',
+          );
+        }
+      }
+      expect(
+        {
+          for (final entry in volumeCatalog)
+            if (entry.dataInside.isNotEmpty) entry.id: entry.dataInside,
+        },
+        {
+          // The sessions that the paid mode of Camoucat keeps in the folder
+          // it uses, which is the old one while there is no new one.
+          'camoufox': ['pro/profiles'],
+        },
+      );
+      addTearDown(() {
+        // As flutter_test_config.dart sets it for every test.
+        Language.languagesOfMacForTesting = ['vi-VN'];
+        Language.instance.reset();
+      });
+      for (final language in UiLanguage.values) {
+        Language.languagesOfMacForTesting = [language.name];
+        Language.instance.reset(language);
+        final words = VolumeStrings.holdsData('camoufox');
+        expect(
+          words,
+          allOf(contains('Camoucat Pro'), contains('pro/profiles')),
+          reason: language.name,
+        );
+        expect(words, isNot(VolumeStrings.unsafePath), reason: language.name);
+        // An entry without words of its own says the general thing.
+        expect(VolumeStrings.holdsData('go-build'), VolumeStrings.unsafePath);
+      }
+      Language.instance.reset(UiLanguage.en);
+      expect(
+        VolumeStrings.holdsData('camoufox'),
+        'This folder may also hold browser sessions that Camoucat Pro has '
+        "saved (in pro/profiles), which can't be downloaded again, so nothing "
+        'was cleared.',
+      );
     });
 
     test('playwright is clearable, and its words stay honest about the '

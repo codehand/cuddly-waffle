@@ -767,6 +767,9 @@ volume:
   checkFailed: Không kiểm tra được có app nào đang dùng chỗ này không, nên chưa dọn gì cả.
   unsafePath: Thư mục không còn đúng như mong đợi, nên chưa dọn gì cả.
   unreadableNow: macOS không cho đọc thư mục này, nên chưa dọn gì cả.
+  # Why a folder is not cleared although it is as it should be: it holds, or may hold, what is no cache. One sentence per entry that has such a thing
+  holdsData(map):
+    camoufox: Thư mục này có thể còn chứa các phiên trình duyệt mà Camoucat Pro lưu lại (trong pro/profiles), là thứ không tải lại được, nên chưa dọn gì cả.
   # The same question, while a clearing waits for its answer
   askingNow: macOS đang hỏi có cho brainrot đọc thư mục này không. Hãy trả lời câu hỏi đó, có thể nó nằm sau một cửa sổ khác. Sau đó việc kiểm tra sẽ tiếp tục.
   copiesBusy: "Chưa dọn: các bản sao này đang được dùng hoặc vừa được ghi. Thử lại sau ít phút."

@@ -834,6 +834,9 @@ class _Translations$volume$ru implements Translations$volume$vi {
 	@override String get checkFailed => 'Не удалось проверить, использует ли какое-нибудь приложение эти файлы, поэтому ничего не очищено.';
 	@override String get unsafePath => 'Папка не такая, как ожидалось, поэтому ничего не очищено.';
 	@override String get unreadableNow => 'macOS не даёт прочитать эту папку, поэтому ничего не очищено.';
+	@override Map<String, String> get holdsData => {
+		'camoufox': 'В этой папке могут лежать сеансы браузера, сохранённые Camoucat Pro (в pro/profiles), а загрузить их заново нельзя, поэтому ничего не очищено.',
+	};
 	@override String get askingNow => 'macOS спрашивает, можно ли brainrot прочитать эту папку. Ответьте на этот вопрос, он может быть за другим окном, и проверка продолжится.';
 	@override String get copiesBusy => 'Ничего не очищено: эти копии сейчас используются или только что записаны. Попробуйте снова через несколько минут.';
 	@override String clearing({required num n, required Object count, required Object size}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ru'))(n,

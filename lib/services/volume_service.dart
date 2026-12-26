@@ -1113,6 +1113,18 @@ class VolumeService extends ChangeNotifier {
         }
         roots.add((relative: relative, removeRoot: false));
       }
+      // What lies in such a folder and is no cache: while it is there, or
+      // nobody can tell that it is not, nothing of the entry is cleared.
+      final guarded = [for (final root in roots) '$home/${root.relative}'];
+      bool mayHoldData() => guarded.any(
+        (folder) => entry.dataInside.any(
+          (inside) => !isCertainlyAbsent(folder, inside),
+        ),
+      );
+      if (mayHoldData()) {
+        run._refuse(ClearTrouble.holdsData);
+        return;
+      }
       // The copies that photo analysis left behind: each is cleared whole,
       // and only when nothing uses it and nothing wrote to it for a while.
       final nested = entry.nested;
@@ -1247,6 +1259,12 @@ class VolumeService extends ChangeNotifier {
         run._finish(stopped: true, freed: 0);
         return;
       }
+      // Once more, after the programs were read, which takes a moment: it
+      // may have appeared since. The isolate looks a last time.
+      if (mayHoldData()) {
+        run._refuse(ClearTrouble.holdsData);
+        return;
+      }
       final before = await _readDisk();
       run._startDeleting();
       final stopped = await _deleteInIsolate(
@@ -1256,6 +1274,7 @@ class VolumeService extends ChangeNotifier {
           home,
           cleared,
           quietBefore,
+          entry.dataInside,
         ), onExit: progress),
       );
       await _finishDeleting(entry, run, before, stopped: stopped);
@@ -2108,6 +2127,42 @@ String? verifyRoot(String home, String relative) {
     if (facts.ownerUid != uid) return 'owner';
   }
   return null;
+}
+
+/// Whether what [inside] names below the folder [root] is not there, for
+/// certain: every folder on the way to it is a real one, and the one it
+/// would lie in could be listed and has no such name. For what must not be
+/// deleted with a cache, see [VolumeEntry.dataInside].
+///
+/// lstat alone cannot say this. It answers "nothing" for what is missing
+/// and for what it may not look at, and a folder that can be listed but not
+/// entered shows a name that lstat does not find. So the listing decides,
+/// in any case of the letters, as the disk of a Mac takes them. A link or a
+/// file on the way, a folder that may not be listed, and anything at the
+/// place itself, whatever it is, are no such certainty.
+bool isCertainlyAbsent(String root, String inside) {
+  var folder = root;
+  for (final name in inside.split('/')) {
+    final facts = lstatPath('$folder/$name');
+    if (facts == null) {
+      try {
+        final wanted = name.toLowerCase();
+        for (final child in Directory(folder).listSync(followLinks: false)) {
+          final found = child.path.substring(child.path.lastIndexOf('/') + 1);
+          if (found.toLowerCase() == wanted) return false;
+        }
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+    // A real folder leads on. A link means that the place lies elsewhere,
+    // and a file that this is not what anybody expected.
+    if (!facts.isDirectory) return false;
+    folder = '$folder/$name';
+  }
+  // Something stands at the place itself.
+  return false;
 }
 
 /// What [findNested] saw below the fixed folder of a [NestedPattern]:
@@ -3014,16 +3069,21 @@ int _allocatedUnder(
 ///
 /// With [quietBefore], a folder that changed after that second is left
 /// alone: somebody is writing to it again.
+///
+/// With [dataInside], see [VolumeEntry.dataInside], a folder is left alone
+/// as it is unless none of these paths is in it, for certain; and whatever
+/// happens afterwards, nothing at such a path is ever deleted.
 Future<void> clearIsolate(
   (
     SendPort,
     String home,
     List<({String relative, bool removeRoot})> roots,
     int? quietBefore,
+    List<String> dataInside,
   )
   request,
 ) async {
-  final (progress, home, roots, quietBefore) = request;
+  final (progress, home, roots, quietBefore, dataInside) = request;
   final control = ReceivePort();
   progress.send({'port': control.sendPort});
   var stop = false;
@@ -3055,7 +3115,18 @@ Future<void> clearIsolate(
         continue;
       }
     }
-    await state.deleteContents(path, facts);
+    // What is no cache may have appeared in the folder since the service
+    // looked. Then the whole folder stays as it is.
+    if (dataInside.any((inside) => !isCertainlyAbsent(path, inside))) {
+      state.left++;
+      state.reasons.add('unsafe');
+      continue;
+    }
+    await state.deleteContents(
+      path,
+      facts,
+      keep: {for (final inside in dataInside) '$path/$inside'.toLowerCase()},
+    );
     if (root.removeRoot && !stop) {
       state.deleteDirectory(path, facts);
     }
@@ -3233,10 +3304,16 @@ class _DeleteState {
   /// Deletes everything inside [dir], not [dir] itself. A failing file is
   /// counted and left; the rest goes on. What lies directly in [dir] under
   /// one of the names [first] goes before everything else, in that order.
+  ///
+  /// What stands at one of the paths [keep], written in small letters, is
+  /// passed by and counted as left, with everything in it and whatever it
+  /// is, also when it appeared only after the deleting began. The folders it
+  /// lies in then stay with it.
   Future<void> deleteContents(
     String dir,
     StatFacts dirFacts, {
     List<String> first = const [],
+    Set<String> keep = const {},
   }) async {
     // The Go module cache keeps its folders read-only; emptying one needs
     // the write bit, on a folder that is doomed anyway.
@@ -3262,6 +3339,11 @@ class _DeleteState {
       if (stopRequested()) return;
       await _breathe();
       final path = child.path;
+      if (keep.contains(path.toLowerCase())) {
+        left++;
+        reasons.add('unsafe');
+        continue;
+      }
       final facts = lstatPath(path);
       if (facts == null) continue; // Disappeared meanwhile.
       if (facts.isLink) {
@@ -3280,7 +3362,7 @@ class _DeleteState {
           reasons.add('otherVolume');
           continue;
         }
-        await deleteContents(path, facts);
+        await deleteContents(path, facts, keep: keep);
         if (stopRequested()) return;
         deleteDirectory(path, facts);
       } else {

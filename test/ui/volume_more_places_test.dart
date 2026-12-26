@@ -206,9 +206,9 @@ void main() {
         VolumeViewData(measurement: measurement),
       );
       expect(measurement.clearableBytes, 670000000 + 710000000);
-      for (final (id, name) in [
-        ('camoucat', 'Trình duyệt của Camoucat'),
-        ('camoufox', 'Trình duyệt của Camoufox'),
+      for (final (id, name, path) in [
+        ('camoucat', 'Trình duyệt của Camoucat', 'camoucat/browsers'),
+        ('camoufox', 'Trình duyệt của Camoufox', 'camoufox'),
       ]) {
         expect(find.text(name), findsOneWidget, reason: id);
         final row = find.ancestor(
@@ -223,7 +223,7 @@ void main() {
         );
         final subject = asked.cleared.last as FolderSubject;
         expect(subject.entry.id, id);
-        expect(subject.entry.paths, ['Library/Caches/$id']);
+        expect(subject.entry.paths, ['Library/Caches/$path']);
         expect(subject.bytes, measurement.bytes[id]);
       }
       expect(asked.cleared, hasLength(2));
@@ -241,6 +241,47 @@ void main() {
       );
       expect(find.text('Trình duyệt của Camoufox'), findsOneWidget);
       expect(find.text('Trình duyệt của Camoucat'), findsNothing);
+    });
+
+    testWidgets('the row of Camoufox says why it was not cleared when the '
+        'sessions of the paid mode may be in its folder', (tester) async {
+      const words =
+          'Thư mục này có thể còn chứa các phiên trình duyệt mà Camoucat Pro '
+          'lưu lại (trong pro/profiles), là thứ không tải lại được, nên chưa '
+          'dọn gì cả.';
+      await pumpInWindow(
+        tester,
+        dialog(
+          'camoufox',
+          670000000,
+          ClearRun.forTesting(
+            entryId: 'camoufox',
+            phase: ClearPhase.refused,
+            trouble: ClearTrouble.holdsData,
+          ),
+        ),
+      );
+      expect(find.text(words), findsOneWidget);
+      // Refused, so there is nothing to confirm and nothing was deleted.
+      expect(find.text('Xoá hẳn'), findsNothing);
+      expect(find.textContaining('Đã giải phóng'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+
+      // For an entry without such words the refusal says the general thing.
+      await pumpInWindow(
+        tester,
+        dialog(
+          'go-build',
+          670000000,
+          ClearRun.forTesting(
+            entryId: 'go-build',
+            phase: ClearPhase.refused,
+            trouble: ClearTrouble.holdsData,
+          ),
+        ),
+      );
+      expect(find.text(words), findsNothing);
+      expect(find.text(VolumeStrings.unsafePath), findsOneWidget);
     });
 
     testWidgets('each says what clearing costs, and Chrome that it has to be '

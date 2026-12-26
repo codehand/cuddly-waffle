@@ -760,6 +760,9 @@ class _Translations$volume$ja implements Translations$volume$vi {
 	@override String get checkFailed => 'ここを使っているアプリがあるか確認できなかったため、何も消去していません。';
 	@override String get unsafePath => 'フォルダが想定と違うため、何も消去していません。';
 	@override String get unreadableNow => 'macOSがこのフォルダの読み取りを許可していないため、何も消去していません。';
+	@override Map<String, String> get holdsData => {
+		'camoufox': 'このフォルダには、Camoucat Proが保存したブラウザセッション（pro/profiles内）が残っている可能性があり、それらは再ダウンロードできないため、何も消去していません。',
+	};
 	@override String get askingNow => 'brainrotにこのフォルダの読み取りを許可するか、macOSが尋ねています。その質問はほかのウインドウの後ろに隠れていることがあります。答えると、確認を続けます。';
 	@override String get copiesBusy => '消去していません。これらのコピーは使用中か、書き込まれたばかりです。数分後にもう一度お試しください。';
 	@override String clearing({required num n, required Object count, required Object size}) => (_root.$meta.cardinalResolver ?? PluralResolvers.cardinal('ja'))(n,
