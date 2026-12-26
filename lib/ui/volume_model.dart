@@ -45,6 +45,7 @@ class VolumeEntry {
     this.patternSuffix,
     this.perChild = false,
     this.nested,
+    this.downloads,
     this.dataInside = const [],
     this.heldBy = const [],
     this.versions,
@@ -76,6 +77,11 @@ class VolumeEntry {
   /// steps below one fixed folder; see [NestedPattern]. Everything else in
   /// that folder stays.
   final NestedPattern? nested;
+
+  /// The entry is not a folder but the downloads of a tool in one, each a
+  /// folder with a known name; see [DownloadFolders]. Everything else in
+  /// that folder is never counted and never touched.
+  final DownloadFolders? downloads;
 
   /// What some versions of the tool keep inside its cache folder although
   /// it is no cache: each a path below every folder of [paths]. Nobody can
@@ -124,6 +130,53 @@ class VolumeEntry {
   /// The `Library` folders of Unity projects: the only entry whose places
   /// the owner chooses.
   static const String unityId = 'unity-library';
+}
+
+/// What a tool downloads into a folder that is not only a cache: each
+/// download is a folder of its own directly in [parent], called by its kind
+/// and a number, as `chromium-1260`. Only a real folder with exactly such a
+/// name belongs to the entry, and it goes as a whole. Every other name in
+/// [parent] is somebody's data or the tool's own bookkeeping, and is neither
+/// counted nor touched, whatever it is: nobody can list everything that may
+/// ever lie there, so the downloads are listed instead.
+///
+/// Playwright keeps its browsers like this in `ms-playwright`, and beside
+/// them the browser profiles of Playwright MCP and of `playwright-cli`, with
+/// everything their owner is logged in to.
+class DownloadFolders {
+  const DownloadFolders({
+    required this.parent,
+    required this.kinds,
+    required this.marker,
+  });
+
+  /// The fixed folder the downloads lie in, relative to the home folder.
+  final String parent;
+
+  /// What the tool can download, as it begins the name of the folder: each
+  /// kind for itself, never a pattern. A folder of a profile may be called
+  /// by letters, a dash and digits as well.
+  final List<String> kinds;
+
+  /// The file in a download that tells the tool it is complete. It goes
+  /// before everything else of the download: a download that was only
+  /// partly deleted must not pass for one that needs no downloading.
+  final String marker;
+
+  /// Whether [name] is how the tool calls one of its downloads: a kind, a
+  /// dash and the number of the build, `firefox-1589`, or between kind and
+  /// dash the mark of a build that is kept for one older macOS,
+  /// `webkit_mac14_arm64_special-2251`.
+  bool has(String name) {
+    final dash = name.lastIndexOf('-');
+    if (dash <= 0 || !_digits.hasMatch(name.substring(dash + 1))) return false;
+    final kind = name.substring(0, dash);
+    return kinds.contains(_forOneMacOS.firstMatch(kind)?.group(1) ?? kind);
+  }
+
+  static final RegExp _forOneMacOS = RegExp(
+    r'^(.+)_mac[0-9]+(?:\.[0-9]+)?(?:_arm64)?_special$',
+  );
 }
 
 /// Folders that belong to an entry by the shape of their names, a fixed
@@ -483,10 +536,35 @@ const List<VolumeEntry> volumeCatalog = [
     group: VolumeGroup.clearNow,
     paths: ['Library/Developer/Xcode/DerivedData'],
   ),
+  // Not the folder of Playwright as a whole: Playwright MCP and
+  // playwright-cli keep browser profiles in it, with everything their owner
+  // is logged in to, and `playwright install` does not bring those back. So
+  // only what that command downloads belongs to the entry, by the names
+  // Playwright gives its folders: every kind its list of browsers has had
+  // since version 1.0, with dashes written as underscores.
   VolumeEntry(
     id: 'playwright',
     group: VolumeGroup.clearNow,
-    paths: ['Library/Caches/ms-playwright'],
+    downloads: DownloadFolders(
+      parent: 'Library/Caches/ms-playwright',
+      kinds: [
+        'chromium',
+        'chromium_headless_shell',
+        'chromium_tip_of_tree',
+        'chromium_tip_of_tree_headless_shell',
+        'chromium_with_symbols',
+        'firefox',
+        'firefox_asan',
+        'firefox_beta',
+        'firefox_stable',
+        'webkit',
+        'webkit_technology_preview',
+        'ffmpeg',
+        'android',
+        'winldd',
+      ],
+      marker: 'INSTALLATION_COMPLETE',
+    ),
   ),
   // Only the cache: bookmarks, history and passwords of Chrome lie under
   // Application Support. Refused while Chrome runs, which shows only by its

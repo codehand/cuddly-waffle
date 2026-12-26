@@ -213,6 +213,16 @@ void main() {
       'Library/Caches/camoucat/pro/profiles/x/pending/y/cookies.sqlite',
       'Library/Caches/camoucat/config.json',
       'Library/Caches/camoucat/browsers-old/keep',
+      // In the folder of Playwright, beside the browsers it downloaded: the
+      // profiles of Playwright MCP and of playwright-cli, what Playwright
+      // notes for itself, and a name nobody knows.
+      'Library/Caches/ms-playwright/mcp-chrome-profile/Default/Cookies',
+      'Library/Caches/ms-playwright/mcp-chrome-1234567/Default/Cookies',
+      'Library/Caches/ms-playwright/daemon/0a1b2c3d/ud-default-chrome/Cookies',
+      'Library/Caches/ms-playwright/.links/da39a3ee5e6b4b0d3255bfef95601890',
+      'Library/Caches/ms-playwright/chromium-1260-backup/keep',
+      'Library/Caches/ms-playwright/notes-2026/keep',
+      'Library/Caches/ms-playwright-mcp/mcp-chrome-0a1b2c3/Default/Cookies',
       '.cache/puppeteer-extra/keep',
       '.local/bin/tool',
       '.local/share/claude/settings.json',
@@ -245,6 +255,7 @@ void main() {
       // Not the folder but some folders or files in it, or folders that
       // their owner chose: see the tests below.
       if (entry.nested != null ||
+          entry.downloads != null ||
           entry.versions != null ||
           entry.projects != null) {
         continue;
@@ -280,6 +291,38 @@ void main() {
         }
       });
     }
+  });
+
+  test('playwright: the downloads go with every trap in them, the profiles '
+      'and everything else beside them do not change', () async {
+    final folder = '$home/${entryOf('playwright')!.downloads!.parent}';
+    // Before a browser is downloaded: afterwards the world must look like
+    // this again, the profiles in the folder included.
+    final before = snapshot(const []);
+    expect(
+      before,
+      contains('ms-playwright/mcp-chrome-profile/Default/Cookies'),
+    );
+    expect(before, contains('ud-default-chrome/Cookies'));
+
+    final downloads = [
+      '$folder/chromium-1260',
+      '$folder/chromium_headless_shell-1260',
+      '$folder/webkit_mac14_arm64_special-2251',
+    ];
+    for (final download in downloads) {
+      setTraps(download);
+      put('$download/INSTALLATION_COMPLETE', '');
+    }
+    expect(snapshot(const []), isNot(before));
+
+    final run = await clear('playwright');
+    expect(run.phase, ClearPhase.done, reason: '${run.trouble} ${run.usedBy}');
+    expect(run.leftBehind, 0, reason: '${run.leftReasons}');
+    for (final download in downloads) {
+      expect(Directory(download).existsSync(), isFalse, reason: download);
+    }
+    expect(snapshot(const []), before);
   });
 
   test('photo analysis: the unfinished copy goes with every trap in it, the '

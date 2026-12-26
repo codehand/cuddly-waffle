@@ -145,6 +145,9 @@ abstract final class VolumeStrings {
       for (final path in entry.paths) '~/$path',
       if (entry.patternParent != null)
         '~/${entry.patternParent}/*${entry.patternSuffix}',
+      // The folder the downloads lie in. Which of its folders are downloads
+      // is more than a pattern can say; the words of the entry say it.
+      if (entry.downloads case final downloads?) '~/${downloads.parent}',
       if (entry.nested case final nested?) '~/${nested.root}/${nested.shown}',
       if (entry.versions case final versions?) '~/${versions.folder}',
       ...?entry.outside?.roots,

@@ -621,7 +621,7 @@ volume:
     android-avd: These are the Android emulators and the data in them. To delete the ones you don't use, open Device Manager in Android Studio.
     codex-runtimes: These are runtimes that tools have downloaded; the tools download them again when needed.
     codebase-memory: This is the index of source code that codebase-memory has made; without it, the tool has to index everything again.
-    playwright: Safe to delete, but before the next test run you have to download the browsers again with “npx playwright install”.
+    playwright: Safe to delete, but before the next test run you have to download the browsers again with “npx playwright install”. Only the browsers and tools that Playwright downloaded are deleted; everything else in this folder stays, such as the browser profiles of Playwright MCP, which hold your logins.
     photo-analysis: Only the unfinished copies of models that macOS photo analysis left behind are deleted; they hold no photos or documents. Finished models stay, and so does any copy that is in use or was written a moment ago.
     simulators: These are the iOS simulators and the data in them. To delete the ones you don't use, open Xcode; “xcrun simctl delete unavailable” only deletes those that your Xcode no longer supports.
     docker: A deleted image has to be built or pulled again when you need it.

@@ -672,7 +672,7 @@ volume:
     android-avd: Là các máy ảo Android cùng dữ liệu trong đó. Xoá máy không dùng trong Android Studio, mục Device Manager.
     codex-runtimes: Là runtime các công cụ đã tải; chúng tải lại khi cần đến.
     codebase-memory: Là chỉ mục mã nguồn của công cụ codebase-memory; xoá thì nó phải lập chỉ mục lại từ đầu.
-    playwright: Xoá an toàn, nhưng trước lần chạy test sau bạn phải chạy "npx playwright install" để tải lại trình duyệt.
+    playwright: Xoá an toàn, nhưng trước lần chạy test sau bạn phải chạy "npx playwright install" để tải lại trình duyệt. Chỉ xoá những trình duyệt và công cụ mà Playwright đã tải về; mọi thứ khác trong thư mục này được giữ nguyên, chẳng hạn hồ sơ trình duyệt của Playwright MCP, nơi lưu các phiên đăng nhập của bạn.
     photo-analysis: Chỉ xoá những bản sao model mà phần phân tích ảnh của macOS tạo dở rồi bỏ lại; trong đó không có ảnh hay tài liệu nào. Model đã hoàn tất được giữ nguyên, và bản sao nào đang được dùng hoặc vừa được ghi thì để lại.
     simulators: Là các máy ảo iOS cùng dữ liệu trong đó. Xoá máy không dùng trong Xcode; lệnh "xcrun simctl delete unavailable" chỉ xoá những máy mà bản Xcode này không còn hỗ trợ.
     docker: Image đã xoá thì phải build hay pull lại khi cần.

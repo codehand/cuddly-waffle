@@ -273,7 +273,7 @@ const List<String> untranslated = [
   'Camoufox', 'Claude Code', 'claude', 'npx puppeteer browsers install',
   'python3 -m camoufox fetch', 'npx camoufox-js fetch', 'camoufox-js',
   'Python', 'Camoucat', 'camoucat', 'python3 -m camoucat fetch',
-  'npx camoucat fetch', 'Camoucat Pro', 'pro/profiles', //
+  'npx camoucat fetch', 'Camoucat Pro', 'pro/profiles', 'Playwright MCP', //
   // Unity, the folders of its projects and the file that says one is open
   'Unity', 'Library', 'Assets', 'Packages', 'ProjectSettings', 'UserSettings',
   'Build', 'Temp/UnityLockfile', '~/Library', //
@@ -295,6 +295,7 @@ final List<String> madeUpNames = [
     if (entry.patternParent != null)
       '~/${entry.patternParent}/*${entry.patternSuffix}',
     if (entry.nested case final nested?) '~/${nested.root}/${nested.shown}',
+    if (entry.downloads case final downloads?) '~/${downloads.parent}',
     if (entry.versions case final versions?) '~/${versions.folder}',
     ...?entry.outside?.roots,
   ],
