@@ -1040,6 +1040,283 @@ void main() {
         }
       }
     });
+
+    // Issue #12. Where macOS does not let the app look into the folders,
+    // the advice cannot go away by itself, so its owner can hide it.
+    final day = DateTime(2026, 12, 27, 9, 0);
+
+    /// A Mac as nearly every one is: the folders of the models are there,
+    /// and macOS does not let the app look into them.
+    (Directory, Directory) closedModels() {
+      final home = tempHome();
+      final slash = tempHome();
+      for (final folder in foldersIn(slash)) {
+        fileOf('$folder/purpose_auto/1a2b.asset/AssetData/model.bin');
+        Process.runSync('/bin/chmod', ['000', folder]);
+      }
+      return (home, slash);
+    }
+
+    /// The app on that Mac, [after] its first start.
+    VolumeService appOn(
+      (Directory, Directory) mac, {
+      Duration after = Duration.zero,
+      int? macOS = 15,
+    }) => serviceOf(
+      mac.$1,
+      outside: mac.$2.path,
+      macOS: macOS,
+      now: () => day.add(after),
+    );
+
+    /// What the app has stored, once its writing is through.
+    Future<Map<String, dynamic>> storedOn((Directory, Directory) mac) async {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      return jsonDecode(
+            File('${mac.$1.path}/.volume-store/volume.json').readAsStringSync(),
+          )
+          as Map<String, dynamic>;
+    }
+
+    test('its owner can hide the advice, and it stays hidden when the app '
+        'is started again', () async {
+      final mac = closedModels();
+      final entry = entryOf(models)!;
+      final service = appOn(mac);
+      await measured(service);
+      expect(service.measurement!.shown(VolumeGroup.advice), [entry]);
+      expect(service.measurement!.hiddenAdvice, isEmpty);
+      expect((await storedOn(mac)).containsKey('hidden'), isFalse);
+
+      var told = 0;
+      service.addListener(() => told++);
+      service.hideAdvice(models);
+      expect(told, 1, reason: 'the tab is told at once');
+      expect(service.measurement!.shown(VolumeGroup.advice), isEmpty);
+      expect(service.measurement!.hiddenAdvice, [entry]);
+      // Hidden, not forgotten: it is still there and still closed.
+      expect(service.measurement!.unreadable, {models});
+      expect(service.measurement!.clearableBytes, 0);
+      service.hideAdvice(models);
+      expect(told, 1, reason: 'hidden is hidden');
+      var stored = await storedOn(mac);
+      expect(stored['hidden'], [models]);
+      expect(stored['unreadable'], [models]);
+
+      // Measuring again does not bring it back.
+      service.remeasure();
+      await idle(service);
+      expect(service.measurement!.shown(VolumeGroup.advice), isEmpty);
+      expect(service.measurement!.hiddenAdvice, [entry]);
+      stored = await storedOn(mac);
+      expect(stored['hidden'], [models]);
+      service.closeTab();
+
+      // Neither does a new start of the app: a few minutes later, when the
+      // tab shows what is stored, and hours later, when it measures anew.
+      for (final after in const [Duration(minutes: 10), Duration(hours: 5)]) {
+        final again = appOn(mac, after: after);
+        await measured(again);
+        final measurement = again.measurement!;
+        expect(measurement.hidden, {models}, reason: '$after');
+        expect(
+          measurement.shown(VolumeGroup.advice),
+          isEmpty,
+          reason: '$after',
+        );
+        expect(measurement.hiddenAdvice, [entry], reason: '$after');
+        expect(measurement.unreadable, {models}, reason: '$after');
+        expect((await storedOn(mac))['hidden'], [models], reason: '$after');
+        again.closeTab();
+      }
+
+      // On a macOS without the switch there is nothing to hide or to bring
+      // back, as there is nothing to advise.
+      final later = appOn(mac, after: const Duration(hours: 6), macOS: 27);
+      await measured(later);
+      expect(later.measurement!.shown(VolumeGroup.advice), isEmpty);
+      expect(later.measurement!.hiddenAdvice, isEmpty);
+
+      // Nothing of macOS was touched by any of it.
+      for (final folder in foldersIn(mac.$2)) {
+        Process.runSync('/bin/chmod', ['755', folder]);
+        expect(
+          File(
+            '$folder/purpose_auto/1a2b.asset/AssetData/model.bin',
+          ).existsSync(),
+          isTrue,
+        );
+      }
+    });
+
+    test('hidden advice can be brought back, and that holds after a new '
+        'start as well', () async {
+      final mac = closedModels();
+      final entry = entryOf(models)!;
+      final service = appOn(mac);
+      await measured(service);
+      service.hideAdvice(models);
+      expect((await storedOn(mac))['hidden'], [models]);
+
+      var told = 0;
+      service.addListener(() => told++);
+      service.showAdvice(models);
+      expect(told, 1);
+      expect(service.measurement!.hidden, isEmpty);
+      expect(service.measurement!.shown(VolumeGroup.advice), [entry]);
+      expect(service.measurement!.hiddenAdvice, isEmpty);
+      service.showAdvice(models);
+      expect(told, 1, reason: 'shown is shown');
+      final stored = await storedOn(mac);
+      expect(
+        stored.containsKey('hidden'),
+        isFalse,
+        reason: 'written as before there was anything to hide',
+      );
+      expect(stored['unreadable'], [models]);
+      service.closeTab();
+
+      final again = appOn(mac, after: const Duration(minutes: 10));
+      await measured(again);
+      expect(again.measurement!.shown(VolumeGroup.advice), [entry]);
+      expect(again.measurement!.hiddenAdvice, isEmpty);
+    });
+
+    test('deleting everything the app has recorded brings hidden advice '
+        'back, in this run of the app and in the next', () async {
+      final mac = closedModels();
+      final entry = entryOf(models)!;
+      final service = appOn(mac);
+      await measured(service);
+      service.hideAdvice(models);
+      expect((await storedOn(mac))['hidden'], [models]);
+      final file = File('${mac.$1.path}/.volume-store/volume.json');
+
+      await service.deleteRecorded();
+      expect(file.existsSync(), isFalse);
+      expect(service.measurement, isNull);
+
+      for (final next in [service, appOn(mac)]) {
+        await measured(next);
+        expect(next.measurement!.hidden, isEmpty);
+        expect(next.measurement!.shown(VolumeGroup.advice), [entry]);
+        expect(next.measurement!.hiddenAdvice, isEmpty);
+        next.closeTab();
+      }
+      expect((await storedOn(mac)).containsKey('hidden'), isFalse);
+
+      // Hidden and deleted in one breath: the file must not come back with
+      // the choice in it.
+      await measured(service);
+      service.hideAdvice(models);
+      await service.deleteRecorded();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(file.existsSync(), isFalse);
+      final fresh = appOn(mac);
+      await measured(fresh);
+      expect(fresh.measurement!.shown(VolumeGroup.advice), [entry]);
+
+      // Deleting records never deletes anything else.
+      for (final folder in foldersIn(mac.$2)) {
+        expect(Directory(folder).existsSync(), isTrue);
+      }
+    });
+
+    test('a stored file from before there was anything to hide still loads, '
+        'and a damaged value in it hides nothing', () async {
+      final mac = closedModels();
+      final entry = entryOf(models)!;
+      final file = File('${mac.$1.path}/.volume-store/volume.json')
+        ..createSync(recursive: true);
+      // As the version before wrote it, five minutes ago, with the size of
+      // a cache that is not there: only reading the file can know it.
+      final at = day.subtract(const Duration(minutes: 5));
+      final before = <String, Object?>{
+        'at': at.millisecondsSinceEpoch,
+        'diskTotal': 1000,
+        'diskFree': 500,
+        'entries': {'go-build': 21400000000},
+        'unreadable': [models],
+      };
+      for (final stored in [
+        before,
+        {...before, 'hidden': null},
+        {...before, 'hidden': true},
+        {...before, 'hidden': models},
+        {
+          ...before,
+          'hidden': {models: true},
+        },
+        {
+          ...before,
+          'hidden': ['go-build', 7, null, 'nope'],
+        },
+      ]) {
+        file.writeAsStringSync(jsonEncode(stored));
+        final service = appOn(mac);
+        await measured(service);
+        final reason = jsonEncode(stored['hidden']);
+        final measurement = service.measurement!;
+        expect(measurement.at, at, reason: reason);
+        expect(measurement.bytes['go-build'], 21400000000, reason: reason);
+        expect(measurement.hidden, isEmpty, reason: reason);
+        expect(measurement.shown(VolumeGroup.advice), [entry], reason: reason);
+        expect(measurement.hiddenAdvice, isEmpty, reason: reason);
+        service.closeTab();
+        // Let its writing end before the file is written for the next one.
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+
+      // And the value as the app writes it is read.
+      file.writeAsStringSync(
+        jsonEncode({
+          ...before,
+          'hidden': [models],
+        }),
+      );
+      final service = appOn(mac);
+      await measured(service);
+      expect(service.measurement!.at, at);
+      expect(service.measurement!.shown(VolumeGroup.advice), isEmpty);
+      expect(service.measurement!.hiddenAdvice, [entry]);
+    });
+
+    test('nothing but advice can be hidden, and nothing before the tab has '
+        'anything to show', () async {
+      final mac = closedModels();
+      fileOf('${mac.$1.path}/Library/Caches/go-build/a.bin');
+      final service = appOn(mac);
+
+      // Before anything was measured or loaded there is no advice to hide.
+      service.hideAdvice(models);
+      service.showAdvice(models);
+      expect(service.measurement, isNull);
+      expect(
+        File('${mac.$1.path}/.volume-store/volume.json').existsSync(),
+        isFalse,
+      );
+
+      await measured(service);
+      for (final id in [
+        for (final entry in volumeCatalog)
+          if (entry.group != VolumeGroup.advice) entry.id,
+        'nope',
+        '',
+      ]) {
+        expect(() => service.hideAdvice(id), throwsArgumentError, reason: id);
+        expect(() => service.showAdvice(id), throwsArgumentError, reason: id);
+      }
+      expect(service.measurement!.hidden, isEmpty);
+      expect((await storedOn(mac)).containsKey('hidden'), isFalse);
+      // The one that can be: every entry that is advice.
+      expect(
+        [
+          for (final entry in volumeCatalog)
+            if (entry.group == VolumeGroup.advice) entry.id,
+        ],
+        [models],
+      );
+    });
   });
 
   group('a cache that may not be listed is not an empty one', () {

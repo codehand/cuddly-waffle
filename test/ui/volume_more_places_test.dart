@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,6 +31,9 @@ const String modelsName = 'Model của Apple Intelligence';
 const String adviceTitle = 'Chỉ macOS dọn được';
 const String openInFinder = 'Mở trong Finder';
 const String openSettings = 'Mở Cài đặt hệ thống';
+const String hideNote = 'Ẩn ghi chú này';
+const String noteHidden = 'Ghi chú về Apple Intelligence đang được ẩn.';
+const String showAgain = 'Hiện lại';
 
 /// What the view was asked to do, in the order of the presses.
 class Asked {
@@ -35,6 +41,10 @@ class Asked {
   final List<String> revealed = [];
   final List<(String, LargeFolder)> folders = [];
   int settings = 0;
+
+  /// The advice that was to be hidden, and to be shown again.
+  final List<String> hidden = [];
+  final List<String> shownAgain = [];
 }
 
 Future<Asked> pumpView(
@@ -53,6 +63,8 @@ Future<Asked> pumpView(
       onReveal: asked.revealed.add,
       onRevealFolder: (id, folder) => asked.folders.add((id, folder)),
       onOpenSettings: () => asked.settings++,
+      onHideAdvice: asked.hidden.add,
+      onShowAdvice: asked.shownAgain.add,
       // And where the line below both groups can open the folder chooser.
       onAddFolder: () {},
     ),
@@ -90,6 +102,11 @@ const String numberMayStay =
 /// A size in the column of sizes, which is drawn digit by digit.
 Finder sizeText(String size) => find.byWidgetPredicate(
   (widget) => widget is TabularText && widget.text == size,
+);
+
+/// A text that a screen reader says as [label] instead of what it shows.
+Finder spokenAs(String label) => find.byWidgetPredicate(
+  (widget) => widget is Text && widget.semanticsLabel == label,
 );
 
 Future<void> scrollToEnd(WidgetTester tester) async {
@@ -607,19 +624,28 @@ void main() {
         );
         await expectGolden('volume_advice_$width');
 
-        // One button, and it only opens System Settings.
+        // Two buttons: one only opens System Settings, the other hides the
+        // card. Neither clears or opens anything.
         final card = find.ancestor(
           of: find.text(modelsName),
           matching: find.byType(Column),
         );
         expect(
           find.descendant(of: card.first, matching: find.byType(TextButton)),
+          findsNWidgets(2),
+        );
+        expect(
+          find.descendant(
+            of: card.first,
+            matching: find.widgetWithText(TextButton, hideNote),
+          ),
           findsOneWidget,
         );
         await tester.tap(find.widgetWithText(TextButton, openSettings));
         expect(asked.settings, 1);
         expect(asked.cleared, isEmpty);
         expect(asked.revealed, isEmpty);
+        expect(asked.hidden, isEmpty);
         await tester.pumpWidget(const SizedBox());
       }
     });
@@ -680,15 +706,24 @@ void main() {
         expect(find.textContaining('Đo lại"'), findsNothing);
         await expectGolden('volume_advice_unmeasured_$width');
 
-        // One button, and it only opens System Settings.
+        // Two buttons: one only opens System Settings, the other hides the
+        // card. Neither clears or opens anything.
         expect(
           find.descendant(of: card.first, matching: find.byType(TextButton)),
+          findsNWidgets(2),
+        );
+        expect(
+          find.descendant(
+            of: card.first,
+            matching: find.widgetWithText(TextButton, hideNote),
+          ),
           findsOneWidget,
         );
         await tester.tap(find.widgetWithText(TextButton, openSettings));
         expect(asked.settings, 1);
         expect(asked.cleared, isEmpty);
         expect(asked.revealed, isEmpty);
+        expect(asked.hidden, isEmpty);
         await tester.pumpWidget(const SizedBox());
       }
     });
@@ -725,6 +760,246 @@ void main() {
           await tester.pumpWidget(const SizedBox());
         }
       }
+    });
+
+    goldenTest('its owner can hide it with the last button of the card, and '
+        'one line then stands in its place and brings it back', (tester) async {
+      for (final width in [1000, 700]) {
+        // Without a size, as on nearly every Mac, and with one.
+        for (final data in [withUnmeasuredModels(), withModels()]) {
+          final asked = await pumpView(
+            tester,
+            data,
+            size: Size(width.toDouble(), 700),
+          );
+          await scrollToEnd(tester);
+          final hide = find.widgetWithText(TextButton, hideNote);
+          expect(hide, findsOneWidget);
+          // Below everything the card says, never beside its name.
+          expect(
+            tester.getRect(hide).top,
+            greaterThanOrEqualTo(tester.getRect(find.text(advice)).bottom),
+          );
+          expect(tester.getRect(hide).right, lessThan(width));
+          expect(
+            spokenAs('Ẩn ghi chú về Apple Intelligence'),
+            findsOneWidget,
+            reason: 'a screen reader hears what is hidden',
+          );
+          await tester.ensureVisible(hide);
+          await tester.tap(hide);
+          expect(asked.hidden, [models]);
+          expect(asked.shownAgain, isEmpty);
+          expect(asked.settings, 0);
+          expect(asked.cleared, isEmpty);
+          await tester.pumpWidget(const SizedBox());
+        }
+
+        final hidden = sampleMeasurement();
+        hidden.unreadable.add(models);
+        hidden.hidden.add(models);
+        final asked = await pumpView(
+          tester,
+          VolumeViewData(measurement: hidden),
+          size: Size(width.toDouble(), 700),
+        );
+        // Nothing of it in what can be cleared, as before.
+        expect(
+          find.text(
+            VolumeStrings.diskClearable(sampleMeasurement().clearableBytes),
+          ),
+          findsOneWidget,
+        );
+        await scrollToEnd(tester);
+        for (final gone in [adviceTitle, modelsName, unmeasured, advice]) {
+          expect(find.text(gone), findsNothing, reason: gone);
+        }
+        expect(find.text(openSettings), findsNothing);
+        expect(find.text(hideNote), findsNothing);
+        expect(
+          find.textContaining('com_apple_MobileAsset_UAF_FM_GenerativeModels'),
+          findsNothing,
+        );
+        // One line, last in the tab, below the line about Unity projects.
+        expect(find.text(noteHidden), findsOneWidget);
+        expect(
+          tester.getRect(find.text(noteHidden)).top,
+          greaterThan(
+            tester.getRect(find.text(VolumeStrings.unityOffer)).bottom,
+          ),
+        );
+        final show = find.widgetWithText(TextButton, showAgain);
+        expect(show, findsOneWidget);
+        expect(tester.getRect(show).right, lessThan(width));
+        expect(
+          spokenAs('Hiện lại ghi chú về Apple Intelligence'),
+          findsOneWidget,
+        );
+        await expectGolden('volume_advice_hidden_$width');
+
+        await tester.tap(show);
+        expect(asked.shownAgain, [models]);
+        expect(asked.hidden, isEmpty);
+        expect(asked.settings, 0);
+        expect(asked.cleared, isEmpty);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('a hidden note is not offered again where there is nothing '
+        'to say, and with a size it is hidden like the one without', (
+      tester,
+    ) async {
+      final without = sampleMeasurement();
+      without.hidden.add(models);
+      final tooFew = sampleMeasurement();
+      tooFew.bytes[models] = adviceThreshold - 1;
+      tooFew.hidden.add(models);
+      for (final measurement in [without, tooFew]) {
+        await pumpView(tester, VolumeViewData(measurement: measurement));
+        await scrollToEnd(tester);
+        expect(find.text(adviceTitle), findsNothing);
+        expect(find.text(noteHidden), findsNothing);
+        expect(find.text(showAgain), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      }
+      final measured = sampleMeasurement();
+      measured.bytes[models] = 9700000000;
+      measured.hidden.add(models);
+      await pumpView(tester, VolumeViewData(measurement: measured));
+      await scrollToEnd(tester);
+      expect(find.text(adviceTitle), findsNothing);
+      expect(sizeText('≈9,7 GB'), findsNothing);
+      expect(find.text(noteHidden), findsOneWidget);
+    });
+
+    testWidgets('in every language the button that hides the note and the '
+        'line that brings it back fit, also in the narrow window', (
+      tester,
+    ) async {
+      addTearDown(() => Language.instance.reset());
+      for (final language in UiLanguage.values) {
+        Language.instance.reset(language);
+        for (final width in [1000, 700]) {
+          final reason = '${language.name} at $width';
+          await pumpView(
+            tester,
+            withUnmeasuredModels(),
+            size: Size(width.toDouble(), 700),
+          );
+          await scrollToEnd(tester);
+          final hide = find.widgetWithText(
+            TextButton,
+            VolumeStrings.appleIntelligenceHide,
+          );
+          expect(hide, findsOneWidget, reason: reason);
+          expect(tester.getRect(hide).right, lessThan(width), reason: reason);
+          await tester.pumpWidget(const SizedBox());
+
+          final hidden = sampleMeasurement();
+          hidden.unreadable.add(models);
+          hidden.hidden.add(models);
+          await pumpView(
+            tester,
+            VolumeViewData(measurement: hidden),
+            size: Size(width.toDouble(), 700),
+          );
+          await scrollToEnd(tester);
+          final line = find.text(VolumeStrings.appleIntelligenceHidden);
+          expect(line, findsOneWidget, reason: reason);
+          final show = find.widgetWithText(
+            TextButton,
+            VolumeStrings.appleIntelligenceShow,
+          );
+          expect(tester.getRect(show).right, lessThan(width), reason: reason);
+          // The line ends before its button begins.
+          expect(
+            tester.getRect(line).right,
+            lessThanOrEqualTo(tester.getRect(show).left),
+            reason: reason,
+          );
+          await tester.pumpWidget(const SizedBox());
+        }
+      }
+    });
+
+    testWidgets('in the tab of the app: the button hides the note at once '
+        'and for the next start, and the line brings it back', (tester) async {
+      addTearDown(() {
+        VolumeService.useForTesting(null);
+        BackgroundTabs.current = BackgroundTab.running;
+      });
+      final home = Directory.systemTemp.createTempSync('volume_hidden_home');
+      addTearDown(() => home.deleteSync(recursive: true));
+      final store = Directory('${home.path}/store')..createSync();
+      final file = File('${store.path}/volume.json');
+      // As on a Mac where the app may not look into the folders.
+      final stored = sampleMeasurement();
+      stored.unreadable.add(models);
+      file.writeAsStringSync(jsonEncode(stored.toJson()));
+      Map<String, dynamic> storedNow() =>
+          jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+
+      /// The app, started on what is stored.
+      Future<VolumeService> start() async {
+        final service = VolumeService.forTesting(
+          home: home.path,
+          macOS: 15,
+          open: (_) async {},
+          folder: store,
+          now: () => DateTime(2026, 12, 23, 15, 20),
+          df: () async => null,
+          docker: () async => null,
+          lsof: () async => const [],
+          processes: (_) async => const [],
+        );
+        addTearDown(service.closeTab);
+        VolumeService.useForTesting(service);
+        BackgroundTabs.current = BackgroundTab.volume;
+        await pumpInWindow(tester, const BackgroundTabs());
+        await scrollToEnd(tester);
+        return service;
+      }
+
+      var service = await start();
+      expect(find.text(adviceTitle), findsOneWidget);
+      expect(find.text(unmeasured), findsOneWidget);
+      expect(find.text(noteHidden), findsNothing);
+
+      final hide = find.widgetWithText(TextButton, hideNote);
+      await tester.ensureVisible(hide);
+      await tester.tap(hide);
+      await tester.pumpAndSettle();
+      expect(find.text(adviceTitle), findsNothing);
+      expect(find.text(unmeasured), findsNothing);
+      expect(find.text(openSettings), findsNothing);
+      expect(find.text(noteHidden), findsOneWidget);
+      expect(service.measurement!.hidden, {models});
+      expect(storedNow()['hidden'], [models]);
+      expect(storedNow()['unreadable'], [models]);
+
+      // The app is started again: still hidden, and the line is there.
+      await tester.pumpWidget(const SizedBox());
+      service = await start();
+      expect(find.text(adviceTitle), findsNothing);
+      expect(find.text(noteHidden), findsOneWidget);
+
+      final show = find.widgetWithText(TextButton, showAgain);
+      await tester.ensureVisible(show);
+      await tester.tap(show);
+      await tester.pumpAndSettle();
+      expect(find.text(adviceTitle), findsOneWidget);
+      expect(find.text(unmeasured), findsOneWidget);
+      expect(find.text(noteHidden), findsNothing);
+      expect(service.measurement!.hidden, isEmpty);
+      expect(storedNow().containsKey('hidden'), isFalse);
+
+      // And after one more start it is still back.
+      await tester.pumpWidget(const SizedBox());
+      service = await start();
+      expect(find.text(adviceTitle), findsOneWidget);
+      expect(find.text(noteHidden), findsNothing);
+      expect(service.measurement!.hidden, isEmpty);
     });
 
     testWidgets('is not there for a few megabytes, and not without the '

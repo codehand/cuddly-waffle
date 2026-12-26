@@ -806,6 +806,13 @@ volume:
   appleIntelligenceAdvice: Không dùng Apple Intelligence? Tắt trong {systemSettings} › {pane}. Khi đó các tính năng cần đến nó, như "{writingTools}" và Image Playground, sẽ ngừng hoạt động.
   # Instead of a size, where macOS does not let the app look into the folders of the models. It has to stay true after Apple Intelligence was turned off
   appleIntelligenceUnmeasured: macOS không cho brainrot xem bên trong các thư mục này, nên không biết model của Apple Intelligence đang chiếm bao nhiêu. Khi Apple Intelligence đang bật, chúng thường chiếm vài GB; khi đã tắt, macOS tự xoá chúng lúc cần chỗ trống.
+  # The button on the note about Apple Intelligence that puts it away, and what a screen reader says of it. The app cannot see whether Apple Intelligence was turned off
+  appleIntelligenceHide: Ẩn ghi chú này
+  appleIntelligenceHideLabel: Ẩn ghi chú về Apple Intelligence
+  # The one line that stands for the hidden note, with the button that brings it back
+  appleIntelligenceHidden: Ghi chú về Apple Intelligence đang được ẩn.
+  appleIntelligenceShow: Hiện lại
+  appleIntelligenceShowLabel: Hiện lại ghi chú về Apple Intelligence
   # In the opened row of a folder that could not be read and is in no container of another program
   unreadableFolder: brainrot không đọc được thư mục này, nên chưa biết ở đây có bao nhiêu.
   # The Library folders of Unity projects, which are looked for in folders

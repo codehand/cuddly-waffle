@@ -629,7 +629,8 @@ bool hasAppleIntelligenceSwitch(int? major) =>
     major != null && major >= 15 && major < 27;
 
 /// One measuring of the disk: when, the volume, and the bytes of every entry
-/// that exists. Only ids and sizes, never a file name.
+/// that exists. Only ids and sizes, never a file name. With it goes which
+/// advice its owner chose not to see, again as ids only.
 class VolumeMeasurement {
   VolumeMeasurement({
     this.at,
@@ -638,10 +639,12 @@ class VolumeMeasurement {
     Map<String, int>? bytes,
     Set<String>? unreadable,
     Set<String>? unanswered,
+    Set<String>? hidden,
     this.docker,
   }) : bytes = bytes ?? {},
        unreadable = unreadable ?? {},
-       unanswered = unanswered ?? {};
+       unanswered = unanswered ?? {},
+       hidden = hidden ?? {};
 
   /// Throws on a damaged file; the caller treats that as never measured.
   factory VolumeMeasurement.fromJson(Map<String, dynamic> json) =>
@@ -666,6 +669,7 @@ class VolumeMeasurement {
           for (final id in json['unanswered'] as List<dynamic>? ?? const [])
             if (id is String && entryOf(id) != null) id,
         },
+        hidden: hiddenIn(json['hidden']),
         docker: json['docker'] == null
             ? null
             : DockerUsage.fromJson(json['docker'] as Map<String, dynamic>),
@@ -700,6 +704,18 @@ class VolumeMeasurement {
   /// however fresh the rest is, also in a later run of the app.
   final Set<String> unanswered;
 
+  /// The ids of the advice that its owner chose not to see any more. Where
+  /// macOS does not let the app look into the folders of the models, the
+  /// advice about Apple Intelligence cannot go away by itself: the folders
+  /// are there whether the switch is on or off. Whoever turned it off, or
+  /// has read enough, hides it.
+  ///
+  /// A choice, and no measuring. It is kept here all the same, so that it
+  /// is stored with the measurement and "Xoá toàn bộ dữ liệu", which removes
+  /// that, brings the advice back. Only advice is ever hidden, see
+  /// [isHidden].
+  final Set<String> hidden;
+
   DockerUsage? docker;
 
   int get diskUsed => diskTotal - diskFree;
@@ -732,11 +748,28 @@ class VolumeMeasurement {
   /// Whether the folder of [entry] could not be read when it was measured.
   bool isUnreadable(VolumeEntry entry) => unreadable.contains(entry.id);
 
+  /// Whether the owner hid [entry]. Only advice can be hidden, whatever
+  /// [hidden] holds: a place that can be cleared, or that its owner should
+  /// look at, is always shown.
+  bool isHidden(VolumeEntry entry) =>
+      entry.group == VolumeGroup.advice && hidden.contains(entry.id);
+
+  /// The advice that would stand in the tab had its owner not hidden it,
+  /// so that the tab can offer to bring it back. Advice that there is no
+  /// reason for is not among it: about that nothing is said at all.
+  List<VolumeEntry> get hiddenAdvice => [
+    for (final entry in volumeCatalog)
+      if (isHidden(entry) &&
+          (isUnreadable(entry) || _weightOf(entry) >= adviceThreshold))
+        entry,
+  ];
+
   /// The rows of one group, largest first, leaving out what does not exist
   /// or is smaller than [shownThreshold], and for [VolumeGroup.advice] than
-  /// [adviceThreshold]. What could not be read comes before them: nobody
-  /// knows its size, and it may be the largest. The `Library` folders of
-  /// Unity projects are not among them: the view adds one row per project.
+  /// [adviceThreshold], and the advice that its owner hid. What could not be
+  /// read comes before them: nobody knows its size, and it may be the
+  /// largest. The `Library` folders of Unity projects are not among them:
+  /// the view adds one row per project.
   List<VolumeEntry> shown(VolumeGroup group) {
     final atLeast = group == VolumeGroup.advice
         ? adviceThreshold
@@ -746,6 +779,7 @@ class VolumeMeasurement {
         // The projects of Unity have a row each; the entry itself has none.
         if (entry.group == group &&
             entry.projects == null &&
+            !isHidden(entry) &&
             (isUnreadable(entry) || _weightOf(entry) >= atLeast))
           entry,
     ]..sort((a, b) {
@@ -762,9 +796,22 @@ class VolumeMeasurement {
     'entries': bytes,
     if (unreadable.isNotEmpty) 'unreadable': unreadable.toList()..sort(),
     if (unanswered.isNotEmpty) 'unanswered': unanswered.toList()..sort(),
+    if (hidden.isNotEmpty) 'hidden': hidden.toList()..sort(),
     if (docker case final docker?) 'docker': docker.toJson(),
   };
 }
+
+/// Which advice a stored file says its owner hid, from what stands under
+/// `hidden` there: a list with the ids of advice. A file from before there
+/// was such a choice has none. A value that is anything else is damaged,
+/// and so is an id in it that names no advice. Each then counts as not
+/// hidden: the advice is shown again, which loses nothing, and the rest of
+/// the file is read as it is.
+Set<String> hiddenIn(Object? stored) => {
+  if (stored is List)
+    for (final id in stored)
+      if (id is String && entryOf(id)?.group == VolumeGroup.advice) id,
+};
 
 /// Total size and free space of the volume [path] lies on, from `df -k`.
 /// Null when the answer makes no sense.

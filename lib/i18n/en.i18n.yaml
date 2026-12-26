@@ -764,6 +764,11 @@ volume:
     other: Show {count} more folders, {size}
   appleIntelligenceAdvice: Not using Apple Intelligence? Turn it off in {systemSettings} › {pane}. Features that need it, such as “{writingTools}” and Image Playground, will then stop working.
   appleIntelligenceUnmeasured: macOS doesn't let brainrot look into these folders, so it can't tell how much the models of Apple Intelligence take up. While Apple Intelligence is on, that is usually several gigabytes; once it is off, macOS removes them by itself when it needs the space.
+  appleIntelligenceHide: Hide this note
+  appleIntelligenceHideLabel: Hide the note about Apple Intelligence
+  appleIntelligenceHidden: The note about Apple Intelligence is hidden.
+  appleIntelligenceShow: Show again
+  appleIntelligenceShowLabel: Show the note about Apple Intelligence again
   unreadableFolder: brainrot couldn't read this folder, so its size is unknown.
   unityRow: Library of Unity project {name}
   unityOffer: Have Unity projects? Choose the folders they are in to clear the Library folder of each project.

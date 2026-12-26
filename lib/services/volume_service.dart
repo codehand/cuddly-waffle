@@ -1533,6 +1533,35 @@ class VolumeService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Puts the advice with [id] away: its owner does not want to see it any
+  /// more. The app cannot always tell by itself when advice has been
+  /// followed, see [VolumeMeasurement.hidden]. It stays hidden after the
+  /// app was started again, until [showAdvice] brings it back or "Xoá toàn
+  /// bộ dữ liệu" removes what is stored.
+  ///
+  /// Only what the tab shows changes, and the one file of the app that
+  /// keeps it. Throws on an id that is no advice: nothing that can be
+  /// cleared, and nothing its owner should look at first, is ever hidden.
+  void hideAdvice(String id) => _setHidden(id, isHidden: true);
+
+  /// Brings the advice with [id] back after [hideAdvice].
+  void showAdvice(String id) => _setHidden(id, isHidden: false);
+
+  void _setHidden(String id, {required bool isHidden}) {
+    if (entryOf(id)?.group != VolumeGroup.advice) {
+      throw ArgumentError.value(id, 'id', 'no advice');
+    }
+    // Without a measurement no advice stands in the tab.
+    final measurement = _measurement;
+    if (measurement == null) return;
+    final isChanged = isHidden
+        ? measurement.hidden.add(id)
+        : measurement.hidden.remove(id);
+    if (!isChanged) return;
+    _saveStored();
+    notifyListeners();
+  }
+
   /// Everything that is open and every program that runs, right now; null
   /// when either could not be read. The services of macOS are left out
   /// unless [withServices]. They are known by their executable, asked from
@@ -1761,8 +1790,9 @@ class VolumeService extends ChangeNotifier {
 
   // Storage: one small file with ids and sizes only, never a file name, and
   // a second one with the folders the owner chose to look for Unity projects
-  // in, which are the only paths that are ever stored. "Xoá toàn bộ dữ liệu"
-  // removes both through deleteRecorded.
+  // in, which are the only paths that are ever stored. The first also has
+  // the ids of the advice its owner hid. "Xoá toàn bộ dữ liệu" removes both
+  // through deleteRecorded, and so brings that advice back.
 
   static const String _measurementName = 'volume.json';
   static const String _foldersName = 'volume-folders.json';
@@ -1877,8 +1907,9 @@ class VolumeService extends ChangeNotifier {
   }
 
   /// Forgets the stored measurement and the chosen folders, for "Xoá toàn bộ
-  /// dữ liệu". It touches only the app's own files; no cache and no project
-  /// anywhere is cleared by deleting recorded data.
+  /// dữ liệu", and with the measurement which advice was hidden. It touches
+  /// only the app's own files; no cache and no project anywhere is cleared
+  /// by deleting recorded data.
   Future<void> deleteRecorded() async {
     // Whatever is being measured right now would write the forgotten
     // numbers right back — and dereference a measurement that is gone.

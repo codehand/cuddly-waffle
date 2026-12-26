@@ -212,6 +212,8 @@ class _VolumePlaceState extends State<VolumePlace> {
       onReveal: (id) => _service.revealInFinder(id),
       onRevealFolder: _service.revealLargeFolder,
       onOpenSettings: SystemSettings.openAppleIntelligence,
+      onHideAdvice: _service.hideAdvice,
+      onShowAdvice: _service.showAdvice,
       // The words of the chooser are asked for when it opens, in the
       // language of that moment.
       onAddFolder: () => _service.addSearchFolder(
@@ -228,7 +230,8 @@ class _VolumePlaceState extends State<VolumePlace> {
 /// row for the `Library` folder of every Unity project that was found. Below
 /// both groups stand the folders such projects are looked for in, or one
 /// line that offers to choose some, and then what only macOS can remove,
-/// when that is worth a word.
+/// when that is worth a word. Its owner can hide that; one line then offers
+/// to bring it back.
 class VolumeView extends StatefulWidget {
   const VolumeView({
     super.key,
@@ -238,6 +241,8 @@ class VolumeView extends StatefulWidget {
     this.onReveal,
     this.onRevealFolder,
     this.onOpenSettings,
+    this.onHideAdvice,
+    this.onShowAdvice,
     this.onAddFolder,
     this.onRemoveFolder,
   });
@@ -253,6 +258,10 @@ class VolumeView extends StatefulWidget {
   /// Opens the page of System Settings that has the switch of Apple
   /// Intelligence.
   final VoidCallback? onOpenSettings;
+
+  /// Hides the advice with the entry [id], and brings it back.
+  final void Function(String id)? onHideAdvice;
+  final void Function(String id)? onShowAdvice;
 
   /// Opens the folder chooser of macOS, for one more folder to look for
   /// Unity projects in.
@@ -347,30 +356,46 @@ class _VolumeViewState extends State<VolumeView> {
 
   /// What only macOS can remove: its size, and which switch makes it go.
   /// Where macOS does not let the app look, it stands here without a size.
-  /// Nothing stands here while there is nothing to say.
+  /// What its owner hid is one line that offers to bring it back. Nothing
+  /// stands here while there is nothing to say.
   List<Widget> _advice(VolumeMeasurement measurement) {
     const group = VolumeGroup.advice;
     final entries = measurement.shown(group);
-    if (entries.isEmpty) return const [];
     final buttonWidth = _buttonWidth(group);
     return [
-      const SizedBox(height: 20),
-      Semantics(
-        header: true,
-        child: Text(VolumeStrings.groupTitle(group), style: UiText.title),
-      ),
-      const SizedBox(height: 2),
-      Text(VolumeStrings.groupMeaning(group), style: UiText.small),
-      const SizedBox(height: 8),
-      for (final entry in entries)
-        _AdviceCard(
-          key: ValueKey(entry.id),
-          entry: entry,
-          bytes: measurement.sizeOf(entry),
-          isUnreadable: measurement.isUnreadable(entry),
-          buttonWidth: buttonWidth,
-          onOpenSettings: widget.onOpenSettings,
+      if (entries.isNotEmpty) ...[
+        const SizedBox(height: 20),
+        Semantics(
+          header: true,
+          child: Text(VolumeStrings.groupTitle(group), style: UiText.title),
         ),
+        const SizedBox(height: 2),
+        Text(VolumeStrings.groupMeaning(group), style: UiText.small),
+        const SizedBox(height: 8),
+        for (final entry in entries)
+          _AdviceCard(
+            key: ValueKey(entry.id),
+            entry: entry,
+            bytes: measurement.sizeOf(entry),
+            isUnreadable: measurement.isUnreadable(entry),
+            buttonWidth: buttonWidth,
+            onOpenSettings: widget.onOpenSettings,
+            onHide: switch (widget.onHideAdvice) {
+              null => null,
+              final onHide => () => onHide(entry.id),
+            },
+          ),
+      ],
+      for (final entry in measurement.hiddenAdvice) ...[
+        const SizedBox(height: 12),
+        _HiddenAdvice(
+          key: ValueKey('hidden ${entry.id}'),
+          onShow: switch (widget.onShowAdvice) {
+            null => null,
+            final onShow => () => onShow(entry.id),
+          },
+        ),
+      ],
     ];
   }
 
@@ -990,7 +1015,8 @@ class _EntryDetail extends StatelessWidget {
 ///
 /// Without Full Disk Access macOS does not let an app look into these
 /// folders. The card then has no size and says so, and the app never asks
-/// for that access.
+/// for that access. It cannot see either whether the advice was followed,
+/// so the card would stand there for good: its last button hides it.
 class _AdviceCard extends StatelessWidget {
   const _AdviceCard({
     super.key,
@@ -999,6 +1025,7 @@ class _AdviceCard extends StatelessWidget {
     required this.isUnreadable,
     required this.buttonWidth,
     required this.onOpenSettings,
+    required this.onHide,
   });
 
   final VolumeEntry entry;
@@ -1012,6 +1039,9 @@ class _AdviceCard extends StatelessWidget {
   /// Room for the button, as the rows of the groups above have theirs.
   final double buttonWidth;
   final VoidCallback? onOpenSettings;
+
+  /// Puts the card away until its owner brings it back.
+  final VoidCallback? onHide;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -1090,10 +1120,44 @@ class _AdviceCard extends StatelessWidget {
                   constraints: const BoxConstraints(maxWidth: 620),
                   child: Text(text, style: UiText.body),
                 ),
+              // Last and apart from the text: for whoever has read it and
+              // has turned the switch off, or does not want to.
+              Padding(
+                padding: const EdgeInsets.only(top: 5),
+                child: UiButton.ghost(
+                  VolumeStrings.appleIntelligenceHide,
+                  semanticLabel: VolumeStrings.appleIntelligenceHideLabel,
+                  onPressed: onHide,
+                ),
+              ),
             ],
           ),
         ),
       ],
     ),
+  );
+}
+
+/// In the place of advice that its owner hid: one quiet line that says so,
+/// and a button that brings the advice back. Without it nobody could undo
+/// the hiding, short of deleting everything the app has recorded.
+class _HiddenAdvice extends StatelessWidget {
+  const _HiddenAdvice({super.key, required this.onShow});
+
+  final VoidCallback? onShow;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Flexible(
+        child: Text(VolumeStrings.appleIntelligenceHidden, style: UiText.small),
+      ),
+      const SizedBox(width: 12),
+      UiButton.ghost(
+        VolumeStrings.appleIntelligenceShow,
+        semanticLabel: VolumeStrings.appleIntelligenceShowLabel,
+        onPressed: onShow,
+      ),
+    ],
   );
 }

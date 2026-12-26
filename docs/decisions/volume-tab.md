@@ -410,6 +410,26 @@ groups, measured with lstat and cleared only through many checks.
     once it is off, and the sentence about the number is left out. The app
     never asks for Full Disk Access; where it has it anyway, everything is
     as above.
+  - *Hiding it.* The folders are there whether Apple Intelligence is on or
+    off, and macOS removes the models only when it needs the space. So
+    without Full Disk Access the advice stood there for good, also for
+    somebody who had followed it (issue #12). The card has a last button
+    that hides it. One line then stands in its place, says that it is
+    hidden and brings it back. The card with a size has the button too:
+    its number may stay for a while after the switch was turned off.
+  - *Where that is kept.* As the id of the entry in the stored
+    measurement (`hidden` in `volume.json`): it is a choice and no
+    measuring, but kept there it holds after a new start, and "Xoá toàn bộ
+    dữ liệu", which removes that file, brings the advice back. A file from
+    before has no such value and is read as before, and a measurement in
+    which nothing is hidden is written as before. A value that is not a
+    list of ids of advice counts as not hidden, and the rest of the file
+    is still read: showing advice once too often loses nothing.
+  - *Only advice.* A place that can be cleared, or that its owner should
+    look at first, is shown whatever that list holds, and the service
+    refuses to hide one. Hidden advice that there is no reason for, on a
+    Mac without the folders or a macOS without the switch, has no line
+    either.
   - *Which versions.* macOS 27 has no such switch any more, and before
     macOS 15
     there was none, so there the folders are not measured and a size or a
@@ -569,8 +589,9 @@ groups, measured with lstat and cleared only through many checks.
   allocated blocks of each file, each hard link once, links never
   followed, other volumes never entered. Only when the tab opens or "Đo
   lại" is pressed, never on a timer; the last result is stored — ids,
-  sizes and times only, and the ids it has no answer for because macOS
-  was still asking, no file names — shown at once, measured again in
+  sizes and times only, the ids it has no answer for because macOS was
+  still asking and the ids of the advice its owner hid, no file names —
+  shown at once, measured again in
   the background when older than an hour, and rows fill in as they
   finish. Leaving the tab kills the measuring isolates. Places under
   50 MB or missing stay out of the view. "Xoá toàn bộ dữ liệu" deletes
@@ -802,7 +823,18 @@ groups, measured with lstat and cleared only through many checks.
   well be after the switch was turned off and macOS has removed the
   models. Its words are chosen to stay true then. The app could see how many entries
   the folder inside each has, by its link count, but it does not build on
-  the layout of a folder that belongs to macOS.
+  the layout of a folder that belongs to macOS. Its owner can hide the
+  advice, see "Hiding it"; the app itself still does not know whether the
+  switch is on.
+- The app does not ask macOS whether Apple Intelligence is on. Apple
+  documents a call that says so from macOS 26 on:
+  `SystemLanguageModel.default.availability` of the Foundation Models
+  framework, with the reason `appleIntelligenceNotEnabled`. It is not
+  used here. Its pages name no permission for it, but nobody has tried it
+  from an app without Full Disk Access; it needs the SDK of macOS 26 to
+  build; and macOS 15 has no such call. What Image Playground has there
+  (`ImagePlaygroundViewController.isAvailable`) says whether the Mac can
+  make images, not whether the switch is on.
 - One of the user's own folders in `/private/tmp` that cannot be listed
   is not among the large ones: nobody knows its size.
 - A Unity project that is not made of real folders is not seen: a copy

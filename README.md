@@ -69,6 +69,8 @@ Apple Intelligence gets a note of its own, apart from everything that can be cle
 
 macOS doesn't let an app look into these folders unless it has Full Disk Access, and the app doesn't ask for that. So the note usually has no size and says so. With that access it shows the size, from 1 GB on, which may stay the same for a while after you turn Apple Intelligence off. The app never deletes these files and never counts them as clearable. On macOS 27, which no longer has that switch, the note is left out.
 
+The folders stay whether Apple Intelligence is on or off, so without that access the app can't see that you turned it off. The note therefore has a button that hides it. One line then stands in its place and brings the note back, and so does the button that deletes everything the app has recorded.
+
 A folder that the app can't read is never shown as empty: its row says that macOS denied access, and has no size and no button.
 
 It also knows one place of macOS itself. Photo analysis (`mediaanalysisd`) leaves unfinished copies of its models in `~/Library/Containers/com.apple.mediaanalysisd/Data/Library/Caches/com.apple.mediaanalysisd/com.apple.e5rt.e5bundlecache`, which can add up to tens of gigabytes. Storage counts and clears only these copies, named `<hash>.tmp.<number>.bundle`. The finished models stay, and so does a copy that is in use or was written in the last ten minutes. The folder belongs to another program, so macOS may ask whether the app may read it. If macOS says no, the row says so and shows no size.

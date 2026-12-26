@@ -1611,6 +1611,21 @@ class Translations$volume$vi {
 	/// vi: 'macOS không cho brainrot xem bên trong các thư mục này, nên không biết model của Apple Intelligence đang chiếm bao nhiêu. Khi Apple Intelligence đang bật, chúng thường chiếm vài GB; khi đã tắt, macOS tự xoá chúng lúc cần chỗ trống.'
 	String get appleIntelligenceUnmeasured => 'macOS không cho brainrot xem bên trong các thư mục này, nên không biết model của Apple Intelligence đang chiếm bao nhiêu. Khi Apple Intelligence đang bật, chúng thường chiếm vài GB; khi đã tắt, macOS tự xoá chúng lúc cần chỗ trống.';
 
+	/// vi: 'Ẩn ghi chú này'
+	String get appleIntelligenceHide => 'Ẩn ghi chú này';
+
+	/// vi: 'Ẩn ghi chú về Apple Intelligence'
+	String get appleIntelligenceHideLabel => 'Ẩn ghi chú về Apple Intelligence';
+
+	/// vi: 'Ghi chú về Apple Intelligence đang được ẩn.'
+	String get appleIntelligenceHidden => 'Ghi chú về Apple Intelligence đang được ẩn.';
+
+	/// vi: 'Hiện lại'
+	String get appleIntelligenceShow => 'Hiện lại';
+
+	/// vi: 'Hiện lại ghi chú về Apple Intelligence'
+	String get appleIntelligenceShowLabel => 'Hiện lại ghi chú về Apple Intelligence';
+
 	/// vi: 'brainrot không đọc được thư mục này, nên chưa biết ở đây có bao nhiêu.'
 	String get unreadableFolder => 'brainrot không đọc được thư mục này, nên chưa biết ở đây có bao nhiêu.';
 

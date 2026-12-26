@@ -719,6 +719,11 @@ volume:
     other: 残り{count}個のフォルダを表示、{size}
   appleIntelligenceAdvice: Apple Intelligenceを使っていない場合は、「{systemSettings}」›「{pane}」でオフにできます。オフにすると、「{writingTools}」やImage Playgroundなど、Apple Intelligenceが必要な機能は使えなくなります。
   appleIntelligenceUnmeasured: macOSがbrainrotにこれらのフォルダの中身を見せないため、Apple Intelligenceのモデルがどれだけの容量を使っているか分かりません。Apple Intelligenceがオンの間は通常数GBを使いますが、オフにすると、空き容量が必要になったときにmacOSが自動的に削除します。
+  appleIntelligenceHide: この案内を非表示
+  appleIntelligenceHideLabel: Apple Intelligenceについての案内を非表示
+  appleIntelligenceHidden: Apple Intelligenceについての案内は非表示になっています。
+  appleIntelligenceShow: 再表示
+  appleIntelligenceShowLabel: Apple Intelligenceについての案内を再表示
   unreadableFolder: brainrotがこのフォルダを読み取れなかったため、どれだけあるか分かりません。
   unityRow: Unityプロジェクト「{name}」のLibrary
   unityOffer: Unityプロジェクトがある場合は、それが入っているフォルダを選ぶと、各プロジェクトのLibraryフォルダを消去できます。

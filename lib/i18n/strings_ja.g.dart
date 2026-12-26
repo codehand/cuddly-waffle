@@ -796,6 +796,11 @@ class _Translations$volume$ja implements Translations$volume$vi {
 	);
 	@override String appleIntelligenceAdvice({required Object systemSettings, required Object pane, required Object writingTools}) => 'Apple Intelligenceを使っていない場合は、「${systemSettings}」›「${pane}」でオフにできます。オフにすると、「${writingTools}」やImage Playgroundなど、Apple Intelligenceが必要な機能は使えなくなります。';
 	@override String get appleIntelligenceUnmeasured => 'macOSがbrainrotにこれらのフォルダの中身を見せないため、Apple Intelligenceのモデルがどれだけの容量を使っているか分かりません。Apple Intelligenceがオンの間は通常数GBを使いますが、オフにすると、空き容量が必要になったときにmacOSが自動的に削除します。';
+	@override String get appleIntelligenceHide => 'この案内を非表示';
+	@override String get appleIntelligenceHideLabel => 'Apple Intelligenceについての案内を非表示';
+	@override String get appleIntelligenceHidden => 'Apple Intelligenceについての案内は非表示になっています。';
+	@override String get appleIntelligenceShow => '再表示';
+	@override String get appleIntelligenceShowLabel => 'Apple Intelligenceについての案内を再表示';
 	@override String get unreadableFolder => 'brainrotがこのフォルダを読み取れなかったため、どれだけあるか分かりません。';
 	@override String unityRow({required Object name}) => 'Unityプロジェクト「${name}」のLibrary';
 	@override String get unityOffer => 'Unityプロジェクトがある場合は、それが入っているフォルダを選ぶと、各プロジェクトのLibraryフォルダを消去できます。';

@@ -1010,6 +1010,18 @@ final Map<String, TourStop> _volumeStops = {
     );
     await settle(tester);
   },
+  // Its owner hid the advice: one line offers to bring it back.
+  'storage, Apple Intelligence hidden': (tester, size) async {
+    await _pumpVolume(
+      tester,
+      size,
+      macOS: 15,
+      change: (measurement) => measurement
+        ..unreadable.add(VolumeEntry.appleIntelligenceId)
+        ..hidden.add(VolumeEntry.appleIntelligenceId),
+    );
+    await _scrollToEnd(tester);
+  },
   // A cache that could not be read is no container of another program, and
   // its row says less.
   'storage, a cache that could not be read': (tester, size) async {

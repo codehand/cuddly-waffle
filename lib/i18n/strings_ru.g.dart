@@ -886,6 +886,11 @@ class _Translations$volume$ru implements Translations$volume$vi {
 	);
 	@override String appleIntelligenceAdvice({required Object systemSettings, required Object pane, required Object writingTools}) => 'Не пользуетесь Apple Intelligence? Его можно выключить в разделе «${systemSettings}» › «${pane}». После этого перестанут работать функции, которым он нужен, например «${writingTools}» и Image Playground.';
 	@override String get appleIntelligenceUnmeasured => 'macOS не даёт brainrot заглянуть в эти папки, поэтому неизвестно, сколько занимают модели Apple Intelligence. Пока Apple Intelligence включён, это обычно несколько гигабайт; после выключения macOS сама удаляет их, когда ей нужно место.';
+	@override String get appleIntelligenceHide => 'Скрыть эту заметку';
+	@override String get appleIntelligenceHideLabel => 'Скрыть заметку об Apple Intelligence';
+	@override String get appleIntelligenceHidden => 'Заметка об Apple Intelligence скрыта.';
+	@override String get appleIntelligenceShow => 'Показать снова';
+	@override String get appleIntelligenceShowLabel => 'Снова показать заметку об Apple Intelligence';
 	@override String get unreadableFolder => 'brainrot не удалось прочитать эту папку, поэтому неизвестно, сколько в ней занято.';
 	@override String unityRow({required Object name}) => 'Library проекта Unity ${name}';
 	@override String get unityOffer => 'Есть проекты Unity? Выберите папки, в которых они лежат, чтобы очищать папку Library каждого проекта.';
