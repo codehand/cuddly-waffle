@@ -223,6 +223,117 @@ void main() {
     expect(Directory('$free/Library').listSync(), isEmpty);
   });
 
+  group('with a line separator and a paragraph separator, which ps and lsof '
+      'write as they are,', () {
+    // U+2028 and U+2029. To a dot in a regular expression each of them ends
+    // a line. The list of programs was read with one, so a single command
+    // line with such a character made the whole list unreadable, and nothing
+    // at all could be cleared until that program ended.
+    const marked = 'one\u2028two\u2029three';
+
+    test('the premise: ps writes both as they are, and the list with them '
+        'is read', () async {
+      final named = await program('', arguments: ['--', marked]);
+      final arguments = ['-ww', '-o', 'pid=,command=', '-p', '${named.pid}'];
+      final ps = await Process.run(
+        '/bin/ps',
+        arguments,
+        environment: toolEnvironment(withoutLocale()),
+        includeParentEnvironment: false,
+        stdoutEncoding: null,
+      );
+      final printed = utf8.decode(ps.stdout as List<int>, allowMalformed: true);
+      expect(printed, contains(marked));
+      expect('\n'.allMatches(printed), hasLength(1));
+      // And what the service makes of it: one program, with all it was
+      // started with.
+      final read = parsePsOutput((await outputOf('/bin/ps', arguments))!);
+      expect(read, hasLength(1));
+      expect(read!.single.pid, named.pid);
+      expect(read.single.line, endsWith(marked));
+    });
+
+    test('a program that has them on its command line is seen where it '
+        'names the cache beside them, and keeps nobody from clearing what '
+        'it does not use', () async {
+      final home = tempHome();
+      final cache = '${home.path}/Library/Caches/go-build';
+      final cached = fileOf('$cache/ab/cd.bin');
+      final service = serviceOf(home, realTools: true);
+
+      // Right before the path and right after it, in one argument.
+      final named = await program(
+        '',
+        arguments: ['--', 'note\u2028$cache\u2029more'],
+      );
+      final seen = await finished(service.startClear('go-build'));
+      expect(seen.phase, ClearPhase.inUse, reason: '${seen.trouble}');
+      expect(seen.usedBy, contains(contains('perl')));
+      expect(cached.existsSync(), isTrue);
+      await ended(named);
+
+      // Somebody else's program, which says nothing about the cache.
+      await program('', arguments: ['--', marked]);
+      final run = await finished(service.startClear('go-build'));
+      expect(
+        run.phase,
+        ClearPhase.done,
+        reason: '${run.trouble} ${run.usedBy}',
+      );
+      expect(cached.existsSync(), isFalse);
+    });
+
+    test('a program that uses a project is seen when the name of its folder '
+        'has both: by the lock file it holds, the folder it works in, a '
+        'file further down, and its command line', () async {
+      final home = tempHome();
+      const base = 'Projects/$marked';
+      final held = projectIn(home, '$base/lock-held');
+      final stood = projectIn(home, '$base/stood-in');
+      final deep = projectIn(home, '$base/file-open');
+      final named = projectIn(home, '$base/on-command-line');
+      final free = projectIn(home, '$base/nobody');
+      await holding(lockIn(held).path);
+      await standingIn(stood);
+      await holding('$deep/Assets/Scenes/Main.unity');
+      await startedWith(named);
+
+      final service = await searching(
+        home,
+        ['Projects'],
+        realTools: true,
+        now: later,
+      );
+      for (final (path, why) in [
+        (held, 'holds the lock file'),
+        (stood, 'works in the folder'),
+        (deep, 'has a file further down open'),
+        (named, 'was started with the folder'),
+      ]) {
+        final relative = path.substring(home.path.length + 1);
+        expectInUse(await clearing(service, relative), '$path/Library', why);
+      }
+      final run = await clearing(service, '$base/nobody');
+      expect(run.phase, ClearPhase.done, reason: '${run.usedBy}');
+      expect(Directory('$free/Library').listSync(), isEmpty);
+    });
+
+    test('a list of programs that cannot be understood still stops the '
+        'clearing, whatever its other lines have', () async {
+      final home = tempHome();
+      final cached = fileOf('${home.path}/Library/Caches/go-build/ab/cd.bin');
+      final service = serviceOf(
+        home,
+        processes: (_) async =>
+            parsePsOutput('   41 editor $marked\nwhat is this\n'),
+      );
+      final run = await finished(service.startClear('go-build'));
+      expect(run.phase, ClearPhase.refused);
+      expect(run.trouble, ClearTrouble.checkFailed);
+      expect(cached.existsSync(), isTrue);
+    });
+  });
+
   test('when the chosen folder was renamed afterwards so that only upper '
       'and lower case differ', () async {
     final home = tempHome();

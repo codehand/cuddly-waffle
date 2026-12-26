@@ -1006,6 +1006,89 @@ n$project/Temp/UnityLockfile
         expect(parsePsOutput('\n  41 /sbin/launchd\n\n'), hasLength(1));
       },
     );
+
+    // U+2028 and U+2029. `ps -axww -o pid=,command=` wrote each of them as it
+    // is, with LC_ALL=en_US.UTF-8 on macOS 15.3.1, and with -E in a value of
+    // the environment too. To a dot in a regular expression both end a line.
+    const separators = [
+      ('a line separator', '\u2028'),
+      ('a paragraph separator', '\u2029'),
+    ];
+
+    test('a line separator or a paragraph separator on a command line does '
+        'not make the list unreadable', () {
+      for (final (name, mark) in separators) {
+        for (final command in [
+          'editor --title one${mark}two',
+          // The last character of the line.
+          'node $npx/abc/server.js --note$mark',
+          // Right before a path and right after it.
+          'tool note$mark$npx/def${mark}more',
+          // In the environment, before the PATH that names the package.
+          'my-server PWD=/ NOTE=a${mark}b PATH=$npx/ghi/node_modules/.bin',
+          // In the name of the folder itself.
+          'Unity -projectPath /Users/x/one${mark}two/game -quit',
+          // What follows it is no line of its own, whatever it looks like.
+          'editor one$mark   62 $npx/jkl/tool.js',
+        ]) {
+          final processes = parsePsOutput(
+            '    1 /sbin/launchd\n   61 $command\n',
+          );
+          final why = '$name in "${command.replaceAll(mark, '<here>')}"';
+          expect(processes, hasLength(2), reason: why);
+          expect(processes!.last.pid, 61, reason: why);
+          // The whole command line, with what stands after the character.
+          expect(processes.last.line, command, reason: why);
+        }
+
+        final processes = parsePsOutput(
+          '    1 /sbin/launchd\n'
+          '   61 node $npx/abc/server.js --note$mark\n'
+          '   62 tool note$mark$npx/def${mark}more\n'
+          '   63 my-server NOTE=a${mark}b PATH=$npx/ghi/node_modules/.bin\n'
+          '   64 Unity -projectPath /Users/x/one${mark}two/game -quit\n'
+          // A command line that begins with it, and one that is nothing else.
+          '   65 ${mark}renamed $npx/jkl/tool.js\n'
+          '   66 $mark\n',
+        )!;
+        expect(
+          [for (final process in processes) process.pid],
+          [1, 61, 62, 63, 64, 65, 66],
+          reason: name,
+        );
+        Set<int> at(String path) => pidsStartedFrom(processes, path);
+        expect(at('$npx/abc'), {61}, reason: name);
+        expect(at('$npx/def'), {62}, reason: name);
+        expect(at('$npx/ghi'), {63}, reason: name);
+        expect(at('$npx/jkl'), {65}, reason: name);
+        expect(at(npx), {61, 62, 63, 65}, reason: name);
+        expect(at('/Users/x/one${mark}two/game'), {64}, reason: name);
+        expect(at('/Users/x/one${mark}two'), {64}, reason: name);
+        // Like a space, it may be where a name ends: a folder called as this
+        // one up to the character counts too, which can only refuse more. One
+        // whose name merely begins the same does not.
+        expect(at('/Users/x/one'), {64}, reason: name);
+        expect(at('/Users/x/on'), isEmpty, reason: name);
+        expect(at('$npx/de'), isEmpty, reason: name);
+      }
+    });
+
+    test('and a list that is not what ps writes stays unreadable with such a '
+        'character in it', () {
+      for (final (name, mark) in separators) {
+        final readable = '   61 editor --title one${mark}two';
+        expect(parsePsOutput('$readable\n'), hasLength(1), reason: name);
+        for (final (why, output) in [
+          ('a line after it that is no process', '$readable\nwhat is this\n'),
+          ('a line before it that is no process', 'PID COMMAND\n$readable\n'),
+          ('a number that is none', '  6x1 editor --title one${mark}two\n'),
+          ('no number at the beginning', 'editor${mark}61 /sbin/launchd\n'),
+          ('the character and then no number', '${mark}editor 61\n'),
+        ]) {
+          expect(parsePsOutput(output), isNull, reason: '$name: $why');
+        }
+      }
+    });
   });
 
   group('a measurement', () {
