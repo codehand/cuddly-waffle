@@ -503,8 +503,10 @@ groups, measured with lstat and cleared only through many checks.
     access.
   - *What the question says.* Under its own words, "brainrot would like
     to access data from other apps", macOS shows the reason that the app
-    gives for it (`NSAppDataUsageDescription`), and nothing when it gives
-    none, as it was until issue #17. The reason has two sentences: the app
+    gives for it (`NSAppDataUsageDescription`). When the app gives none,
+    as it was until issue #17, macOS puts a general sentence of its own
+    there: "Keeping app data separate makes it easier to manage your
+    privacy and security." The reason has two sentences: the app
     looks into the cache of photo analysis to measure the unfinished
     copies left behind there, and clears them only when asked; they hold
     no photos or documents. "Only when asked" stands there because "to
@@ -608,7 +610,11 @@ groups, measured with lstat and cleared only through many checks.
     that is not what they write, such as a field that was not asked for,
     a number that is none, or a notation `lsof` does not have, the whole
     answer counts as not read and nothing is cleared, as when the tool
-    fails.
+    fails. A line ends at a newline and nowhere else. `ps` writes a line
+    separator and a paragraph separator (U+2028, U+2029) as they are,
+    and at first a command line with one of them counted as a line that
+    cannot be understood: nothing could be cleared for as long as that
+    program ran (issue #15).
 
   The user
   confirms in a dialog that names the entry, the size, the place and
@@ -721,6 +727,9 @@ groups, measured with lstat and cleared only through many checks.
   row says that macOS does not allow it; "Đo lại" does not bring the
   question back; quitting, opening the app and measuring again does, as
   the row says. After "Allow": the size is that of `du`, to the byte.
+- Seen there as well, with the package of d80503d, the same tree as
+  80fc937 (the closing comment of issue #17): the question of macOS
+  shows the reason, in English, the first language of that Mac.
 - A dialog of macOS stays on the screen after the app that caused it has
   quit, and the question of the next run waits behind it. So an old
   dialog may have to be answered before the new one shows.
@@ -729,13 +738,13 @@ groups, measured with lstat and cleared only through many checks.
   of the panel in the menu bar while the question is open; a chosen
   folder that macOS asks about; "Xoá toàn bộ dữ liệu" while macOS asks
   and what the tab shows afterwards (issue #18); and the reason in the
-  question itself (issue #17). For the first four there are only the
-  tests, in which a file stands in for the question. For the reason
-  there are the tests of the files and a look into the package: all
-  four files are in `Contents/Resources`, letter for letter. That macOS
-  shows them, and in which language, nobody has seen yet. On macOS 27
-  the way to give an app access may differ: from 27.3 on, Apple describes
-  a choice of single protected folders under Full Disk Access.
+  question in the three other languages. For the first four there are
+  only the tests, in which a file stands in for the question. For the
+  languages there are the tests of the files and a look into the
+  package: all four files are in `Contents/Resources`, letter for
+  letter. On macOS 27 the way to give an app access may differ: from
+  27.3 on, Apple describes a choice of single protected folders under
+  Full Disk Access.
 - Between quitting with the question open and the next start, the stored
   measurement has no row for that place. The tab that opens next looks
   again at once, so the row is back as "measuring" and then as asking,
@@ -812,6 +821,17 @@ groups, measured with lstat and cleared only through many checks.
   a project that a program opened under a second name outside it (a hard
   link) is printed under that name and not found; for the lock file and
   everything directly in the three folders, device and inode find it.
+  And `ps` does not write every character as it is, also with a UTF-8
+  locale. One that the locale does not know as printable comes as the
+  number of the character, in the notation `ps` has for bytes, and that
+  is not read back. On macOS 15.3.1 these are some symbols such as ⚔
+  (U+2694, printed as `-&M^T`), the joiner inside emoji such as 👩‍💻
+  (U+200D, `\040^M`), the skin tones of emoji, and newer emoji such as
+  🧑 (U+1F9D1) and 🫠 (U+1FAE0). So a command line that names a folder
+  with one of them in its name is not matched (issue #15). `lsof` writes
+  the same characters byte by byte, which is read back, so a program
+  that works in such a folder or has a file of it open is found as
+  before.
 - A command line is whatever somebody typed. A program that was started
   with the folder of a project written through a link, from where it
   stood, or with an accented letter in another form than the disk has

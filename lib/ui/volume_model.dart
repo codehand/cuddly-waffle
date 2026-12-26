@@ -1009,7 +1009,14 @@ List<ProcessLine>? parsePsOutput(String output) {
   return processes;
 }
 
-final RegExp _psLine = RegExp(r'^\s*(\d+)(?:\s+(.*))?$');
+/// The pid, and after it the command line: all of it, whatever it holds. ps
+/// writes a line separator and a paragraph separator (U+2028 and U+2029) as
+/// they are, and to a dot each of them ends a line. Without `dotAll` one
+/// program with such a character on its command line, or in its environment
+/// where that is asked for, made the whole list unreadable, and nothing could
+/// be cleared until it ended. A line of ps ends at `\n` only, which ps writes
+/// inside a command line as `\012`.
+final RegExp _psLine = RegExp(r'^\s*(\d+)(?:\s+(.*))?$', dotAll: true);
 
 /// The programs started from [root]: those whose command line names a path
 /// in it. Open files alone miss them, because node and python read a script
