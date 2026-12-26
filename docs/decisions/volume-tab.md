@@ -49,9 +49,10 @@ groups, measured with lstat and cleared only through many checks.
   settings or things reinstalled only by hand (virtual machines,
   emulators, simulators, tool runtimes and indexes); it gets "Mở trong
   Finder" and one line on how to clear it in its own app. The browsers of
-  Playwright, Puppeteer and Camoufox are in the first group although a
-  command has to be run before the next test; their texts name it. Below
-  both stands what only macOS can remove, see "Apple Intelligence".
+  Playwright, Puppeteer, Camoufox and Camoucat are in the first group
+  although a command has to be run before the next test; their texts name
+  it. Below both stands what only macOS can remove, see "Apple
+  Intelligence".
 - **Docker** is read from its socket with a time limit, and only while a
   daemon process runs, because the docker command itself would start
   OrbStack. Every request the app can make stands in docker_socket.dart.
@@ -167,6 +168,30 @@ groups, measured with lstat and cleared only through many checks.
   installed. Chrome Beta and Canary have caches of their own and do not
   count. Bookmarks, history and passwords lie under Application Support
   and are not part of the entry.
+- **The browser of Camoufox has two folders**, and each is an entry of its
+  own. Camoufox was renamed to Camoucat in December 2026, and its packages
+  for Python and npm, both called `camoucat`, keep the browser in
+  `~/Library/Caches/camoucat` (issue #14). The folder of the old name is
+  still used: by `camoufox-js` of npm, which knows no other, by the
+  Python package from before the rename, and by the new packages
+  themselves for as long as the old folder is there and the new one is
+  not. So a Mac can have either, or both.
+  - *Two entries, not one with two folders.* An entry is cleared as a
+    whole or not at all, so a browser that runs from one folder would keep
+    what was left behind in the other. Its dialog would name a folder that
+    may not be there, and one text would have to be right for both. As two
+    entries each has its row, its dialog names the one folder that goes,
+    and each is a plain fixed folder, held to everything such a folder is
+    held to.
+  - *The words.* The new row names the commands of the new packages. The
+    old row keeps those of the packages that only know the old folder, and
+    says that Camoufox has a new name and which commands the new packages
+    have, because they may be the ones that fill this folder.
+  - *What this rests on.* The packages themselves, read and not run:
+    `camoucat` 0.5.12 of PyPI, which is `camoucore` 0.8.3 under another
+    name (`Product._user_dir` in `camoucore/product.py` chooses the
+    folder, `camoucat fetch` downloads), and `camoufox-js` 0.14.0 of npm.
+    No browser was installed for it.
 - **The old versions of Claude Code** are the only entry that deletes
   single files instead of emptying folders. The installer keeps every
   version as one file of some 300 MB in `~/.local/share/claude/versions`,
@@ -696,6 +721,11 @@ groups, measured with lstat and cleared only through many checks.
   counts as a build, and the button does not appear until it is gone.
 - A cache the catalog does not know is not shown. New entries are one
   catalog line, two strings and a test run.
+- A clearing empties a folder and leaves the folder itself. So after the
+  old folder of Camoufox was cleared, the new packages still find it and
+  download the browser into it again; the folder of the new name is only
+  made on a Mac that has neither. The database that the launchers of
+  Camoucat share, `~/Library/Caches/camoucore`, is not in the catalog.
 - Opening the tab can bring up a question of macOS now, because the cache
   of photo analysis lies in another program's container. Whoever says no
   sees a row that says so, and nothing else changes. macOS asks again in

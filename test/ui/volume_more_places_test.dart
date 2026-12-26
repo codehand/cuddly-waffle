@@ -178,6 +178,54 @@ void main() {
       expect(subject.bytes, 680000000);
     });
 
+    testWidgets('Camoufox and Camoucat have a row each, and each button asks '
+        'about its own folder', (tester) async {
+      final measurement = VolumeMeasurement(
+        at: DateTime(2026, 12, 23, 15, 5),
+        bytes: {'camoufox': 670000000, 'camoucat': 710000000},
+      );
+      final asked = await pumpView(
+        tester,
+        VolumeViewData(measurement: measurement),
+      );
+      expect(measurement.clearableBytes, 670000000 + 710000000);
+      for (final (id, name) in [
+        ('camoucat', 'Trình duyệt của Camoucat'),
+        ('camoufox', 'Trình duyệt của Camoufox'),
+      ]) {
+        expect(find.text(name), findsOneWidget, reason: id);
+        final row = find.ancestor(
+          of: find.text(name),
+          matching: find.byType(Stack),
+        );
+        await tester.tap(
+          find.descendant(
+            of: row.first,
+            matching: find.widgetWithText(TextButton, 'Dọn'),
+          ),
+        );
+        final subject = asked.cleared.last as FolderSubject;
+        expect(subject.entry.id, id);
+        expect(subject.entry.paths, ['Library/Caches/$id']);
+        expect(subject.bytes, measurement.bytes[id]);
+      }
+      expect(asked.cleared, hasLength(2));
+
+      // A Mac with only the old folder has only the old row.
+      await tester.pumpWidget(const SizedBox());
+      await pumpView(
+        tester,
+        VolumeViewData(
+          measurement: VolumeMeasurement(
+            at: DateTime(2026, 12, 23, 15, 5),
+            bytes: {'camoufox': 670000000},
+          ),
+        ),
+      );
+      expect(find.text('Trình duyệt của Camoufox'), findsOneWidget);
+      expect(find.text('Trình duyệt của Camoucat'), findsNothing);
+    });
+
     testWidgets('each says what clearing costs, and Chrome that it has to be '
         'closed first', (tester) async {
       for (final (id, name, words) in [
@@ -188,6 +236,10 @@ void main() {
           '"npx puppeteer browsers install"',
         ),
         ('camoufox', 'Trình duyệt của Camoufox', '"python3 -m camoufox fetch"'),
+        // Its packages under their new name can still be using it.
+        ('camoufox', 'Trình duyệt của Camoufox', '"python3 -m camoucat fetch"'),
+        ('camoucat', 'Trình duyệt của Camoucat', '"python3 -m camoucat fetch"'),
+        ('camoucat', 'Trình duyệt của Camoucat', '"npx camoucat fetch"'),
       ]) {
         await pumpView(
           tester,

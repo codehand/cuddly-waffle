@@ -203,6 +203,11 @@ void main() {
       'Library/Caches/Google/Chrome-headless/keep',
       'Library/Caches/Google/keep',
       'Library/Caches/camoufox-profiles/keep',
+      // Beside the folder of Camoucat: the cache its launchers share, and
+      // names that only begin like it.
+      'Library/Caches/camoucore/geoip/keep',
+      'Library/Caches/camoucat-profiles/keep',
+      'Library/Caches/camoucats/keep',
       '.cache/puppeteer-extra/keep',
       '.local/bin/tool',
       '.local/share/claude/settings.json',

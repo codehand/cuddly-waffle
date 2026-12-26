@@ -272,7 +272,8 @@ const List<String> untranslated = [
   'Playwright', 'Docker', 'OrbStack', 'docker', 'Chrome', 'Puppeteer',
   'Camoufox', 'Claude Code', 'claude', 'npx puppeteer browsers install',
   'python3 -m camoufox fetch', 'npx camoufox-js fetch', 'camoufox-js',
-  'Python', //
+  'Python', 'Camoucat', 'camoucat', 'python3 -m camoucat fetch',
+  'npx camoucat fetch', //
   // Unity, the folders of its projects and the file that says one is open
   'Unity', 'Library', 'Assets', 'Packages', 'ProjectSettings', 'UserSettings',
   'Build', 'Temp/UnityLockfile', '~/Library', //

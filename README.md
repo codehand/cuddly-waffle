@@ -50,6 +50,7 @@ It knows a few more places that fill up on a Mac used for development:
 
 - The cache of Chrome in `~/Library/Caches/Google/Chrome`. It is not cleared while Chrome is running. Bookmarks, history and passwords are stored elsewhere and stay.
 - The browsers that Puppeteer (`~/.cache/puppeteer`) and Camoufox (`~/Library/Caches/camoufox`) downloaded. Like those of Playwright, they have to be downloaded again before the next run, and the row names the command.
+- The browser of Camoucat, as Camoufox is now called, in `~/Library/Caches/camoucat`. It has a row of its own. The old folder keeps its row, because a browser installed before the rename stays there and is still used.
 - Old versions of Claude Code in `~/.local/share/claude/versions`, about 300 MB each. The version that `~/.local/bin/claude` points to stays, and so does every version that is still running in some terminal. If the app can't tell which version is the current one, it clears nothing.
 - Large folders in `/private/tmp`, 50 MB or more. These are only listed, each with a button that shows it in Finder. There is no button to clear them, because the app can't know whether a script still needs one.
 - The `Library` folder of each Unity project, often several gigabytes. Unity makes it again the next time you open the project, and that opening is slow.

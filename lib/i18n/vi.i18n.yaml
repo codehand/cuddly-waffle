@@ -613,6 +613,7 @@ volume:
     chrome: Bộ nhớ đệm Chrome
     puppeteer: Trình duyệt của Puppeteer
     camoufox: Trình duyệt của Camoufox
+    camoucat: Trình duyệt của Camoucat
     claude-code: Bản cũ của Claude Code
     unity-library: Thư mục Library của dự án Unity
     tmp: Thư mục lớn trong /private/tmp
@@ -645,6 +646,7 @@ volume:
     chrome: bộ nhớ đệm Chrome
     puppeteer: trình duyệt của Puppeteer
     camoufox: trình duyệt của Camoufox
+    camoucat: trình duyệt của Camoucat
     claude-code: bản cũ của Claude Code
     unity-library: thư mục Library của dự án Unity
     tmp: thư mục lớn trong /private/tmp
@@ -676,7 +678,8 @@ volume:
     docker: Image đã xoá thì phải build hay pull lại khi cần.
     chrome: Chrome tải lại trang và hình ảnh khi cần; lúc đầu các trang mở chậm hơn một chút. Dấu trang, lịch sử và mật khẩu không nằm ở đây. Hãy thoát Chrome trước khi dọn.
     puppeteer: Xoá an toàn, nhưng trước lần chạy sau bạn phải chạy "npx puppeteer browsers install" để tải lại trình duyệt.
-    camoufox: Xoá an toàn, nhưng trước lần chạy sau bạn phải tải lại trình duyệt, bằng "python3 -m camoufox fetch" nếu bạn dùng gói Python, hoặc "npx camoufox-js fetch" nếu bạn dùng gói npm camoufox-js.
+    camoufox: Xoá an toàn, nhưng trước lần chạy sau bạn phải tải lại trình duyệt, bằng "python3 -m camoufox fetch" nếu bạn dùng gói Python, hoặc "npx camoufox-js fetch" nếu bạn dùng gói npm camoufox-js. Camoufox nay đã đổi tên thành Camoucat. Các gói camoucat mới vẫn dùng thư mục này chừng nào chúng chưa có thư mục riêng; với các gói đó, lệnh là "python3 -m camoucat fetch" hoặc "npx camoucat fetch".
+    camoucat: Xoá an toàn, nhưng trước lần chạy sau bạn phải tải lại trình duyệt, bằng "python3 -m camoucat fetch" nếu bạn dùng gói Python, hoặc "npx camoucat fetch" nếu bạn dùng gói npm.
     claude-code: Chỉ xoá những bản Claude Code cũ không còn dùng. Bản mà lệnh claude đang trỏ tới được giữ nguyên, và bản nào đang chạy hoặc vừa được ghi thì để lại. Claude Code không cần đến các bản cũ; muốn quay lại một bản cũ thì phải cài lại.
     unity-library: Unity tạo lại thư mục Library khi bạn mở dự án lần sau; lần mở đó sẽ chậm, vì Unity phải nhập và biên dịch lại mọi thứ. Chỉ những gì nằm trong Library bị xoá; Assets, Packages, ProjectSettings, UserSettings, Build và mọi thứ khác của dự án được giữ nguyên.
     tmp: Là những thư mục mà chương trình và script để lại trong /private/tmp. App này không xoá chúng, vì không biết được còn script nào cần đến hay không. Hãy xem trong Finder rồi tự xoá những thư mục bạn biết chắc là không cần nữa. macOS cũng tự xoá ở đó những tệp đã hơn ba ngày không ai đọc hay sửa.

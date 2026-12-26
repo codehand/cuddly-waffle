@@ -493,10 +493,20 @@ const List<VolumeEntry> volumeCatalog = [
     group: VolumeGroup.clearNow,
     paths: ['.cache/puppeteer'],
   ),
+  // Camoufox is called Camoucat now, and its packages keep the browser in a
+  // folder of that name. A browser that was installed under the old name
+  // stays where it is: the new packages go on using the old folder while
+  // there is no new one, and camoufox-js of npm knows no other. So these are
+  // two places, each with a row, its own command and a clearing of its own.
   VolumeEntry(
     id: 'camoufox',
     group: VolumeGroup.clearNow,
     paths: ['Library/Caches/camoufox'],
+  ),
+  VolumeEntry(
+    id: 'camoucat',
+    group: VolumeGroup.clearNow,
+    paths: ['Library/Caches/camoucat'],
   ),
   // Claude Code keeps every version it ever updated to, each as one file of
   // some 300 MB. The one that ~/.local/bin/claude leads to stays, and so

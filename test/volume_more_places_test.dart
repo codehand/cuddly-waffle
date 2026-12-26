@@ -14,9 +14,10 @@ import 'volume_service_test.dart'
 /// The places that came with issue #4, each in a made-up home folder and a
 /// made-up `/`: the old versions of Claude Code, which are single files; the
 /// large folders of /private/tmp and the models of Apple Intelligence, which
-/// lie outside the home folder and are only ever measured; and the cache of
-/// Chrome, which Chrome uses without keeping it open. Nothing here touches
-/// the real ones.
+/// lie outside the home folder and are only ever measured; the cache of
+/// Chrome, which Chrome uses without keeping it open; and the browser of
+/// Camoufox, which has a folder under its old name and one under its new
+/// one (issue #14). Nothing here touches the real ones.
 const String claude = 'claude-code';
 const String tmp = 'tmp';
 const String models = VolumeEntry.appleIntelligenceId;
@@ -1042,9 +1043,9 @@ void main() {
   });
 
   group('a cache that may not be listed is not an empty one', () {
-    test('Chrome, Puppeteer and Camoufox: no size and no zero, a row that '
-        'says so, and the size again once it is open', () async {
-      for (final id in ['chrome', 'puppeteer', 'camoufox']) {
+    test('Chrome, Puppeteer, Camoufox and Camoucat: no size and no zero, a '
+        'row that says so, and the size again once it is open', () async {
+      for (final id in ['chrome', 'puppeteer', 'camoufox', 'camoucat']) {
         final home = tempHome();
         final entry = entryOf(id)!;
         final root = '${home.path}/${entry.paths.single}';
@@ -1110,6 +1111,292 @@ void main() {
       await idle(service);
       expect(service.measurement!.unreadable, {'updaters'});
       expect(service.measurement!.bytes.containsKey('updaters'), isFalse);
+    });
+  });
+
+  group('the browser of Camoufox, under its old name and its new one', () {
+    // Camoufox is called Camoucat now. Its packages keep the browser in a
+    // folder of the new name, an install from before in the old one, and a
+    // Mac may have both. Whatever holds for one folder holds for the other.
+    const ids = ['camoufox', 'camoucat'];
+    String otherOf(String id) => id == 'camoufox' ? 'camoucat' : 'camoufox';
+    String rootOf(Directory home, String id) =>
+        '${home.path}/${entryOf(id)!.paths.single}';
+
+    /// A browser as its launcher unpacks it, much smaller than a real one.
+    File browserIn(Directory home, String id) => fileOf(
+      '${rootOf(home, id)}/browsers/official/159.0-beta.48/Browser.app'
+      '/Contents/MacOS/browser',
+      size: 1 << 20,
+    );
+
+    test('are two plain folders of the catalog, each cleared for itself', () {
+      expect(entryOf('camoufox')!.paths, ['Library/Caches/camoufox']);
+      expect(entryOf('camoucat')!.paths, ['Library/Caches/camoucat']);
+      for (final id in ids) {
+        final entry = entryOf(id)!;
+        expect(entry.isClearable, isTrue, reason: id);
+        // One fixed folder and nothing else: no pattern, not folder by
+        // folder, no single files, nothing outside home, nothing chosen.
+        expect(entry.patternParent, isNull, reason: id);
+        expect(entry.perChild, isFalse, reason: id);
+        expect(entry.nested, isNull, reason: id);
+        expect(entry.versions, isNull, reason: id);
+        expect(entry.outside, isNull, reason: id);
+        expect(entry.projects, isNull, reason: id);
+      }
+    });
+
+    test('each is measured for itself, alone and side by side', () async {
+      for (final id in ids) {
+        final home = tempHome();
+        browserIn(home, id);
+        final service = serviceOf(home);
+        await measured(service);
+        final bytes = service.measurement!.bytes;
+        expect(bytes[id], allocatedIn(rootOf(home, id)), reason: id);
+        expect(bytes.containsKey(otherOf(id)), isFalse, reason: id);
+      }
+      final home = tempHome();
+      browserIn(home, 'camoufox');
+      browserIn(home, 'camoucat');
+      fileOf('${rootOf(home, 'camoucat')}/fontconfig/fonts.conf', size: 65536);
+      final service = serviceOf(home);
+      await measured(service);
+      final bytes = service.measurement!.bytes;
+      for (final id in ids) {
+        expect(bytes[id], allocatedIn(rootOf(home, id)), reason: id);
+      }
+      expect(bytes['camoucat'], greaterThan(bytes['camoufox']!));
+    });
+
+    test('clearing one empties that folder and nothing else: the other one '
+        'and what lies beside them stay as they are', () async {
+      for (final id in ids) {
+        final home = tempHome();
+        final own = browserIn(home, id);
+        final other = browserIn(home, otherOf(id));
+        // A link from one to the other goes as a link, not as a folder.
+        Link(
+          '${rootOf(home, id)}/the-other',
+        ).createSync(rootOf(home, otherOf(id)));
+        final beside = [
+          // The cache that the launchers of both names share, their
+          // settings, and folders whose names only begin the same.
+          fileOf('${home.path}/Library/Caches/camoucore/geoip/database.mmdb'),
+          fileOf('${home.path}/Library/Caches/$id-profiles/keep'),
+          fileOf('${home.path}/Library/Caches/${id}s/keep'),
+          fileOf('${home.path}/Library/Application Support/$id/defaults.json'),
+        ];
+        final service = serviceOf(home);
+        final run = await finished(service.startClear(id));
+        expect(run.phase, ClearPhase.done, reason: id);
+        expect(run.leftBehind, 0, reason: id);
+        expect(own.existsSync(), isFalse, reason: id);
+        // The folder itself stays, empty.
+        expect(
+          Directory(rootOf(home, id)).listSync(followLinks: false),
+          isEmpty,
+          reason: id,
+        );
+        expect(other.existsSync(), isTrue, reason: id);
+        for (final file in beside) {
+          expect(file.existsSync(), isTrue, reason: '$id: ${file.path}');
+        }
+      }
+    });
+
+    test(
+      'a link in the place of the folder, on the way to it, or from one '
+      'name to the other: nothing is measured or cleared through it',
+      () async {
+        for (final id in ids) {
+          // The folder itself is a link to somewhere else.
+          var home = tempHome();
+          var kept = fileOf('${home.path}/elsewhere/keep.bin', size: 1 << 20);
+          Directory('${home.path}/Library/Caches').createSync(recursive: true);
+          Link(rootOf(home, id)).createSync('${home.path}/elsewhere');
+          var service = serviceOf(home);
+          await measured(service);
+          expect(
+            service.measurement!.bytes.containsKey(id),
+            isFalse,
+            reason: id,
+          );
+          var run = await finished(service.startClear(id));
+          expect(run.phase, ClearPhase.refused, reason: id);
+          expect(run.trouble, ClearTrouble.unsafePath, reason: id);
+          expect(kept.existsSync(), isTrue, reason: id);
+          expect(
+            Link(rootOf(home, id)).existsSync(),
+            isTrue,
+            reason: '$id: not even the link is touched',
+          );
+
+          // A link on the way there.
+          home = tempHome();
+          kept = fileOf('${home.path}/elsewhere/$id/keep.bin', size: 1 << 20);
+          Directory('${home.path}/Library').createSync();
+          Link(
+            '${home.path}/Library/Caches',
+          ).createSync('${home.path}/elsewhere');
+          service = serviceOf(home);
+          await measured(service);
+          expect(
+            service.measurement!.bytes.containsKey(id),
+            isFalse,
+            reason: id,
+          );
+          run = await finished(service.startClear(id));
+          expect(run.phase, ClearPhase.refused, reason: id);
+          expect(run.trouble, ClearTrouble.unsafePath, reason: id);
+          expect(kept.existsSync(), isTrue, reason: id);
+
+          // One name as a link to the folder of the other, as somebody may
+          // set it up to keep a single browser: it is counted once, under its
+          // real name, and goes only when that one is cleared.
+          home = tempHome();
+          kept = browserIn(home, otherOf(id));
+          Link(rootOf(home, id)).createSync(rootOf(home, otherOf(id)));
+          service = serviceOf(home);
+          await measured(service);
+          expect(
+            service.measurement!.bytes.containsKey(id),
+            isFalse,
+            reason: id,
+          );
+          expect(
+            service.measurement!.bytes[otherOf(id)],
+            allocatedIn(rootOf(home, otherOf(id))),
+            reason: id,
+          );
+          run = await finished(service.startClear(id));
+          expect(run.phase, ClearPhase.refused, reason: id);
+          expect(run.trouble, ClearTrouble.unsafePath, reason: id);
+          expect(kept.existsSync(), isTrue, reason: id);
+          run = await finished(service.startClear(otherOf(id)));
+          expect(run.phase, ClearPhase.done, reason: id);
+          expect(kept.existsSync(), isFalse, reason: id);
+          expect(Link(rootOf(home, id)).existsSync(), isTrue, reason: id);
+        }
+      },
+    );
+
+    // With the real lsof and ps, one way of using the folder at a time.
+    for (final id in ids) {
+      for (final how in [
+        'was started from it',
+        'has a file of it open',
+        'works in it',
+      ]) {
+        test('$id: a program that $how keeps it, and only it: the other '
+            'folder still goes', () async {
+          final home = tempHome();
+          final own = browserIn(home, id);
+          final other = browserIn(home, otherOf(id));
+          final process = switch (how) {
+            // Its command line names a file of the folder, as that of an
+            // interpreter does. It has nothing of the folder open.
+            'was started from it' => await Process.start('/usr/bin/perl', [
+              '-e',
+              'sleep 60',
+              own.path,
+            ]),
+            // Only the table of open files shows this one: neither its
+            // command line nor the folder it works in names the place.
+            'has a file of it open' => await Process.start(
+              '/usr/bin/perl',
+              [
+                '-e',
+                r'open(my $held, "<", $ENV{"HELD"}) or die; $| = 1; '
+                    r'print "open\n"; sleep 60',
+              ],
+              environment: {'HELD': own.path},
+              workingDirectory: '/',
+            ),
+            _ => await Process.start('/bin/sleep', [
+              '60',
+            ], workingDirectory: own.parent.path),
+          };
+          addTearDown(process.kill);
+          if (how == 'has a file of it open') {
+            // Not before the file really is open.
+            expect(
+              await process.stdout.transform(utf8.decoder).first,
+              contains('open'),
+            );
+          }
+          final service = serviceOf(home, realTools: true);
+          final run = await finished(service.startClear(id));
+          expect(run.phase, ClearPhase.inUse);
+          expect(run.trouble, ClearTrouble.inUse);
+          expect(
+            run.usedBy.single,
+            contains(how == 'works in it' ? 'sleep' : 'perl'),
+          );
+          expect(own.existsSync(), isTrue);
+          expect(other.existsSync(), isTrue);
+
+          // Nobody uses the other folder, which is a place of its own.
+          final next = await finished(service.startClear(otherOf(id)));
+          expect(next.phase, ClearPhase.done);
+          expect(other.existsSync(), isFalse);
+          expect(own.existsSync(), isTrue);
+        });
+      }
+    }
+
+    test('a program that uses a folder whose name only begins the same is '
+        'no user of it', () async {
+      for (final id in ids) {
+        final home = tempHome();
+        final own = browserIn(home, id);
+        final caches = '${home.path}/Library/Caches';
+        final service = serviceOf(
+          home,
+          lsof: () async => [
+            OpenFile(
+              pid: 4100,
+              command: 'browser',
+              path: '$caches/$id-profiles/one/places.sqlite',
+            ),
+            OpenFile(pid: 4100, command: 'browser', path: '$caches/${id}s'),
+          ],
+          processes: (_) async => [
+            ProcessLine(
+              pid: 4100,
+              line: '$caches/${id}x/browser --profile $caches/$id-profiles/one',
+            ),
+          ],
+          // Whatever really runs under this number on the Mac of the test.
+          executable: (_) => null,
+        );
+        final run = await finished(service.startClear(id));
+        expect(run.phase, ClearPhase.done, reason: id);
+        expect(own.existsSync(), isFalse, reason: id);
+      }
+    });
+
+    test('without knowing what is open or what runs, neither is cleared, and '
+        'neither on a build that may only look', () async {
+      for (final id in ids) {
+        for (final isWithoutLsof in [true, false]) {
+          final home = tempHome();
+          final kept = browserIn(home, id);
+          final service = isWithoutLsof
+              ? serviceOf(home, lsof: () async => null)
+              : serviceOf(home, processes: (_) async => null);
+          final run = await finished(service.startClear(id));
+          expect(run.phase, ClearPhase.refused, reason: id);
+          expect(run.trouble, ClearTrouble.checkFailed, reason: id);
+          expect(kept.existsSync(), isTrue, reason: id);
+        }
+        final home = tempHome();
+        final kept = browserIn(home, id);
+        final service = serviceOf(home, clearingEnabled: false);
+        expect(() => service.startClear(id), throwsStateError, reason: id);
+        expect(kept.existsSync(), isTrue, reason: id);
+      }
     });
   });
 

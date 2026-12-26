@@ -938,7 +938,8 @@ final Map<String, TourStop> _volumeStops = {
     await _scrollToEnd(tester);
   },
   // Neither are the places that only some Macs have: the cache of Chrome,
-  // the browsers of two more tools and the old versions of Claude Code.
+  // the browsers of two more tools, one of them under its old and its new
+  // name, and the old versions of Claude Code.
   for (final id in _moreCaches)
     'storage, $id': (tester, size) async {
       await _pumpVolume(
@@ -1139,6 +1140,7 @@ const Map<String, String> _vietnameseNames = {
   'chrome': 'Bộ nhớ đệm Chrome',
   'puppeteer': 'Trình duyệt của Puppeteer',
   'camoufox': 'Trình duyệt của Camoufox',
+  'camoucat': 'Trình duyệt của Camoucat',
   _claudeCode: 'Bản cũ của Claude Code',
   _tmp: 'Thư mục lớn trong /private/tmp',
 };
@@ -1157,6 +1159,7 @@ const List<String> _moreCaches = [
   'chrome',
   'puppeteer',
   'camoufox',
+  'camoucat',
   _claudeCode,
 ];
 

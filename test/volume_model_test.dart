@@ -528,14 +528,17 @@ void main() {
       }
     });
 
-    test('the browsers of Puppeteer and Camoufox are clearable, and their '
-        'words name the command that brings them back', () {
+    test('the browsers of Puppeteer, Camoufox and Camoucat are clearable, '
+        'and their words name the command that brings them back', () {
       for (final (id, command) in [
         ('puppeteer', 'npx puppeteer browsers install'),
         // Two packages keep their browser in this one folder: the one for
         // Python and camoufox-js of npm. Each has a command of its own.
         ('camoufox', 'python3 -m camoufox fetch'),
         ('camoufox', 'npx camoufox-js fetch'),
+        // Camoufox under its new name, for Python and for npm.
+        ('camoucat', 'python3 -m camoucat fetch'),
+        ('camoucat', 'npx camoucat fetch'),
       ]) {
         expect(entryOf(id)!.group, VolumeGroup.clearNow);
         expect(VolumeStrings.consequence(id), contains(command));
@@ -548,6 +551,9 @@ void main() {
       for (final language in UiLanguage.values) {
         Language.languagesOfMacForTesting = [language.name];
         Language.instance.reset(language);
+        // The old folder keeps the commands of the packages that only know
+        // it. The new packages go on using it while it is the only one, so
+        // their commands stand there as well.
         expect(
           VolumeStrings.consequence('camoufox'),
           allOf(
@@ -555,9 +561,47 @@ void main() {
             contains('Python'),
             contains('npx camoufox-js fetch'),
             contains('npm'),
+            contains('python3 -m camoucat fetch'),
+            contains('npx camoucat fetch'),
           ),
           reason: language.name,
         );
+        // The new folder is only ever filled by the new packages.
+        expect(
+          VolumeStrings.consequence('camoucat'),
+          allOf(
+            contains('python3 -m camoucat fetch'),
+            contains('Python'),
+            contains('npx camoucat fetch'),
+            contains('npm'),
+            isNot(contains('camoufox')),
+          ),
+          reason: language.name,
+        );
+        // Two rows that nobody can take for each other.
+        expect(VolumeStrings.name('camoufox'), contains('Camoufox'));
+        expect(VolumeStrings.name('camoucat'), contains('Camoucat'));
+        expect(
+          VolumeStrings.name('camoucat'),
+          isNot(VolumeStrings.name('camoufox')),
+        );
+        expect(VolumeStrings.nameInSentence('camoucat'), contains('Camoucat'));
+        // What the dialog says will go names one folder, its own.
+        for (final (id, other) in [
+          ('camoufox', 'camoucat'),
+          ('camoucat', 'camoufox'),
+        ]) {
+          final entry = entryOf(id)!;
+          expect(VolumeStrings.place(entry), '~/Library/Caches/$id');
+          expect(
+            VolumeStrings.confirmBody(entry, 670000000),
+            allOf(
+              contains('~/Library/Caches/$id'),
+              isNot(contains('~/Library/Caches/$other')),
+            ),
+            reason: '${language.name}, $id',
+          );
+        }
       }
       // The cache of Chrome is not where Chrome keeps what matters.
       expect(entryOf('chrome')!.paths, ['Library/Caches/Google/Chrome']);
