@@ -76,6 +76,8 @@ void main() {
           ...entry.paths,
           if (entry.patternParent case final parent?) '$parent/x.ShipIt',
           if (entry.nested case final nested?) nested.root,
+          if (entry.downloads case final downloads?)
+            '${downloads.parent}/${downloads.kinds.first}-1',
           if (entry.versions case final versions?) versions.folder,
         ];
         if (entry.isDocker || entry.outside != null || entry.projects != null) {
@@ -667,7 +669,7 @@ void main() {
     });
 
     test('playwright is clearable, and its words stay honest about the '
-        'install step', () {
+        'install step and about what stays', () {
       final entry = entryOf('playwright')!;
       expect(entry.group, VolumeGroup.clearNow);
       expect(
@@ -675,6 +677,179 @@ void main() {
         contains('npx playwright install'),
         reason: 'reinstalling is not always automatic, and the text says so',
       );
+      addTearDown(() {
+        // As flutter_test_config.dart sets it for every test.
+        Language.languagesOfMacForTesting = ['vi-VN'];
+        Language.instance.reset();
+      });
+      for (final language in UiLanguage.values) {
+        Language.languagesOfMacForTesting = [language.name];
+        Language.instance.reset(language);
+        // The folder holds more than downloads, and the words say that the
+        // rest stays, with the one thing its owner would miss most.
+        expect(
+          VolumeStrings.consequence('playwright'),
+          allOf(contains('npx playwright install'), contains('Playwright MCP')),
+          reason: language.name,
+        );
+        expect(VolumeStrings.place(entry), '~/Library/Caches/ms-playwright');
+      }
+      Language.instance.reset(UiLanguage.en);
+      expect(
+        VolumeStrings.consequence('playwright'),
+        'Safe to delete, but before the next test run you have to download '
+        'the browsers again with “npx playwright install”. Only the browsers '
+        'and tools that Playwright downloaded are deleted; everything else in '
+        'this folder stays, such as the browser profiles of Playwright MCP, '
+        'which hold your logins.',
+      );
+    });
+
+    test('the downloads of Playwright are known by the names Playwright '
+        'gives them, each kind for itself, and nothing else is one', () {
+      final downloads = entryOf('playwright')!.downloads!;
+      expect(downloads.parent, 'Library/Caches/ms-playwright');
+      expect(downloads.marker, 'INSTALLATION_COMPLETE');
+      // Every name its list of browsers has had from version 1.0 to 1.66,
+      // as the folder begins: with dashes written as underscores.
+      expect(downloads.kinds.toSet(), {
+        'android',
+        'chromium',
+        'chromium_headless_shell',
+        'chromium_tip_of_tree',
+        'chromium_tip_of_tree_headless_shell',
+        'chromium_with_symbols',
+        'ffmpeg',
+        'firefox',
+        'firefox_asan',
+        'firefox_beta',
+        'firefox_stable',
+        'webkit',
+        'webkit_technology_preview',
+        'winldd',
+      });
+      expect(downloads.kinds.toSet(), hasLength(downloads.kinds.length));
+      for (final kind in downloads.kinds) {
+        // Letters and underscores only: a kind is a name, never a pattern,
+        // and no dash, which ends the kind in the name of a folder.
+        expect(RegExp(r'^[a-z]+(_[a-z]+)*$').hasMatch(kind), isTrue);
+        expect(downloads.has('$kind-1260'), isTrue, reason: kind);
+      }
+      for (final name in [
+        // As version 1.66 calls them, and versions before it.
+        'chromium-1260',
+        'chromium_headless_shell-1260',
+        'firefox-1589',
+        'webkit-2413',
+        'ffmpeg-1013',
+        'android-1001',
+        'winldd-1007',
+        'chromium_tip_of_tree-1427',
+        'chromium_tip_of_tree_headless_shell-1427',
+        'firefox_beta-1512',
+        'firefox_asan-1429',
+        'chromium_with_symbols-939194',
+        // The numbers of the first years were those of the browser's source.
+        'chromium-844399',
+        'firefox-1225',
+        'webkit-1423',
+        // A build that is kept for one older macOS.
+        'webkit_mac14_special-2251',
+        'webkit_mac14_arm64_special-2251',
+        'webkit_mac13_arm64_special-2140',
+        'webkit_mac12_special-2009',
+        'webkit_mac11_arm64_special-1816',
+        'webkit_mac10.15_special-1616',
+        'webkit_mac10.14_special-1446',
+        'ffmpeg_mac12_arm64_special-1010',
+      ]) {
+        expect(downloads.has(name), isTrue, reason: name);
+      }
+      for (final name in [
+        // The profiles of Playwright MCP, by every name it has given them.
+        'mcp-chrome-profile',
+        'mcp-chromium-profile',
+        'mcp-firefox-profile',
+        'mcp-msedge-profile',
+        'mcp-chrome',
+        'mcp-chrome-1a2b3c4',
+        // Seven letters and digits of a checksum can be digits only.
+        'mcp-chrome-1234567',
+        'mcp-chromium-1234567',
+        'mcp-firefox-1589',
+        // Where playwright-cli keeps its profiles, and Playwright's own.
+        'daemon',
+        'b',
+        '.links',
+        '.settings',
+        '__dirlock',
+        // A kind without its number, or with something else in its place.
+        'chromium',
+        'chromium-',
+        'chromium-profile',
+        'chromium-1260-backup',
+        'chromium-1260 copy',
+        'chromium-12a4',
+        'chromium-1260.zip',
+        'chromium--1260',
+        'chromium-+1260',
+        'chromium-1260\n',
+        '-1260',
+        '1260',
+        '',
+        // Not a kind: another case, a part of one, more than one.
+        'Chromium-1260',
+        'CHROMIUM-1260',
+        'chrom-1260',
+        'chromium_-1260',
+        'chromium_shell-1260',
+        'my-chromium-1260',
+        'xchromium-1260',
+        'chrome-1260',
+        'msedge-1260',
+        'playwright-1260',
+        // The mark of an older macOS in a form Playwright does not write.
+        'webkit_mac14_special',
+        'webkit_special-2251',
+        'webkit_mac_special-2251',
+        'webkit_mac14-2251',
+        'webkit_linux_special-2251',
+        'webkit_ubuntu20.04_x64_special-2092',
+        'webkit_mac14_x64_special-2251',
+        '_mac14_special-2251',
+        'mcp_mac14_special-2251',
+        // As version 1.10 alone wrote it, with dashes: not known, so it stays.
+        'webkit-mac10.14-special-1443',
+        // Anything else.
+        'notes-2026',
+        'profile-1',
+        'Default',
+        '..',
+        '.',
+      ]) {
+        expect(downloads.has(name), isFalse, reason: '"$name"');
+      }
+    });
+
+    test('only Playwright is a folder of downloads, and such an entry names '
+        'no folder to empty as a whole', () {
+      for (final entry in volumeCatalog) {
+        final downloads = entry.downloads;
+        expect(downloads != null, entry.id == 'playwright', reason: entry.id);
+        if (downloads == null) continue;
+        expect(entry.isClearable, isTrue);
+        // Never the parent itself, in any way an entry can name a folder.
+        expect(entry.paths, isEmpty);
+        expect(entry.patternParent, isNull);
+        expect(entry.perChild, isFalse);
+        expect(entry.nested, isNull);
+        expect(entry.versions, isNull);
+        expect(entry.outside, isNull);
+        expect(entry.projects, isNull);
+        expect(entry.dataInside, isEmpty);
+        expect(downloads.kinds, isNotEmpty);
+        expect(downloads.marker, isNot(contains('/')));
+      }
     });
   });
 

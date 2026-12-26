@@ -1440,6 +1440,7 @@ void main() {
         [(relative: entry.paths.single, removeRoot: false)],
         null,
         entry.dataInside,
+        const <String>[],
       ));
       final result = (await done as Map)['done'] as Map;
       port.close();

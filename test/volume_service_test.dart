@@ -540,7 +540,7 @@ void main() {
       ) async {
         final home = tempHome();
         final file = fileOf(
-          '${home.path}/Library/Caches/ms-playwright/chromium/x.strings',
+          '${home.path}/Library/Caches/ms-playwright/chromium-1260/x.strings',
         );
         final service = serviceOf(
           home,
@@ -570,7 +570,9 @@ void main() {
       'a program that only calls itself a service of macOS counts',
       () async {
         final home = tempHome();
-        final held = fileOf('${home.path}/Library/Caches/ms-playwright/x.bin');
+        final held = fileOf(
+          '${home.path}/Library/Caches/ms-playwright/chromium-1260/x.bin',
+        );
         const claimed = '/System/Library/CoreServices/NotificationCenter';
         final process = await Process.start('/bin/bash', [
           '-c',

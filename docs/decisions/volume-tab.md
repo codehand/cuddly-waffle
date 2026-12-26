@@ -168,6 +168,62 @@ groups, measured with lstat and cleared only through many checks.
   installed. Chrome Beta and Canary have caches of their own and do not
   count. Bookmarks, history and passwords lie under Application Support
   and are not part of the entry.
+- **The browsers of Playwright are folders in a folder that is not only a
+  cache.** `playwright install` unpacks each download into a folder of its
+  own in `~/Library/Caches/ms-playwright`, and Playwright's tools keep
+  other things beside them. Playwright MCP kept its persistent browser
+  profile there, with everything its user is logged in to: at first
+  `mcp-chrome-profile`, later `mcp-chrome-` and seven letters and digits,
+  until Playwright 1.61 gave it a folder of its own. `playwright-cli`
+  keeps its profiles there to this day, in
+  `daemon/<number>/ud-<session>-<browser>`. The row emptied the whole
+  folder and called that safe to delete (issue #27).
+  - *Only what is downloaded, by name.* The entry is the folders that
+    Playwright calls by a kind and a number, `chromium-1260`
+    (`DownloadFolders` in the catalog). The kinds are listed one by one:
+    every name Playwright's list of browsers has had from version 1.0 to
+    1.66, with dashes written as underscores as Playwright writes them,
+    and with the mark of a build that is kept for one older macOS, as in
+    `webkit_mac14_arm64_special-2251`. Nothing is a download by a pattern
+    of letters and digits: a profile is called `mcp-chrome-` and seven
+    characters of a checksum, which can be digits only.
+  - *Every other name stays*, not counted and not touched, whatever it
+    is. Nobody can list everything that may ever lie in that folder, so
+    the downloads are listed instead. Playwright's own cleaning decides
+    the same way round (`isBrowserDirectory`), by the beginning of a name.
+  - *Only a real folder is a download.* A file or a link with such a
+    name is passed by like every other name; the link may lead to a
+    browser that somebody moved to another disk. The folder they lie in
+    is held to everything a fixed folder is held to: as a link, or behind
+    one, the clearing is refused, and when it may not be listed the row
+    says so instead of a size.
+  - *Found when the clearing begins*, not taken from the measuring. What
+    appeared since is treated as what it is: a profile stays, a download
+    goes. The isolate verifies each folder once more before it deletes.
+  - *A download goes as a whole*, with its folder, as Playwright removes
+    one itself. The file `INSTALLATION_COMPLETE` in it goes first. By that
+    file alone Playwright decides that a download needs no downloading,
+    so a clearing that is stopped halfway, or that has to leave a file
+    behind, must not leave it. Without it `playwright install` removes
+    what is left of the folder and downloads again.
+  - *What stays for Playwright itself.* `.links` has one small file for
+    every installation of Playwright that uses these browsers, and
+    Playwright reads them to remove the browsers that no installation
+    needs any more. It is no download and frees nothing; without it the
+    next `playwright install` of one project would remove the browsers of
+    all the others. Leaving it neither breaks that command nor makes it
+    skip a download. `__dirlock` is there while an installation runs.
+  - *As a whole or not at all*, as before: while a program uses one of
+    the downloads, none is cleared, and the services of macOS do not
+    count. A browser that only has a profile of this folder open, such as
+    the Chrome of the Mac that Playwright MCP started, keeps no download.
+  - *What this rests on.* Playwright's code, read and not run: its list
+    of browsers (`browsers.json`) at every version from 1.0 to 1.66, its
+    registry (`packages/playwright-core/src/server/registry/index.ts`, and
+    the files that were it before) at fifteen of them, the places its
+    tools write to from 1.56 to 1.66, and Playwright MCP at five versions
+    from 0.0.7 to 0.0.36, before its code moved into Playwright. No
+    browser was installed for it.
 - **The browser of Camoufox has two folders**, and each is an entry of its
   own. Camoufox was renamed to Camoucat in December 2026, and its packages
   for Python and npm, both called `camoucat`, keep the browser in
@@ -795,6 +851,19 @@ groups, measured with lstat and cleared only through many checks.
   download the browser into it again; the folder of the new name is only
   made on a Mac that has neither. The database that the launchers of
   Camoucat share, `~/Library/Caches/camoucore`, is not in the catalog.
+- A kind of download that a later Playwright adds is not known before it
+  stands in the list: its folder stays and is not counted. So does the one
+  folder that version 1.10 alone named with dashes, for macOS 10.14.
+- With `PLAYWRIGHT_BROWSERS_PATH` Playwright downloads into another
+  folder, which the tab does not know. Playwright for Python, Java and
+  .NET run the same program and use the same folder and names.
+- In a download Playwright writes the unpacked browser and two marks,
+  never a profile: a browser gets the folder its caller names, or a
+  temporary one. Somebody who names a folder inside a download as the
+  place of a profile loses it with the download, as before.
+- An installation of Playwright that runs at the moment of a clearing is
+  only noticed by the files it has open. `__dirlock` is not looked at: a
+  crash leaves it behind, and it would then refuse every clearing.
 - The old row of Camoufox shows its size and its button, and counts as
   clearable, also while sessions of Camoucat Pro are in its folder. Only
   the press on "Dọn" says that nothing is cleared, and why. To say it in

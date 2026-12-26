@@ -596,7 +596,7 @@ volume:
     android-avd: Androidエミュレータと、その中のデータです。使わないものは、Android StudioのDevice Managerで削除してください。
     codex-runtimes: ツールがダウンロードしたランタイムです。必要になれば再ダウンロードされます。
     codebase-memory: codebase-memoryが作成した、ソースコードの索引です。削除すると、最初から索引を作り直すことになります。
-    playwright: 削除しても安全ですが、次にテストを実行する前に、「npx playwright install」でブラウザを再ダウンロードする必要があります。
+    playwright: 削除しても安全ですが、次にテストを実行する前に、「npx playwright install」でブラウザを再ダウンロードする必要があります。削除するのはPlaywrightがダウンロードしたブラウザとツールだけです。Playwright MCPのブラウザプロファイル（ログイン情報を含みます）など、このフォルダ内のほかのものはそのまま残ります。
     photo-analysis: 削除するのは、macOSの写真解析が作りかけのまま残したモデルのコピーだけです。写真や書類は含まれていません。完成したモデルはそのまま残り、使用中のコピーや書き込まれたばかりのコピーも残します。
     simulators: iOSシミュレータと、その中のデータです。使わないものはXcodeで削除してください。「xcrun simctl delete unavailable」で削除されるのは、このXcodeが対応しなくなったものだけです。
     docker: 削除したイメージは、必要になったら再びビルドするかプルする必要があります。

@@ -368,6 +368,17 @@ void main() {
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.textContaining('npx playwright install'));
     await tester.pumpAndSettle();
+    // The folder holds more than what is cleared, and the row says what
+    // stays: the profiles, with what their owner is logged in to.
+    expect(find.text('~/Library/Caches/ms-playwright'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'Chỉ xoá những trình duyệt và công cụ mà Playwright đã tải về; mọi '
+        'thứ khác trong thư mục này được giữ nguyên, chẳng hạn hồ sơ trình '
+        'duyệt của Playwright MCP',
+      ),
+      findsOneWidget,
+    );
     await expectGolden('volume_playwright_1000');
   });
 

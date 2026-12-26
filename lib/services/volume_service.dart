@@ -587,6 +587,9 @@ class VolumeService extends ChangeNotifier {
       );
     }
     final relatives = _resolveRelatives(entry);
+    if (_hidesDownloads(entry)) {
+      return (bytes: null, unreadable: true, folders: null, unity: null);
+    }
     final outside = entry.outside;
     final slash = _outside;
     if (outside == null
@@ -749,12 +752,34 @@ class VolumeService extends ChangeNotifier {
   /// parent. Every one of them is verified again before anything reads or
   /// clears it. The folders of a [NestedPattern] are not among them:
   /// [findNested] looks for those, and never on this thread.
+  ///
+  /// Of an entry that is the downloads of a tool, see [DownloadFolders],
+  /// they are the folders in its fixed parent that the tool calls so, as
+  /// they are there at this moment. Whatever else lies in that parent is
+  /// never among them, and neither is a link or a file with such a name.
   List<String> _resolveRelatives(VolumeEntry entry) {
     final home = _home!;
     final relatives = [
       for (final path in entry.paths)
         if (lstatPath('$home/$path') != null) path,
     ];
+    if (entry.downloads case final downloads?) {
+      final parent = downloads.parent;
+      if (verifyRoot(home, parent) == null) {
+        try {
+          for (final child in Directory(
+            '$home/$parent',
+          ).listSync(followLinks: false)) {
+            final name = child.path.substring(child.path.lastIndexOf('/') + 1);
+            if (!downloads.has(name)) continue;
+            // Only a real folder is a download.
+            if (lstatPath(child.path)?.isDirectory ?? false) {
+              relatives.add('$parent/$name');
+            }
+          }
+        } catch (_) {}
+      }
+    }
     if (entry.patternParent case final parent?) {
       final suffix = entry.patternSuffix!;
       if (verifyRoot(home, parent) == null) {
@@ -772,6 +797,17 @@ class VolumeService extends ChangeNotifier {
       }
     }
     return relatives;
+  }
+
+  /// Whether the folder that the downloads of [entry] lie in is there, is
+  /// what it should be, and may not be listed. Then nobody knows whether it
+  /// holds any, which is not the same as holding none.
+  bool _hidesDownloads(VolumeEntry entry) {
+    final downloads = entry.downloads;
+    if (downloads == null) return false;
+    final home = _home!;
+    return verifyRoot(home, downloads.parent) == null &&
+        _refusesListing('$home/${downloads.parent}');
   }
 
   Future<({int total, int free})?> _readDisk() async {
@@ -1103,6 +1139,21 @@ class VolumeService extends ChangeNotifier {
       // The fixed folders, each verified: really a folder, no link anywhere
       // below home, same volume, owned by the user. One bad folder refuses
       // the whole entry; something is wrong then, and nothing gets touched.
+      // The downloads of a tool are looked for now, not taken from what
+      // was measured: the folder they lie in has to be what it should be,
+      // and one that may not be listed is not an empty one.
+      final downloads = entry.downloads;
+      if (downloads != null) {
+        final reason = verifyRoot(home, downloads.parent);
+        if (reason != null && reason != 'missing') {
+          run._refuse(ClearTrouble.unsafePath);
+          return;
+        }
+        if (_hidesDownloads(entry)) {
+          run._refuse(ClearTrouble.unreadable);
+          return;
+        }
+      }
       final relatives = _resolveRelatives(entry);
       final roots = <({String relative, bool removeRoot})>[];
       for (final relative in relatives) {
@@ -1111,7 +1162,9 @@ class VolumeService extends ChangeNotifier {
           run._refuse(ClearTrouble.unsafePath);
           return;
         }
-        roots.add((relative: relative, removeRoot: false));
+        // A download goes as a whole, with its folder. A cache folder is
+        // emptied and stays.
+        roots.add((relative: relative, removeRoot: downloads != null));
       }
       // What lies in such a folder and is no cache: while it is there, or
       // nobody can tell that it is not, nothing of the entry is cleared.
@@ -1275,6 +1328,7 @@ class VolumeService extends ChangeNotifier {
           cleared,
           quietBefore,
           entry.dataInside,
+          [?downloads?.marker],
         ), onExit: progress),
       );
       await _finishDeleting(entry, run, before, stopped: stopped);
@@ -3073,6 +3127,9 @@ int _allocatedUnder(
 /// With [dataInside], see [VolumeEntry.dataInside], a folder is left alone
 /// as it is unless none of these paths is in it, for certain; and whatever
 /// happens afterwards, nothing at such a path is ever deleted.
+///
+/// What lies directly in a folder under one of the names [first] goes
+/// before everything else in it; see [DownloadFolders.marker].
 Future<void> clearIsolate(
   (
     SendPort,
@@ -3080,10 +3137,11 @@ Future<void> clearIsolate(
     List<({String relative, bool removeRoot})> roots,
     int? quietBefore,
     List<String> dataInside,
+    List<String> first,
   )
   request,
 ) async {
-  final (progress, home, roots, quietBefore, dataInside) = request;
+  final (progress, home, roots, quietBefore, dataInside, first) = request;
   final control = ReceivePort();
   progress.send({'port': control.sendPort});
   var stop = false;
@@ -3125,6 +3183,7 @@ Future<void> clearIsolate(
     await state.deleteContents(
       path,
       facts,
+      first: first,
       keep: {for (final inside in dataInside) '$path/$inside'.toLowerCase()},
     );
     if (root.removeRoot && !stop) {
