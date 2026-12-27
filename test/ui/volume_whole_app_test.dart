@@ -77,7 +77,7 @@ void main() {
       'place while the app runs', (tester) async {
     final home = Directory.systemTemp.createTempSync('volume_whole_app');
     addTearDown(() => home.deleteSync(recursive: true));
-    final cache = Directory('${home.path}/Library/Caches/go-build/deep')
+    final cache = Directory('${home.path}/Library/Caches/go-build/ab')
       ..createSync(recursive: true);
     File(
       '${cache.path}/junk.bin',

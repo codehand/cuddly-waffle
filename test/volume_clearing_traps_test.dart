@@ -325,6 +325,53 @@ void main() {
     expect(snapshot(const []), before);
   });
 
+  test('go-build: the folders of the build cache go with every trap in '
+      'them, the inputs of fuzzing and everything else beside them do not '
+      'change', () async {
+    final folder = '$home/${entryOf('go-build')!.downloads!.parent}';
+    // Beside the cache: what fuzzing found, what Go keeps for itself, and
+    // names that are nearly those of a folder of the cache.
+    for (final path in [
+      'fuzz/example.com/parser/FuzzParse/0a1b2c3d4e5f6071',
+      'fuzz/example.com/codec/FuzzDecode/1122334455667788',
+      'README',
+      'trim.txt',
+      'testexpire.txt',
+      'size.txt',
+      'cache.log',
+      'log.txt',
+      '0/keep',
+      '000/keep',
+      'abc/keep',
+      '0g/keep',
+      'AB/keep',
+      '7f.bak/keep',
+      'c4',
+    ]) {
+      put('$folder/$path', 'keep $path');
+    }
+    Link('$folder/d9').createSync('$outside/precious');
+    // Before anything is built: afterwards the world must look like this
+    // again, with all of that in the folder.
+    final before = snapshot(const []);
+    expect(before, contains('go-build/fuzz/example.com/parser/FuzzParse'));
+    expect(before, contains('go-build/d9'));
+
+    final caches = ['$folder/00', '$folder/7f', '$folder/ff'];
+    for (final cache in caches) {
+      setTraps(cache);
+    }
+    expect(snapshot(const []), isNot(before));
+
+    final run = await clear('go-build');
+    expect(run.phase, ClearPhase.done, reason: '${run.trouble} ${run.usedBy}');
+    expect(run.leftBehind, 0, reason: '${run.leftReasons}');
+    for (final cache in caches) {
+      expect(Directory(cache).existsSync(), isFalse, reason: cache);
+    }
+    expect(snapshot(const []), before);
+  });
+
   test('photo analysis: the unfinished copy goes with every trap in it, the '
       'cache around it does not change', () async {
     final entry = entryOf('photo-analysis')!;
@@ -728,12 +775,12 @@ void main() {
   });
 
   test('a locked file stays and is reported, the rest goes', () async {
-    final cache = '$home/Library/Caches/go-build';
+    final cache = '$home/Library/Caches/goimports';
     setTraps(cache);
     put('$cache/locked/file', 'x');
     shell("chflags uchg '$cache/locked/file'");
     final before = snapshot([cache]);
-    final run = await clear('go-build');
+    final run = await clear('goimports');
     expect(run.leftBehind, 1);
     expect(snapshot([cache]), before);
     expect(

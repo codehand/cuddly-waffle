@@ -224,6 +224,48 @@ groups, measured with lstat and cleared only through many checks.
     tools write to from 1.56 to 1.66, and Playwright MCP at five versions
     from 0.0.7 to 0.0.36, before its code moved into Playwright. No
     browser was installed for it.
+- **The build cache of Go is 256 folders in a folder that holds more.**
+  In `~/Library/Caches/go-build` Go keeps what it built in folders called
+  `00` to `ff`, by the first byte of a checksum, and beside them, in
+  `fuzz`, the inputs that fuzzing found. No build brings those back, only
+  fuzzing again. The row emptied the whole folder (issue #29).
+  - *Only what `go clean -cache` removes.* That command takes what is
+    called `[0-9a-f][0-9a-f]` in the folder and nothing else but a file
+    `log.txt`; `fuzz` has a command of its own, `go clean -fuzzcache`. So
+    the entry is the folders called by exactly two hexadecimal digits in
+    small letters, found with the mechanism of Playwright's downloads
+    (`DownloadFolders.twoHexDigits`). Each has to be a real folder and
+    goes as a whole; Go makes all 256 again at its next run. One digit,
+    three digits, capital letters: all of that stays, not counted and not
+    touched. So does a file or a link with such a name, which Go's own
+    command would remove.
+  - *What stays for Go itself.* `README`, which says what the folder is.
+    `trim.txt`, the time Go last removed what it had not used for five
+    days. `testexpire.txt`, the time of the last `go clean -testcache`.
+    From Go 1.28 on also `size.txt`, how large Go thinks the cache is, and
+    `cache.log` with `cache.1.log` and `cache.2.log`, what was trimmed
+    when. `go clean -cache` leaves these files too; from 1.28 on it sets
+    the size in `size.txt` to zero and empties `trim.txt`. The app does
+    not write into Go's files, so after a clearing the size noted there
+    is too large until Go next looks through its cache, which it does
+    once a day while it is used. At worst Go trims once sooner than it
+    had to, only what such a trim removes anyway, and that look writes
+    the true size.
+  - *`log.txt` stays*, although `go clean -cache` removes it. Go 1.10 to
+    1.12 wrote every use of the cache into it; no later version writes
+    it. It is the one thing of that command the row leaves out.
+  - *Who uses it is asked of the folder as a whole*, as before. The 256
+    folders are one cache: a program that has anything in `go-build`
+    open, works there or was started with a path into it keeps all of
+    them, also when it is only a fuzz test that names its inputs. Nothing
+    of the checks became weaker for it, and the table of open files is
+    gone through once, not 256 times.
+  - *No file goes first.* Go has no mark that says a folder is complete:
+    an entry whose data is missing counts as not cached.
+  - *What this rests on.* Go's code, read and not run:
+    `cmd/go/internal/clean/clean.go` and `cmd/go/internal/cache` at
+    versions 1.10, 1.12 to 1.18, 1.20, 1.21, 1.22, 1.24, 1.25.14, 1.26.12,
+    1.27.5 and 1.28rc1.
 - **The browser of Camoufox has two folders**, and each is an entry of its
   own. Camoufox was renamed to Camoucat in December 2026, and its packages
   for Python and npm, both called `camoucat`, keep the browser in
@@ -851,6 +893,10 @@ groups, measured with lstat and cleared only through many checks.
   download the browser into it again; the folder of the new name is only
   made on a Mac that has neither. The database that the launchers of
   Camoucat share, `~/Library/Caches/camoucore`, is not in the catalog.
+- With `GOCACHE` set, Go keeps its build cache in another folder, which
+  the tab does not know. A file that a later Go puts into a folder of the
+  cache goes with it; a folder with another name that a later Go adds
+  beside them stays and is not counted.
 - A kind of download that a later Playwright adds is not known before it
   stands in the list: its folder stays and is not counted. So does the one
   folder that version 1.10 alone named with dashes, for macOS 10.14.

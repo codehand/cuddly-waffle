@@ -1277,11 +1277,18 @@ class VolumeService extends ChangeNotifier {
       // One entry is cleared as a whole or not at all, except where its
       // folders are independent of each other: there those in use stay.
       final isPerFolder = entry.perChild || nested != null;
+      // The build cache of Go is one cache in 256 folders. Who uses it is
+      // asked of the folder they lie in, once, as it was while that folder
+      // was the entry: a program that works anywhere in it keeps all of it.
+      final usersOfAll = downloads != null && downloads.twoHexDigits
+          ? _pidsAt(downloads.parent, open: open, processes: processes)
+          : null;
       final cleared = <({String relative, bool removeRoot})>[];
       final holders = <int>{};
       for (final root in roots) {
         final pids = {
-          ..._pidsAt(root.relative, open: openThere, processes: startedThere),
+          ...usersOfAll ??
+              _pidsAt(root.relative, open: openThere, processes: startedThere),
           ...running,
         };
         final isJustWritten =

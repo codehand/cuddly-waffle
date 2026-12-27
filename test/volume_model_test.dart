@@ -77,7 +77,9 @@ void main() {
           if (entry.patternParent case final parent?) '$parent/x.ShipIt',
           if (entry.nested case final nested?) nested.root,
           if (entry.downloads case final downloads?)
-            '${downloads.parent}/${downloads.kinds.first}-1',
+            downloads.twoHexDigits
+                ? '${downloads.parent}/00'
+                : '${downloads.parent}/${downloads.kinds.first}-1',
           if (entry.versions case final versions?) versions.folder,
         ];
         if (entry.isDocker || entry.outside != null || entry.projects != null) {
@@ -831,11 +833,96 @@ void main() {
       }
     });
 
-    test('only Playwright is a folder of downloads, and such an entry names '
-        'no folder to empty as a whole', () {
+    test('the build cache of Go is known by the names that go clean -cache '
+        'removes, two hexadecimal digits in small letters, and nothing else '
+        'is one', () {
+      final folders = entryOf('go-build')!.downloads!;
+      expect(folders.parent, 'Library/Caches/go-build');
+      expect(folders.twoHexDigits, isTrue);
+      // Go has no file that says a folder of its cache is complete.
+      expect(folders.marker, isNull);
+      expect(folders.kinds, isEmpty);
+      // All 256, as Go makes them: fmt.Sprintf("%02x", i).
+      for (var number = 0; number < 256; number++) {
+        final name = number.toRadixString(16).padLeft(2, '0');
+        expect(folders.has(name), isTrue, reason: name);
+      }
+      for (final name in [
+        // What Go itself keeps beside them, up to version 1.28.
+        'fuzz',
+        'README',
+        'trim.txt',
+        'testexpire.txt',
+        'log.txt',
+        'size.txt',
+        'cache.log',
+        'cache.1.log',
+        'cache.2.log',
+        // One digit, three digits, four.
+        '0',
+        'a',
+        'f',
+        '000',
+        'abc',
+        '0a1',
+        '00ff',
+        // Not hexadecimal, or not in small letters.
+        '0g',
+        'g0',
+        'zz',
+        'AB',
+        'aB',
+        'Ab',
+        '0A',
+        'FF',
+        '0x',
+        'x0',
+        '-1',
+        '+1',
+        '1.',
+        '.1',
+        '..',
+        '.',
+        '',
+        // With something before, behind or between.
+        ' ab',
+        'ab ',
+        'a b',
+        'ab\n',
+        '\nab',
+        'ab/',
+        'ab/cd',
+        'ab.bak',
+        'ab-1',
+        'ab~',
+        // Digits and letters of other scripts that look the same.
+        '\uFF10\uFF11',
+        '\u0660\u0661',
+        '\uFF41\uFF42',
+        '\u0430\u0431',
+        // A download of Playwright.
+        'chromium-1260',
+      ]) {
+        expect(folders.has(name), isFalse, reason: '"$name"');
+      }
+      // And the rule of Go's cache is not that of Playwright's downloads.
+      final downloads = entryOf('playwright')!.downloads!;
+      expect(downloads.twoHexDigits, isFalse);
+      for (final name in ['00', 'ab', 'ff']) {
+        expect(downloads.has(name), isFalse, reason: name);
+      }
+    });
+
+    test('only Playwright and the build cache of Go are folders in a folder '
+        'that holds more, and such an entry names no folder to empty as a '
+        'whole', () {
       for (final entry in volumeCatalog) {
         final downloads = entry.downloads;
-        expect(downloads != null, entry.id == 'playwright', reason: entry.id);
+        expect(
+          downloads != null,
+          const {'playwright', 'go-build'}.contains(entry.id),
+          reason: entry.id,
+        );
         if (downloads == null) continue;
         expect(entry.isClearable, isTrue);
         // Never the parent itself, in any way an entry can name a folder.
@@ -847,8 +934,11 @@ void main() {
         expect(entry.outside, isNull);
         expect(entry.projects, isNull);
         expect(entry.dataInside, isEmpty);
-        expect(downloads.kinds, isNotEmpty);
-        expect(downloads.marker, isNot(contains('/')));
+        // By a list of kinds or by two hexadecimal digits, never by both.
+        expect(downloads.twoHexDigits, entry.id == 'go-build');
+        expect(downloads.kinds.isEmpty, downloads.twoHexDigits);
+        expect(downloads.marker == null, downloads.twoHexDigits);
+        expect(downloads.marker ?? '', isNot(contains('/')));
       }
     });
   });
