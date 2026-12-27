@@ -737,7 +737,7 @@ void main() {
       final slash = tempHome();
       final place = '${slash.path}/private/tmp';
       bigFile('$place/render-cache/frames.bin', 55);
-      fileOf('${home.path}/Library/Caches/go-build/a.bin');
+      fileOf('${home.path}/Library/Caches/go-build/ab/a.bin');
       final now = DateTime(2026, 12, 23, 9, 0);
       final first = serviceOf(home, outside: slash.path, now: () => now);
       await measured(first);
@@ -747,7 +747,7 @@ void main() {
       // Another folder arrives, and a cache grows; ten minutes later the
       // stored sizes still count as fresh.
       bigFile('$place/second/more.bin', 51);
-      fileOf('${home.path}/Library/Caches/go-build/b.bin', size: 1 << 20);
+      fileOf('${home.path}/Library/Caches/go-build/ab/b.bin', size: 1 << 20);
       final goBuild = first.measurement!.bytes['go-build'];
       final second = serviceOf(
         home,
@@ -1287,7 +1287,7 @@ void main() {
     test('nothing but advice can be hidden, and nothing before the tab has '
         'anything to show', () async {
       final mac = closedModels();
-      fileOf('${mac.$1.path}/Library/Caches/go-build/a.bin');
+      fileOf('${mac.$1.path}/Library/Caches/go-build/ab/a.bin');
       final service = appOn(mac);
 
       // Before anything was measured or loaded there is no advice to hide.
@@ -2099,7 +2099,7 @@ void main() {
     });
 
     test('a running Chrome keeps no other cache', () async {
-      final (run, cached) = await clearing(chrome, entry: 'go-build');
+      final (run, cached) = await clearing(chrome, entry: 'goimports');
       expect(run.phase, ClearPhase.done);
       expect(cached.existsSync(), isFalse);
     });

@@ -118,7 +118,7 @@ void main() {
   group('measuring', () {
     test('counts allocated blocks and every hard link once', () async {
       final home = tempHome();
-      final root = '${home.path}/Library/Caches/go-build';
+      final root = '${home.path}/Library/Caches/goimports';
       fileOf('$root/one.bin', size: 8192);
       fileOf('$root/deep/two.bin', size: 4096);
       // A second name for the same file takes no second space.
@@ -136,7 +136,7 @@ void main() {
           lstatPath('$root/one.bin')!.allocatedBytes +
           lstatPath('$root/deep/two.bin')!.allocatedBytes +
           lstatPath('$root/away')!.allocatedBytes;
-      expect(service.measurement!.bytes['go-build'], expected);
+      expect(service.measurement!.bytes['goimports'], expected);
       // What does not exist has no number at all.
       expect(service.measurement!.bytes.containsKey('gradle'), isFalse);
       expect(service.measurement!.at, isNotNull);
@@ -148,12 +148,12 @@ void main() {
       fileOf('${home.path}/elsewhere/big.bin', size: 1 << 20);
       Directory('${home.path}/Library/Caches').createSync(recursive: true);
       Link(
-        '${home.path}/Library/Caches/go-build',
+        '${home.path}/Library/Caches/goimports',
       ).createSync('${home.path}/elsewhere');
 
       final service = serviceOf(home);
       await measured(service);
-      expect(service.measurement!.bytes.containsKey('go-build'), isFalse);
+      expect(service.measurement!.bytes.containsKey('goimports'), isFalse);
     });
 
     test(
@@ -204,7 +204,7 @@ void main() {
         now = DateTime(2026, 12, 23, 9, 30);
         final second = serviceOf(home, now: () => now, sizer: counting);
         await measured(second);
-        expect(second.measurement!.bytes['go-build'], 60 * 1000 * 1000);
+        expect(second.measurement!.bytes['goimports'], 60 * 1000 * 1000);
         expect(measures, afterFirst, reason: 'nothing measured again');
 
         // Two hours later it is stale.
@@ -233,7 +233,7 @@ void main() {
       gate.complete(123);
       await Future<void>.delayed(const Duration(milliseconds: 50));
       expect(
-        service.measurement!.bytes.containsKey('go-build'),
+        service.measurement!.bytes.containsKey('goimports'),
         isFalse,
         reason: 'an answer of a left tab is thrown away',
       );
@@ -250,26 +250,26 @@ void main() {
 
     test('a build that may only look', () {
       final home = tempHome();
-      fileOf('${home.path}/Library/Caches/go-build/a.bin');
+      fileOf('${home.path}/Library/Caches/goimports/a.bin');
       final service = serviceOf(home, clearingEnabled: false);
-      expect(() => service.startClear('go-build'), throwsStateError);
+      expect(() => service.startClear('goimports'), throwsStateError);
       expect(
-        File('${home.path}/Library/Caches/go-build/a.bin').existsSync(),
+        File('${home.path}/Library/Caches/goimports/a.bin').existsSync(),
         isTrue,
       );
     });
 
     test('two clearings at once', () async {
       final home = tempHome();
-      fileOf('${home.path}/Library/Caches/go-build/a.bin');
+      fileOf('${home.path}/Library/Caches/goimports/a.bin');
       final gate = Completer<List<OpenFile>?>();
       final service = serviceOf(home, lsof: () => gate.future);
-      final first = service.startClear('go-build');
-      expect(() => service.startClear('go-build'), throwsStateError);
+      final first = service.startClear('goimports');
+      expect(() => service.startClear('goimports'), throwsStateError);
       gate.complete(const []);
       await finished(first);
       // Once it is done, the next one may start.
-      expect(service.startClear('go-build'), isNotNull);
+      expect(service.startClear('goimports'), isNotNull);
     });
 
     test('the folder itself is a link: nothing happens', () async {
@@ -277,16 +277,16 @@ void main() {
       fileOf('${home.path}/real/keep.bin');
       Directory('${home.path}/Library/Caches').createSync(recursive: true);
       Link(
-        '${home.path}/Library/Caches/go-build',
+        '${home.path}/Library/Caches/goimports',
       ).createSync('${home.path}/real');
 
       final service = serviceOf(home);
-      final run = await finished(service.startClear('go-build'));
+      final run = await finished(service.startClear('goimports'));
       expect(run.phase, ClearPhase.refused);
       expect(run.trouble, ClearTrouble.unsafePath);
       expect(File('${home.path}/real/keep.bin').existsSync(), isTrue);
       expect(
-        Link('${home.path}/Library/Caches/go-build').existsSync(),
+        Link('${home.path}/Library/Caches/goimports').existsSync(),
         isTrue,
         reason: 'not even the link is touched',
       );
@@ -294,25 +294,25 @@ void main() {
 
     test('a link on the way there: nothing happens', () async {
       final home = tempHome();
-      fileOf('${home.path}/elsewhere/go-build/keep.bin');
+      fileOf('${home.path}/elsewhere/goimports/keep.bin');
       Directory('${home.path}/Library').createSync();
       Link('${home.path}/Library/Caches').createSync('${home.path}/elsewhere');
 
       final service = serviceOf(home);
-      final run = await finished(service.startClear('go-build'));
+      final run = await finished(service.startClear('goimports'));
       expect(run.phase, ClearPhase.refused);
       expect(run.trouble, ClearTrouble.unsafePath);
       expect(
-        File('${home.path}/elsewhere/go-build/keep.bin').existsSync(),
+        File('${home.path}/elsewhere/goimports/keep.bin').existsSync(),
         isTrue,
       );
     });
 
     test('not knowing the running programs means nothing is cleared', () async {
       final home = tempHome();
-      final kept = fileOf('${home.path}/Library/Caches/go-build/a.bin');
+      final kept = fileOf('${home.path}/Library/Caches/goimports/a.bin');
       final service = serviceOf(home, processes: (_) async => null);
-      final run = await finished(service.startClear('go-build'));
+      final run = await finished(service.startClear('goimports'));
       expect(run.phase, ClearPhase.refused);
       expect(run.trouble, ClearTrouble.checkFailed);
       expect(kept.existsSync(), isTrue);
@@ -320,13 +320,13 @@ void main() {
 
     test('lsof saying nothing means nothing is cleared', () async {
       final home = tempHome();
-      fileOf('${home.path}/Library/Caches/go-build/a.bin');
+      fileOf('${home.path}/Library/Caches/goimports/a.bin');
       final service = serviceOf(home, lsof: () async => null);
-      final run = await finished(service.startClear('go-build'));
+      final run = await finished(service.startClear('goimports'));
       expect(run.phase, ClearPhase.refused);
       expect(run.trouble, ClearTrouble.checkFailed);
       expect(
-        File('${home.path}/Library/Caches/go-build/a.bin').existsSync(),
+        File('${home.path}/Library/Caches/goimports/a.bin').existsSync(),
         isTrue,
       );
     });
@@ -335,7 +335,7 @@ void main() {
   group('clearing', () {
     test('empties the folder, keeps the folder, frees what df says', () async {
       final home = tempHome();
-      final root = '${home.path}/Library/Caches/go-build';
+      final root = '${home.path}/Library/Caches/goimports';
       fileOf('$root/a.bin');
       fileOf('$root/deep/b.bin');
       fileOf('$root/deep/deeper/c.bin');
@@ -344,7 +344,7 @@ void main() {
         home,
         df: () async => (total: 1000, free: free += 250),
       );
-      final run = await finished(service.startClear('go-build'));
+      final run = await finished(service.startClear('goimports'));
       expect(run.phase, ClearPhase.done);
       expect(Directory(root).existsSync(), isTrue);
       expect(Directory(root).listSync(), isEmpty);
@@ -355,7 +355,7 @@ void main() {
 
     test('a link inside goes, what it points at survives', () async {
       final home = tempHome();
-      final root = '${home.path}/Library/Caches/go-build';
+      final root = '${home.path}/Library/Caches/goimports';
       fileOf('$root/a.bin');
       fileOf('${home.path}/precious/data.bin');
       Link(
@@ -364,7 +364,7 @@ void main() {
       Link('$root/file-link').createSync('${home.path}/precious/data.bin');
 
       final service = serviceOf(home);
-      final run = await finished(service.startClear('go-build'));
+      final run = await finished(service.startClear('goimports'));
       expect(run.phase, ClearPhase.done);
       expect(Directory(root).listSync(), isEmpty);
       expect(
@@ -390,7 +390,7 @@ void main() {
 
     test('a file that will not go is reported, the rest goes', () async {
       final home = tempHome();
-      final root = '${home.path}/Library/Caches/go-build';
+      final root = '${home.path}/Library/Caches/goimports';
       fileOf('$root/stubborn/pinned.bin');
       fileOf('$root/plain.bin');
       Process.runSync('/usr/bin/chflags', [
@@ -399,7 +399,7 @@ void main() {
       ]);
 
       final service = serviceOf(home);
-      final run = await finished(service.startClear('go-build'));
+      final run = await finished(service.startClear('goimports'));
       expect(run.phase, ClearPhase.done);
       expect(File('$root/plain.bin').existsSync(), isFalse);
       expect(File('$root/stubborn/pinned.bin').existsSync(), isTrue);
@@ -634,7 +634,7 @@ void main() {
 
     test('stopping half way keeps the rest', () async {
       final home = tempHome();
-      final root = '${home.path}/Library/Caches/go-build';
+      final root = '${home.path}/Library/Caches/goimports';
       for (var folder = 0; folder < 40; folder++) {
         final dir = Directory('$root/$folder')..createSync(recursive: true);
         for (var i = 0; i < 200; i++) {
@@ -643,7 +643,7 @@ void main() {
       }
 
       final service = serviceOf(home);
-      final run = service.startClear('go-build');
+      final run = service.startClear('goimports');
       run.addListener(() {
         // The first progress report: stop right there.
         if (run.phase == ClearPhase.running && run.deletedFiles > 0) {
@@ -662,7 +662,7 @@ void main() {
 
     test('a folder that disappears between the check and the work', () async {
       final home = tempHome();
-      final root = '${home.path}/Library/Caches/go-build';
+      final root = '${home.path}/Library/Caches/goimports';
       fileOf('$root/a.bin');
       final service = serviceOf(
         home,
@@ -671,7 +671,7 @@ void main() {
           return const [];
         },
       );
-      final run = await finished(service.startClear('go-build'));
+      final run = await finished(service.startClear('goimports'));
       expect(run.phase, ClearPhase.done);
       expect(run.leftBehind, 0);
       expect(run.deletedFiles, 0);
@@ -679,10 +679,10 @@ void main() {
 
     test('stopping while still checking deletes nothing', () async {
       final home = tempHome();
-      fileOf('${home.path}/Library/Caches/go-build/a.bin');
+      fileOf('${home.path}/Library/Caches/goimports/a.bin');
       final gate = Completer<List<OpenFile>?>();
       final service = serviceOf(home, lsof: () => gate.future);
-      final run = service.startClear('go-build');
+      final run = service.startClear('goimports');
       expect(run.phase, ClearPhase.checking);
       run.requestStop();
       gate.complete(const []);
@@ -690,19 +690,19 @@ void main() {
       expect(run.phase, ClearPhase.stopped);
       expect(run.deletedFiles, 0);
       expect(
-        File('${home.path}/Library/Caches/go-build/a.bin').existsSync(),
+        File('${home.path}/Library/Caches/goimports/a.bin').existsSync(),
         isTrue,
       );
     });
 
     test('what was cleared is measured again', () async {
       final home = tempHome();
-      final root = '${home.path}/Library/Caches/go-build';
+      final root = '${home.path}/Library/Caches/goimports';
       fileOf('$root/a.bin');
       final service = serviceOf(home);
       await measured(service);
-      expect(service.measurement!.bytes['go-build'], greaterThan(0));
-      final run = await finished(service.startClear('go-build'));
+      expect(service.measurement!.bytes['goimports'], greaterThan(0));
+      final run = await finished(service.startClear('goimports'));
       expect(run.phase, ClearPhase.done);
       final until = DateTime.now().add(const Duration(seconds: 10));
       while (service.measuring.isNotEmpty) {
@@ -710,7 +710,7 @@ void main() {
         await Future<void>.delayed(const Duration(milliseconds: 10));
       }
       expect(
-        service.measurement!.bytes['go-build'],
+        service.measurement!.bytes['goimports'],
         lstatPath(root)!.allocatedBytes,
         reason: 'only the empty folder is left',
       );
@@ -805,7 +805,7 @@ void main() {
 
     test('is one clearing like any other: never two at once', () async {
       final home = tempHome();
-      fileOf('${home.path}/Library/Caches/go-build/a.bin');
+      fileOf('${home.path}/Library/Caches/goimports/a.bin');
       final docker = await littered(home)
         ..images.add(FakeImage(['tool:1'], own: 60000000))
         ..hangsOn = (request) => !request.startsWith('GET ');
@@ -821,12 +821,12 @@ void main() {
         () => service.startImageDelete(image),
       ]) {
         final run = start();
-        expect(() => service.startClear('go-build'), throwsStateError);
+        expect(() => service.startClear('goimports'), throwsStateError);
         expect(service.startDockerPrune, throwsStateError);
         expect(() => service.startImageDelete(image), throwsStateError);
         await finished(run);
       }
-      await finished(service.startClear('go-build'));
+      await finished(service.startClear('goimports'));
     });
   });
 
@@ -1353,28 +1353,28 @@ void main() {
   group('measuring around a clearing', () {
     test('one that began before the clearing is done again after it', () async {
       final home = tempHome();
-      fileOf('${home.path}/Library/Caches/go-build/a.bin');
+      fileOf('${home.path}/Library/Caches/goimports/a.bin');
       final before = Completer<int?>();
       var asked = 0;
       final service = serviceOf(
         home,
-        sizer: (entry) async => entry.id != 'go-build'
+        sizer: (entry) async => entry.id != 'goimports'
             ? null
             : ++asked == 1
             ? await before.future
             : 0,
       );
       await service.openTab();
-      await finished(service.startClear('go-build'));
+      await finished(service.startClear('goimports'));
       before.complete(60 * 1000 * 1000);
       await idle(service);
       expect(asked, 2);
-      expect(service.measurement!.bytes['go-build'], 0);
+      expect(service.measurement!.bytes['goimports'], 0);
     });
 
     test('a round that was cut short never counts as a whole one', () async {
       final home = tempHome();
-      fileOf('${home.path}/Library/Caches/go-build/a.bin');
+      fileOf('${home.path}/Library/Caches/goimports/a.bin');
       final never = Completer<int?>();
       var isLeft = false;
       final service = serviceOf(
@@ -1384,9 +1384,9 @@ void main() {
       await service.openTab();
       service.closeTab();
       isLeft = true;
-      await finished(service.startClear('go-build'));
+      await finished(service.startClear('goimports'));
       await idle(service);
-      expect(service.measurement!.bytes['go-build'], 1);
+      expect(service.measurement!.bytes['goimports'], 1);
       expect(service.measurement!.at, isNull);
     });
   });
@@ -1394,7 +1394,7 @@ void main() {
   group('the stored measurement', () {
     test('deleting recorded data forgets it and clears no cache', () async {
       final home = tempHome();
-      final root = '${home.path}/Library/Caches/go-build';
+      final root = '${home.path}/Library/Caches/goimports';
       fileOf('$root/a.bin');
       final service = serviceOf(home);
       await measured(service);

@@ -856,7 +856,7 @@ void main() {
       final home = tempHome();
       final first = projectIn(home, 'Projects/space-game');
       bigFile('$first/Library/Artifacts/big.bin', 51);
-      fileOf('${home.path}/Library/Caches/go-build/a.bin');
+      fileOf('${home.path}/Library/Caches/go-build/ab/a.bin');
       final now = DateTime(2026, 12, 23, 9, 0);
       final answers = ['${home.path}/Projects'];
       final before = serviceOf(
@@ -874,7 +874,7 @@ void main() {
       // stored sizes still count as fresh.
       final second = projectIn(home, 'Projects/racing');
       bigFile('$second/Library/Artifacts/big.bin', 53);
-      fileOf('${home.path}/Library/Caches/go-build/b.bin', size: 1 << 20);
+      fileOf('${home.path}/Library/Caches/go-build/ab/b.bin', size: 1 << 20);
       final goBuild = before.measurement!.bytes['go-build'];
       final after = serviceOf(
         home,

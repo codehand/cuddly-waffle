@@ -274,7 +274,7 @@ void main() {
         [(relative: '${downloads.parent}/chromium-1260', removeRoot: true)],
         null,
         const <String>[],
-        [downloads.marker],
+        [downloads.marker!],
       ));
       final result = (await done as Map)['done'] as Map;
       port.close();
@@ -519,7 +519,7 @@ void main() {
         [(relative: '${downloads.parent}/chromium-1260', removeRoot: true)],
         null,
         const <String>[],
-        [downloads.marker],
+        [downloads.marker!],
       ));
       final until = DateTime.now().add(const Duration(seconds: 10));
       while (result == null) {

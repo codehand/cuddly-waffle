@@ -92,9 +92,10 @@ Future<void> until(bool Function() isSo, String what) async {
 void refuse(Directory home) =>
     Process.runSync('/bin/chmod', ['000', cacheOf(home)]);
 
-/// A cache of Go beside the copies: one of the other rows.
+/// A cache of Go beside the copies: one of the other rows. Its files lie
+/// in folders that are called by two hexadecimal digits; this is one.
 String goBuildIn(Directory home) {
-  final folder = '${home.path}/Library/Caches/go-build';
+  final folder = '${home.path}/Library/Caches/go-build/0a';
   fileOf('$folder/one.bin', size: 8192);
   return folder;
 }

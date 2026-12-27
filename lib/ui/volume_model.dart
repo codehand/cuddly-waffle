@@ -143,12 +143,23 @@ class VolumeEntry {
 /// Playwright keeps its browsers like this in `ms-playwright`, and beside
 /// them the browser profiles of Playwright MCP and of `playwright-cli`, with
 /// everything their owner is logged in to.
+///
+/// The build cache of Go is such a folder too, see [twoHexDigits]: beside
+/// what it built, `go-build` holds the inputs that fuzzing found.
 class DownloadFolders {
   const DownloadFolders({
     required this.parent,
     required this.kinds,
-    required this.marker,
-  });
+    required String this.marker,
+  }) : twoHexDigits = false;
+
+  /// The build cache of Go: 256 folders in [parent], called `00` to `ff`.
+  /// They are what `go clean -cache` removes, and Go makes them again at
+  /// its next run.
+  const DownloadFolders.twoHexDigits({required this.parent})
+    : kinds = const [],
+      marker = null,
+      twoHexDigits = true;
 
   /// The fixed folder the downloads lie in, relative to the home folder.
   final String parent;
@@ -160,19 +171,30 @@ class DownloadFolders {
 
   /// The file in a download that tells the tool it is complete. It goes
   /// before everything else of the download: a download that was only
-  /// partly deleted must not pass for one that needs no downloading.
-  final String marker;
+  /// partly deleted must not pass for one that needs no downloading. Null
+  /// where the tool has no such file.
+  final String? marker;
+
+  /// The folders are not called by a kind and a number but by exactly two
+  /// hexadecimal digits in small letters, which is the whole rule of Go's
+  /// own `go clean -cache`: `[0-9a-f][0-9a-f]`. Together they are one
+  /// cache, so whoever uses anything in [parent] keeps all of them.
+  final bool twoHexDigits;
 
   /// Whether [name] is how the tool calls one of its downloads: a kind, a
   /// dash and the number of the build, `firefox-1589`, or between kind and
   /// dash the mark of a build that is kept for one older macOS,
-  /// `webkit_mac14_arm64_special-2251`.
+  /// `webkit_mac14_arm64_special-2251`. With [twoHexDigits], whether it is
+  /// two such digits and nothing else.
   bool has(String name) {
+    if (twoHexDigits) return _twoHexDigits.hasMatch(name);
     final dash = name.lastIndexOf('-');
     if (dash <= 0 || !_digits.hasMatch(name.substring(dash + 1))) return false;
     final kind = name.substring(0, dash);
     return kinds.contains(_forOneMacOS.firstMatch(kind)?.group(1) ?? kind);
   }
+
+  static final RegExp _twoHexDigits = RegExp(r'^[0-9a-f][0-9a-f]$');
 
   static final RegExp _forOneMacOS = RegExp(
     r'^(.+)_mac[0-9]+(?:\.[0-9]+)?(?:_arm64)?_special$',
@@ -466,10 +488,17 @@ int unityBytes(Iterable<UnityProject> projects) => projects.fold(
 /// order only decides ids.
 const List<VolumeEntry> volumeCatalog = [
   // Dọn được ngay: made again by itself when needed.
+
+  // Not the folder of Go's build cache as a whole: Go keeps the inputs
+  // that fuzzing found in `fuzz` there, and no build brings those back. So
+  // only what `go clean -cache` removes belongs to the entry, the folders
+  // called by two hexadecimal digits. `fuzz` and the files Go keeps beside
+  // them stay: README, trim.txt, testexpire.txt, and from Go 1.28 on
+  // size.txt and cache.log.
   VolumeEntry(
     id: 'go-build',
     group: VolumeGroup.clearNow,
-    paths: ['Library/Caches/go-build'],
+    downloads: DownloadFolders.twoHexDigits(parent: 'Library/Caches/go-build'),
   ),
   VolumeEntry(id: 'go-mod', group: VolumeGroup.clearNow, paths: ['go/pkg/mod']),
   VolumeEntry(
