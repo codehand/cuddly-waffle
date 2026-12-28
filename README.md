@@ -149,7 +149,7 @@ flutter analyze
 flutter test
 ```
 
-There are more than 1,200 tests. Some compare pictures of the interface, and those only run on macOS because text looks different on other systems. After a change you wanted, update the pictures with `flutter test --update-goldens test/ui/<file>.dart`.
+There are more than 1,800 tests. Some compare pictures of the interface, and those only run on macOS because text looks different on other systems. After a change you wanted, update the pictures with `flutter test --update-goldens test/ui/<file>.dart`.
 
 | Folder | What is in it |
 | --- | --- |
