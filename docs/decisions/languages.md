@@ -35,8 +35,14 @@ by slang's rules, and marks like `<work>` around what a headline highlights,
 wherever the language puts it. The names of the storage tab have two forms:
 as a title and as the object of "clear" and "open".
 
-**Without a choice the app stays Vietnamese**, also on an English Mac: an
-update must not change the language of an app somebody is used to. "Theo máy"
+**A new copy follows the Mac.** When the app starts and nothing at all is
+stored, "Theo máy" is on, and that is stored right then: at the next start there
+is data, and without a stored choice the app would turn Vietnamese. So
+`Language.load` has to run before anything else is stored.
+
+**With data but without a choice the app stays Vietnamese**, also on an English
+Mac: an update must not change the language of an app somebody is used to.
+Copies from before the setting existed are in that state. "Theo máy"
 follows the languages of the Mac, including one that System Settings gives this
 app alone.
 

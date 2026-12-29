@@ -19,7 +19,8 @@ void main() async {
   try {
     // Initialize services with error handling
     await StorageService.instance.init();
-    // Before anything is said, also by the menu bar item.
+    // Before anything is said, also by the menu bar item, and before anything
+    // is stored: an empty store tells it that the app is new on this Mac.
     await Language.instance.load();
     // Notifications wait on purpose: NotificationService touches macOS only
     // the first time there is something to show, so nothing can crash or

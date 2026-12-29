@@ -24,8 +24,11 @@ void main() {
     ];
   }
 
+  // Once: StorageService keeps the store it first opened, and the test of a
+  // damaged one has to write into that very store.
+  setUpAll(() => SharedPreferences.setMockInitialValues({}));
+
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
     await clearStorage();
     macSpeaks(['en-AE', 'vi-AE']);
     language.reset();
@@ -37,15 +40,68 @@ void main() {
     language.reset();
   });
 
-  test(
-    'without a choice the app is Vietnamese, also on an English Mac',
-    () async {
+  group('a new copy, with nothing stored,', () {
+    for (final (tags, expected) in [
+      (['en-AE', 'vi-AE'], UiLanguage.en),
+      (['vi-VN'], UiLanguage.vi),
+      (['ja-JP'], UiLanguage.ja),
+      (['ru-RU'], UiLanguage.ru),
+      (['fr-FR'], UiLanguage.en),
+    ]) {
+      test('speaks ${expected.ownName} on a Mac in $tags', () async {
+        macSpeaks(tags);
+        await language.load();
+        expect(language.choice, isNull);
+        expect(language.current, expected);
+        expect(await storage.getData(Language.storageKey), 'mac');
+
+        // The next start finds data.
+        await storage.saveData('app_usage_data', <Object>[]);
+        language.reset();
+        await language.load();
+        expect(language.choice, isNull);
+        expect(language.current, expected);
+      });
+    }
+  });
+
+  test('with data but no choice the app stays Vietnamese', () async {
+    await storage.saveData('app_usage_data', <Object>[]);
+    for (var start = 1; start <= 2; start++) {
+      language.reset();
       await language.load();
-      expect(language.choice, UiLanguage.vi);
+      expect(language.choice, UiLanguage.vi, reason: 'start $start');
       expect(language.current, UiLanguage.vi);
       expect(UiStrings.rules, 'App và quy tắc');
-    },
-  );
+      expect(
+        await storage.getKeys(),
+        {'app_usage_data'},
+        reason: 'nothing was chosen, so nothing is stored',
+      );
+    }
+  });
+
+  test('a stored choice stays, with and without data', () async {
+    for (final hasData in [false, true]) {
+      if (hasData) await storage.saveData('app_usage_data', <Object>[]);
+      for (final stored in ['mac', 'vi', 'en', 'ja', 'ru']) {
+        await storage.saveData(Language.storageKey, stored);
+        language.reset();
+        await language.load();
+        expect(language.choice?.name ?? 'mac', stored);
+        expect(await storage.getData(Language.storageKey), stored);
+      }
+    }
+  });
+
+  test('a store that cannot be read leaves the app Vietnamese', () async {
+    // Not JSON, so reading it throws.
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(Language.storageKey, '{');
+    await language.load();
+    expect(language.current, UiLanguage.vi);
+    expect(preferences.getString(Language.storageKey), '{');
+  });
 
   test(
     'a choice takes effect at once and is there at the next start',
@@ -109,7 +165,7 @@ void main() {
 
   group('what macOS calls its own things', () {
     test('is in the language of the Mac, whatever the app speaks', () async {
-      await language.load();
+      await language.choose(UiLanguage.vi);
       expect(RulesStrings.openSystemSettings, 'Mở System Settings');
       expect(UiStrings.permissionSteps, [
         'Trong mục Device Control and Data Access, bật brainrot.',
