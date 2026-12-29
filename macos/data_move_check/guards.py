@@ -18,6 +18,18 @@ source = (runner / "DataMove.swift").read_text()
 
 # What the guard is for, its code, what stands there without it, and the case.
 GUARDS = [
+    ("two copies of the app take turns",
+     "while flock(folder, LOCK_EX | LOCK_NB) != 0 {", "while false {", "opened at once"),
+    ("the turn comes before the mark is read",
+     "while flock(folder, LOCK_EX | LOCK_NB) != 0 {", "while false {", "one fails while the other waits"),
+    ("waiting for the other one ends",
+     "timeIntervalSinceNow > patienceForOther {", "timeIntervalSinceNow > patienceForOther + 5 {", "the other one gives up"),
+    ("somebody new needs no Application Support",
+     "guard folder >= 0 else { return nil }", "guard folder >= 0 else { throw Failure.busy }", "without an Application Support"),
+    ("macOS is not asked for old preferences that are damaged",
+     "isOldReadable ? self.values(of: oldID) : [:]", "self.values(of: oldID)", "leaves the bad preferences"),
+    ("without a readable language, that of the Mac",
+     "guard isOldReadable else { return unknown }", "", "the language when"),
     ("nothing is moved twice",
      "if values(of: newID)[Self.markKey] != nil {", "if false {", "an ordinary move"),
     ("own preferences are not overwritten",
@@ -100,7 +112,7 @@ def without(guard):
     return False, f"{what}: NOT NOTICED {run.stderr.strip()[-600:]}"
 
 
-with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) // 2)) as pool:
+with ThreadPoolExecutor(2) as pool:
     results = list(pool.map(without, GUARDS))
 for right, line in results:
     print(line)

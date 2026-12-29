@@ -14,6 +14,7 @@ import CryptoKit
 /// that second process ends without any warning after the given step.
 
 let files = FileManager.default
+let lock = NSLock()
 
 /// The cases wait for macOS to write preferences to the disk, up to ten
 /// seconds each, so several run at once. Each has a thread and a report.
@@ -206,12 +207,21 @@ func name(_ outcome: DataMove.Outcome) -> String {
   case .failed(.cannotRead(let path)):
     return "cannot read \((path as NSString).lastPathComponent)"
   case .failed(.notStored): return "not stored"
+  case .failed(.busy): return "busy"
   case .failed(.other(let what)): return "other: \(what)"
   }
 }
 
 func expect(_ outcome: DataMove.Outcome, _ expected: String) {
   check(name(outcome) == expected, "\(expected), and not \(name(outcome))")
+}
+
+/// Worlds that a case made besides its own, to be cleaned as well.
+var worlds: [World] = []
+func extra(_ world: World) {
+  lock.lock()
+  worlds.append(world)
+  lock.unlock()
 }
 
 var tests: [(title: String, body: (World) throws -> Void)] = []
@@ -252,6 +262,17 @@ if CommandLine.arguments.count > 1 {
   let given = CommandLine.arguments
   var move = DataMove(
     oldID: given[2], newID: given[3], support: given[4], preferences: given[5])
+  if given[1] == "at" {
+    // At the given moment, with an old app that takes a little to quit.
+    let begin = Double(given[6])!
+    move.quitOldApp = {
+      usleep(UInt32.random(in: 0...15_000))
+      return true
+    }
+    while Date().timeIntervalSince1970 < begin { usleep(200) }
+    print(name(move.run()))
+    exit(0)
+  }
   move.after = { if $0.rawValue == given[6] { _exit(9) } }
   _ = move.run()
   exit(1)
@@ -329,6 +350,192 @@ test("a new folder with nothing of the app in it") { world in
   world.write("\(world.new)/.DS_Store", "Finder")
   world.keepingOld { expect(world.move().run(), "moved") }
   world.checkMoved()
+}
+
+extension World {
+  /// Runs the move in two processes at once, and gives what each came to.
+  func moveTwice() -> [String] {
+    let begin = Date().timeIntervalSince1970 + 0.15
+    let two = (0..<2).map { _ -> (Process, Pipe) in
+      let (process, output) = (Process(), Pipe())
+      process.executableURL = URL(fileURLWithPath: CommandLine.arguments[0])
+      process.arguments = ["at", oldID, newID, support, preferences, "\(begin)"]
+      process.standardOutput = output
+      try! process.run()
+      return (process, output)
+    }
+    return two.map { process, output in
+      let said = output.fileHandleForReading.readDataToEndOfFile()
+      process.waitUntilExit()
+      return String(decoding: said, as: UTF8.self)
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+    }.sorted()
+  }
+}
+
+test("two copies of the app opened at once") { _ in
+  // A few milliseconds decide, so many times.
+  for round in 1...40 {
+    let world = World()
+    extra(world)
+    world.set(world.oldID, ["flutter.text": "a", "flutter.whole": round])
+    world.fillFolder()
+    let said = world.moveTwice()
+    check(said == ["moved", "nothing"], "round \(round): one moves, not \(said)")
+    world.checkMoved()
+    world.clean()
+  }
+}
+
+test("one waits while the other is in the middle of it") { world in
+  world.fill()
+  var one = world.move()
+  let other = world.move()
+  var said: DataMove.Outcome?
+  let isDone = DispatchSemaphore(value: 0)
+  one.after = { step in
+    guard step == .copied else { return }
+    DispatchQueue.global().async {
+      said = other.run()
+      isDone.signal()
+    }
+    usleep(300_000)
+  }
+  world.keepingOld { expect(one.run(), "moved") }
+  isDone.wait()
+  expect(said!, "nothing")
+  world.checkMoved()
+}
+
+test("the other one gives up and changes nothing") { world in
+  world.fill()
+  var (one, other) = (world.move(), world.move())
+  other.patienceForOther = 0.3
+  let second = other
+  one.after = { step in
+    guard step == .copied else { return }
+    let start = Date()
+    expect(second.run(), "busy")
+    check(-start.timeIntervalSinceNow < 3, "in time")
+  }
+  world.keepingOld { expect(one.run(), "moved") }
+  world.checkMoved()
+}
+
+test("one fails while the other waits") { world in
+  world.fill()
+  var one = world.move()
+  let other = world.move()
+  var said: DataMove.Outcome?
+  let isDone = DispatchSemaphore(value: 0)
+  one.after = { step in
+    guard step == .stored else { return }
+    DispatchQueue.global().async {
+      said = other.run()
+      isDone.signal()
+    }
+    usleep(200_000)
+    throw DataMove.Failure.notStored
+  }
+  expect(one.run(), "not stored")
+  isDone.wait()
+  expect(said!, "moved")
+  world.checkMoved()
+  // Its "Try again" finds that the other one has done it.
+  one.after = { _ in }
+  expect(one.run(), "nothing")
+  world.checkMoved()
+}
+
+test("somebody new without an Application Support to lock") { world in
+  try files.removeItem(atPath: world.support)
+  expect(world.move().run(), "nothing")
+}
+
+// What README.md says to do about an item that can never be read.
+for path in ["background_apps/2026-12-01.json", "background_apps"] {
+  test("README: \(path) moved aside") { world in
+    world.fill()
+    let (item, aside) = ("\(world.old)/\(path)", "\(world.home)/aside")
+    chmod(item, 0)
+    expect(world.move().run(), "cannot read \((path as NSString).lastPathComponent)")
+    run("/bin/chmod", ["-R", "u+rwX", item])
+    check(run("/bin/mv", [item, aside]) == 0, "it can be moved")
+    world.keepingOld { expect(world.move().run(), "moved") }
+    world.checkMoved()
+    check(!world.contents(world.new).isEmpty, "with the rest")
+    check(files.fileExists(atPath: aside), "and it is still there")
+  }
+}
+
+for isKnown in [true, false] {
+  test("README: damaged preferences moved aside, "
+    + (isKnown ? "macOS may have them" : "with a backup")
+  ) { world in
+    world.fillFolder()
+    let file = "\(world.preferences)/\(world.oldID).plist"
+    if isKnown { world.set(world.oldID, world.everyKind) }
+    try Data("damaged {{{".utf8).write(to: URL(fileURLWithPath: file))
+    expect(world.move().run(), "cannot read \(world.oldID).plist")
+    check(run("/bin/mv", [file, "\(world.home)/aside"]) == 0, "it can be moved")
+    // Whether macOS still has them in memory is not sure, so README says to
+    // look, and to take the backup when it has not.
+    let isThere = run("/usr/bin/defaults", ["read", world.oldID]) == 0
+    note("macOS \(isThere ? "still has" : "does not have") them")
+    if !isThere {
+      let backup = "\(world.home)/data.plist"
+      (world.everyKind as NSDictionary).write(toFile: backup, atomically: true)
+      check(run("/usr/bin/defaults", ["import", world.oldID, backup]) == 0, "import")
+    }
+    world.keepingOld { expect(world.move().run(), "moved") }
+    world.checkMoved()
+    check(world.newValues.count == world.everyKind.count, "with all values")
+  }
+}
+
+test("README: damaged preferences moved aside, no backup") { world in
+  world.fillFolder()
+  let file = "\(world.preferences)/\(world.oldID).plist"
+  try Data("damaged {{{".utf8).write(to: URL(fileURLWithPath: file))
+  expect(world.move().run(), "cannot read \(world.oldID).plist")
+  run("/bin/mv", [file, "\(world.home)/aside"])
+  world.keepingOld { expect(world.move().run(), "moved") }
+  world.checkMoved()
+  check(world.newValues.isEmpty, "only the folder")
+}
+
+for mode in [0o600, 0] as [mode_t] {
+  test("a failure leaves the bad preferences where they are, mode \(mode)") { world in
+    // Asked for the old id, macOS would take a damaged file away. The next
+    // try would then find none and copy the rest as if that were all.
+    world.fillFolder()
+    let file = "\(world.preferences)/\(world.oldID).plist"
+    let damaged = Data("damaged {{{".utf8)
+    try damaged.write(to: URL(fileURLWithPath: file))
+    chmod(file, mode)
+    for _ in 1...3 {
+      expect(world.move().run(), "cannot read \(world.oldID).plist")
+      world.checkNothingMoved()
+    }
+    chmod(file, 0o600)
+    check(files.contents(atPath: file) == damaged, "it is still there, as it was")
+  }
+}
+
+test("the language when the old preferences are damaged, or not there") { world in
+  let file = "\(world.preferences)/\(world.oldID).plist"
+  func language() -> String? {
+    world.move().oldValue(of: MenuWords.languageKey, unknown: "mac")
+  }
+  check(language() == nil, "no file: as before")
+  try Data("damaged {{{".utf8).write(to: URL(fileURLWithPath: file))
+  check(language() == "mac", "damaged: that of the Mac")
+  ([MenuWords.languageKey: "\"ja\""] as NSDictionary)
+    .write(toFile: file, atomically: true)
+  chmod(file, 0)
+  check(language() == "mac", "not readable: that of the Mac")
+  chmod(file, 0o600)
+  check(language() == "\"ja\"", "readable: the chosen one")
 }
 
 test("somebody who never had the old version") { world in
@@ -625,8 +832,6 @@ if let part = ProcessInfo.processInfo.environment["CHECK_ONLY"] {
 }
 
 var reports: [Int: Report] = [:]
-var worlds: [World] = []
-let lock = NSLock()
 let queue = OperationQueue()
 queue.maxConcurrentOperationCount = 4
 for (index, test) in tests.enumerated() {

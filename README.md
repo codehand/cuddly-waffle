@@ -145,6 +145,31 @@ defaults delete io.github.codehand.brainrot
 rm -rf ~/Library/Application\ Support/io.github.codehand.brainrot
 ```
 
+##### If the data can't be copied
+
+The message names the file or folder that is in the way. Quit both versions of the app and put that one item somewhere else, for example on the Desktop. Don't delete it. Then open the new version again: it copies the rest, and only that item is missing. If it is a folder, everything in it is missing.
+
+If macOS doesn't let you move it, give yourself access first, with the path from the message. That alone may be enough, so try the app again before you move anything:
+
+```sh
+chmod -R u+rwX "<path from the message>"
+```
+
+`com.example.brainrot.plist` holds nearly everything: your settings and most of what was recorded. So look for a good copy before you go on without it. Move the damaged file away first, then ask macOS, which may still have what was in it:
+
+```sh
+mv ~/Library/Preferences/com.example.brainrot.plist ~/Desktop/
+defaults read com.example.brainrot
+```
+
+If that lists your data, open the new version. If it says that the domain does not exist, take the file from a backup: `com.example.brainrot.plist` from Time Machine, or `data.plist` from a backup of `make install`. Then open the new version:
+
+```sh
+defaults import com.example.brainrot <file from the backup>
+```
+
+Once the new version has copied the data, it doesn't copy again by itself. If you find a backup only later, see above for how to use the old data instead.
+
 ### Build it yourself
 
 You need macOS 12 or later, [Flutter](https://docs.flutter.dev/get-started/install) 3.32 or later, and Xcode with an Apple Development certificate (Xcode > Settings > Accounts > Manage Certificates).

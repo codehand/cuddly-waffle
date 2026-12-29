@@ -25,6 +25,15 @@ otherwise never lose them. So the id changes now, to `io.github.codehand.brainro
   it would look as if all were gone.
 - **Own records win.** Where the new id has records that no move put there,
   nothing is copied, and the app says so once.
+- **One copy of the app moves at a time.** Somebody may open the one in
+  Downloads and the one in Applications together. Without a lock the failure
+  of one took back what the other had just finished. The lock is on Application
+  Support itself: it leaves no file behind and ends with the process. The
+  second one waits up to 90 seconds, without a window, and then says that the
+  other is still copying.
+- **What cannot be read stops the move**, and there is no button to go on
+  without it: that would be a loss nobody notices. README says how to put the
+  item aside.
 - **Links are followed.** Copied as links, both versions would write into the
   same files.
 - **The old app is asked to quit, and never killed.** It may be storing.
@@ -38,7 +47,8 @@ macOS writes a new preferences file at once, but a change to one up to ten
 seconds later. The app waits until the copy is really in the file; that is
 short as long as the preferences come in a single call. For a damaged file
 macOS answers as if there were none, and takes it away, so the file is read
-first.
+first, and macOS is not asked about one that is damaged. When its language
+cannot be read, the dialogs follow the Mac.
 
 `macos/data_move_check/check.sh` tries all of this on made-up data, also in CI.
 `guards.py` beside it takes each guard out and shows that a case notices.

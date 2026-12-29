@@ -16,6 +16,9 @@ import Foundation
 /// - All preferences are set in one call, with a mark among them that says
 ///   from which id they came and when. So the mark is there exactly when
 ///   everything is, and with it nothing is moved again.
+/// - Two copies of the app can be opened at once. Only one moves at a time;
+///   the other waits and then finds the mark. Otherwise the failure of one
+///   would take back what the other has just finished.
 /// - The app must not go on to Flutter while a move is unfinished. Records
 ///   it makes now would be replaced by the next start.
 ///
@@ -38,6 +41,9 @@ struct DataMove {
   /// How long macOS may take to write preferences to the disk. A new file
   /// is there at once, but a change to one took up to ten seconds.
   var patience: TimeInterval = 20
+  /// How long to wait for another copy of the app that is moving. It may wait
+  /// for the old app and for the disk itself, one after the other.
+  var patienceForOther: TimeInterval = 90
 
   enum Step: String, CaseIterable {
     case begun, copied, compared, renamed, stored, done
@@ -61,6 +67,8 @@ struct DataMove {
     case cannotRead(String)
     /// The preferences do not reach the disk.
     case notStored
+    /// Another copy of the app is moving, and does not come to an end.
+    case busy
     case other(String)
   }
 
@@ -80,6 +88,10 @@ struct DataMove {
 
   func run() -> Outcome {
     do {
+      // Before the mark is read: a move under way can still take it back.
+      let turn = try waitForTurn()
+      defer { if let turn { close(turn) } }
+
       if values(of: newID)[Self.markKey] != nil {
         // Of a move that ended after its last step but one.
         try? FileManager.default.removeItem(atPath: unfinished)
@@ -110,13 +122,40 @@ struct DataMove {
     }
   }
 
-  /// A text of the old preferences, also when the move fails.
-  func oldValue(of key: String) -> String? {
-    Self.dictionary(at: oldPreferences)?[key] as? String
+  /// A text of the old preferences, also when the move fails; `unknown` when
+  /// they are there but cannot be read.
+  func oldValue(of key: String, unknown: String) -> String? {
+    guard isOldReadable else { return unknown }
+    return Self.dictionary(at: oldPreferences)?[key] as? String
   }
 
   /// This version goes on with its own records, and does not ask again.
   func keepOwnRecords() { set([:], .kept) }
+
+  /// Locks Application Support itself, so no file stays behind. The lock goes
+  /// when the result is closed or the process ends, however it ends.
+  ///
+  /// Asks again and again instead of waiting in the call, which could last
+  /// for good. Without a lock, because the folder is not there or its disk
+  /// knows none, it goes on alone: somebody new must not be kept out, and a
+  /// move without that folder fails by itself.
+  private func waitForTurn() throws -> Int32? {
+    var folder: Int32
+    repeat {
+      folder = open(support, O_RDONLY | O_CLOEXEC)
+    } while folder < 0 && errno == EINTR
+    guard folder >= 0 else { return nil }
+    let start = Date()
+    while flock(folder, LOCK_EX | LOCK_NB) != 0 {
+      guard errno == EWOULDBLOCK || errno == EINTR else { break }
+      if -start.timeIntervalSinceNow > patienceForOther {
+        close(folder)
+        throw Failure.busy
+      }
+      usleep(20_000)
+    }
+    return folder
+  }
 
   private func move() throws {
     let files = FileManager.default
@@ -200,6 +239,12 @@ struct DataMove {
     }
   }
 
+  /// Also when there is no file.
+  private var isOldReadable: Bool {
+    if Self.dictionary(at: oldPreferences) != nil { return true }
+    return (try? Self.kind(oldPreferences) == nil) ?? false
+  }
+
   private static func dictionary(at path: String) -> [String: Any]? {
     guard let data = FileManager.default.contents(atPath: path) else { return nil }
     return try? PropertyListSerialization.propertyList(from: data, format: nil)
@@ -220,7 +265,8 @@ struct DataMove {
     }
     var left: [String] = []
     if mark == .moved || mark == nil {
-      let moved = self.values(of: oldID)
+      // Not when the old ones cannot be read; see readOldPreferences.
+      let moved = isOldReadable ? self.values(of: oldID) : [:]
       left = self.values(of: newID).keys.filter {
         new[$0] == nil
           && ($0.hasPrefix("flutter.") || $0 == Self.markKey || moved[$0] != nil)
