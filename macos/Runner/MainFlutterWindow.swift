@@ -10,6 +10,8 @@ class MainFlutterWindow: NSWindow {
   private var language: LanguageChannel?
 
   override func awakeFromNib() {
+    // Before anything touches the data.
+    OneInstanceAtStart.run()
     // Before Flutter: Dart takes an empty store for a new installation.
     DataMoveAtStart.run()
 

@@ -104,6 +104,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         // process itself. Should that hang, the process still ends. A screen
         // that was about to go off stays on.
         ScreenOff.stayOnForQuitting()
+        OneInstanceAtStart.stopAnswering()
         QuitDeadline.start()
         result(nil)
       default:
