@@ -85,8 +85,9 @@ class Language extends ChangeNotifier {
   @visibleForTesting
   static const MethodChannel channel = MethodChannel('brainrot/language');
 
-  /// Without a choice the app stays Vietnamese, also on an English Mac: an
-  /// update must not change the language of an app somebody is used to.
+  /// With data but without a choice the app stays Vietnamese, also on an
+  /// English Mac: an update must not change the language of an app somebody is
+  /// used to. A new copy follows the Mac instead; see [load].
   static const UiLanguage _default = UiLanguage.vi;
 
   /// What was chosen in "App và quy tắc". Null follows the Mac.
@@ -102,16 +103,30 @@ class Language extends ChangeNotifier {
   List<String>? _ofMac;
 
   /// What was stored, and what the Mac speaks. Nothing waits for the Mac.
+  ///
+  /// Has to run before anything else is stored: only an empty store says that
+  /// the app is new here. It then follows the Mac, and that is stored at once,
+  /// because at the next start there is data.
   Future<void> load() async {
+    final storage = StorageService.instance;
+    var isNew = false;
     try {
-      final stored = await StorageService.instance.getData(storageKey);
-      _choice = stored == _likeMac
+      final stored = await storage.getData(storageKey);
+      isNew = stored == null && (await storage.getKeys()).isEmpty;
+      _choice = isNew || stored == _likeMac
           ? null
           : UiLanguage.values.asNameMap()[stored] ?? _default;
     } catch (e) {
       debugPrint('Reading the language failed: $e');
     }
     _apply();
+    if (isNew) {
+      try {
+        await storage.saveData(storageKey, _likeMac);
+      } catch (e) {
+        debugPrint('Storing the language failed: $e');
+      }
+    }
     unawaited(askMac());
   }
 
