@@ -120,7 +120,7 @@ import re, sys
 text = open(sys.argv[1]).read().replace("\\\n", " ").replace("&&\n", "&& ")
 for old, new in zip(sys.argv[2::2], sys.argv[3::2]):
     text = text.replace(old, new)
-print("\n".join(l for l in text.split("\n") if re.match(r"\s*defaults (read|import|export|delete) ", l)))
+print("\n".join(l for l in text.split("\n") if re.match(r"\s*(\[ .* \] && +)?defaults (read|import|export|delete) ", l)))
 P
 }
 # readme_command <word> <words in it>: runs the first of these.
@@ -253,7 +253,9 @@ moved_case() {
         || wrong "macOS has moved the records, or this case says nothing"
     ! records_of installed || wrong "and the app does not have them any more"
     case $1 in
-        *_and_used) start; in_app set flutter.app_usage_data "$(usage since)"; pkill -x "$NAME"; sleep 1 ;;
+        *_and_used)
+            start; in_app set flutter.app_usage_data "$(usage since)"
+            in_app set flutter.only_since since; pkill -x "$NAME"; sleep 1 ;;
     esac
     install
     right "it ends well" ended 0
@@ -267,8 +269,16 @@ moved_case() {
     eval "$commands"
     right "the command of README brings them back" records_of installed
     case $1 in
-        *_and_used) value "$BOX/since.plist" flutter.app_usage_data | grep -q since || wrong "and keeps what was recorded since" ;;
+        *_and_used)
+            value "$BOX/since.plist" flutter.app_usage_data | grep -q since || wrong "and keeps what was recorded since"
+            [ "$(in_app get flutter.only_since)" = since ] || wrong "what only the installed app has stays there" ;;
     esac
+
+    in_app set flutter.app_usage_data "$(usage later)"
+    cp "$BOX/since.plist" "$BOX/since_before.plist"
+    eval "$commands"
+    cmp "$BOX/since_before.plist" "$BOX/since.plist" || wrong "a second run leaves the file on the Desktop alone"
+    right "and the app" records_of later
 }
 case_ readme
 readme() {

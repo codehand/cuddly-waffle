@@ -209,7 +209,7 @@ cd ~/Documents/brainrot-backup-<date>/<name> &&
 
 The installed version has to go first, because unpacking over it would mix the two.
 
-If the data is damaged too, restore it as well. You lose what was recorded after the backup.
+If the data is damaged too, restore it as well. You lose nearly everything that was recorded after the backup.
 
 ```sh
 defaults import ~/Library/Preferences/io.github.codehand.brainrot.plist \
@@ -235,13 +235,14 @@ flutter test
 In an older checkout, where `macos/Runner/Configs/AppInfo.xcconfig` has no `.debug`, it still had the ID of the installed app. When it ran for the first time, macOS moved the records and settings of the installed app into its container, and the installed app started empty. To bring them back, quit both and run this once:
 
 ```sh
-defaults export ~/Library/Preferences/io.github.codehand.brainrot.plist \
+[ ! -e ~/Desktop/brainrot-since.plist ] &&
+  defaults export ~/Library/Preferences/io.github.codehand.brainrot.plist \
   ~/Desktop/brainrot-since.plist &&
   defaults import ~/Library/Preferences/io.github.codehand.brainrot.plist \
   ~/Library/Containers/io.github.codehand.brainrot/Data/Library/Preferences/io.github.codehand.brainrot.plist
 ```
 
-The two are not put together: what the installed app recorded in the meantime is then only in `brainrot-since.plist` on the Desktop. If it is 1.0.0 that lost its records, use `com.example.brainrot` in place of `io.github.codehand.brainrot`. A newer version that is already installed copies them only as described [above](#from-version-100).
+An entry that both have is taken from the old records. That is most of what the installed app recorded in the meantime, which is then only in `brainrot-since.plist` on the Desktop. While that file is there, the command does nothing. Entries that only the installed app has stay, such as the key presses of later days. If it is 1.0.0 that lost its records, use `com.example.brainrot` in place of `io.github.codehand.brainrot`. A newer version that is already installed copies them only as described [above](#from-version-100).
 
 There are more than 1,800 tests. Some compare pictures of the interface, and those only run on macOS because text looks different on other systems. After a change you wanted, update the pictures with `flutter test --update-goldens test/ui/<file>.dart`.
 
