@@ -11,9 +11,9 @@ enum DataMoveAtStart {
   /// on, and otherwise ends it: an app that opened without the data would
   /// look as if everything were gone.
   static func run() {
-    // Debug and Profile are sandboxed. They have a container of their own for
-    // each id, cannot reach the data of an installed app, and only hold what
-    // was made while working on the code. They start empty.
+    // Debug and Profile are sandboxed. They have an id and a container of
+    // their own, cannot reach the data of an installed app, and only hold
+    // what was made while working on the code. They start empty.
     if isSandboxed { return }
     guard let move else { return }
     // When the choice cannot be read, the language of the Mac.

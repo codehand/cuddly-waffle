@@ -26,6 +26,13 @@ installed_id() {
     plutil -extract CFBundleIdentifier raw "$INSTALLED/Contents/Info.plist" 2>/dev/null
 }
 
+# macOS finds the data of an app by its bundle ID, so an app with that of Debug
+# would start without any.
+check_id() {
+    [ "$(plutil -extract CFBundleIdentifier raw "$1/Contents/Info.plist" 2>/dev/null)" = "$ID" ] \
+        || stop "$1 does not have the bundle ID $ID"
+}
+
 requirement() {
     codesign -d -r- "$1" 2>/dev/null
 }
@@ -34,6 +41,7 @@ requirement() {
 # app. The ad-hoc signature of a plain "flutter build" is valid too, but its
 # requirement is met by that one build only.
 check_signature() {
+    check_id "$BUILT"
     codesign --verify --deep --strict "$BUILT" || stop "The signature of the build is not valid"
     requirement "$BUILT" | grep -q "certificate leaf" \
         || stop "The build is not signed with a certificate. Run: scripts/build_signed.sh"

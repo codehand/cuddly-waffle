@@ -9,6 +9,10 @@ PRODUCT_NAME = brainrot
 
 // The application's bundle identifier
 PRODUCT_BUNDLE_IDENTIFIER = io.github.codehand.brainrot
+// Debug and Profile are sandboxed. With the same id, macOS would move the
+// preferences of the installed app into their container at the first start.
+PRODUCT_BUNDLE_IDENTIFIER[config=Debug] = io.github.codehand.brainrot.debug
+PRODUCT_BUNDLE_IDENTIFIER[config=Profile] = io.github.codehand.brainrot.debug
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2025 com.example. All rights reserved.

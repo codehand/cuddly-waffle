@@ -11,8 +11,8 @@ enum OneInstanceAtStart {
   /// nobody waits for that without a window. Comes back when this copy may
   /// go on, and otherwise ends it.
   static func run() {
-    // Debug and Profile take no part. They have the same id, but a container
-    // with data of their own, and must run beside the installed app.
+    // Debug and Profile take no part. They have an id and data of their own,
+    // and must run beside the installed app.
     if DataMoveAtStart.isSandboxed { return }
     guard let move = DataMoveAtStart.move else { return }
 

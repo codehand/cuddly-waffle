@@ -33,8 +33,8 @@ other had stored.
   says so and offers to try again. The lock of the move stays, for when this
   one cannot be had. It is on another file and always comes second, so the
   two never wait for each other.
-- **Debug and Profile take no part.** They have the same id, but data of their
-  own in a container.
+- **Debug and Profile take no part.** They have [an id of their
+  own](bundle-id.md), and data of their own in a container.
 
 ## Good to know
 

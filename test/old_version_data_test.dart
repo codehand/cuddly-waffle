@@ -15,15 +15,56 @@ void main() {
       r'^PRODUCT_BUNDLE_IDENTIFIER = (.*)$',
     );
     expect(id, 'io.github.codehand.brainrot');
-    expect(
-      only('lib/services/system_settings.dart', r"_bundleId = '(.*)'"),
-      id,
-    );
+    expect(only('lib/services/system_settings.dart', r"\? '(.*)'$"), id);
     final tests = RegExp(r'PRODUCT_BUNDLE_IDENTIFIER = (.*);')
         .allMatches(read('macos/Runner.xcodeproj/project.pbxproj'))
         .map((match) => match.group(1));
     expect(tests, List.filled(3, '$id.RunnerTests'));
   });
+
+  test('Debug and Profile have another one', () {
+    // With the same id, macOS moves the preferences of the installed app into
+    // the container of the first Debug build.
+    const debug = 'io.github.codehand.brainrot.debug';
+    for (final configuration in ['Debug', 'Profile']) {
+      expect(
+        only(
+          'macos/Runner/Configs/AppInfo.xcconfig',
+          '^PRODUCT_BUNDLE_IDENTIFIER\\[config=$configuration\\] = (.*)\$',
+        ),
+        debug,
+      );
+    }
+    expect(only('lib/services/system_settings.dart', r": '(.*)';$"), debug);
+  });
+
+  test(
+    'and Xcode reads them so',
+    () async {
+      for (final MapEntry(key: configuration, value: id) in {
+        'Release': 'io.github.codehand.brainrot',
+        'Debug': 'io.github.codehand.brainrot.debug',
+        'Profile': 'io.github.codehand.brainrot.debug',
+      }.entries) {
+        final run = await Process.run('xcodebuild', [
+          ...['-project', 'macos/Runner.xcodeproj', '-target', 'Runner'],
+          ...['-configuration', configuration, '-showBuildSettings'],
+        ]);
+        expect(
+          RegExp(
+            r'^ *PRODUCT_BUNDLE_IDENTIFIER = (.*)$',
+            multiLine: true,
+          ).allMatches('${run.stdout}').map((match) => match[1]),
+          [id],
+          reason: '$configuration ${run.stderr}',
+        );
+      }
+    },
+    skip: Platform.environment['GITHUB_ACTIONS'] == 'true'
+        ? false
+        : 'Needs Xcode',
+    timeout: const Timeout(Duration(minutes: 5)),
+  );
 
   test('and the same old one', () {
     const id = OldVersionData.bundleId;
