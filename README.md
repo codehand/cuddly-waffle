@@ -100,7 +100,36 @@ After five minutes without a key or the mouse you count as away. You can change 
 
 ## Install it
 
-There is no download yet, so you have to build it. You need macOS 12 or later, [Flutter](https://docs.flutter.dev/get-started/install) 3.32 or later, and Xcode with an Apple Development certificate (Xcode > Settings > Accounts > Manage Certificates).
+You need a Mac with Apple silicon (M1 or later) and macOS 12 or later. On a Mac with an Intel processor the download does not run.
+
+1. Download the `.tar.gz` file and `checksum.txt` from the [latest release](https://github.com/codehand/cuddly-waffle/releases/latest).
+2. Check that the download is complete. In Terminal:
+
+   ```sh
+   cd ~/Downloads
+   shasum -a 256 -c checksum.txt
+   ```
+
+   It has to say `OK` after the name of the file. If it finds no such file, the browser may have unpacked or renamed it.
+3. Double-click the `.tar.gz` file to unpack it, and move `brainrot.app` to Applications.
+4. Open the app. macOS blocks it, because it is not signed with a certificate from Apple and not checked by Apple. In the message choose Done (Cancel on older versions), not Move to Trash.
+5. Open System Settings > Privacy & Security, scroll down to Security and choose Open Anyway next to brainrot. On macOS 12 it is in System Preferences > Security & Privacy > General. This is needed once per download.
+
+macOS then asks whether brainrot may control System Events. Allow it, otherwise the app can't see which app is in front and records nothing. If you said no, the Day view tells you which switches to turn on. macOS before 27 calls the first of them Accessibility.
+
+Other questions come only when you use what needs them: notifications when you turn on reminders in Apps and rules, and access to data of other apps or to a folder when Storage measures it.
+
+The app starts in the language of your Mac if that is Vietnamese, English, Japanese or Russian, otherwise in English. You can change it under the table in Apps and rules.
+
+Closing the window only hides it. To quit, use the menu bar or Cmd+Q.
+
+### Update
+
+The app doesn't look for updates, because it makes no network connection. Quit it from the menu bar, then do the five steps again and replace the app in Applications. The new download needs Open Anyway as well. What it has recorded and your settings stay, because they are not stored inside the app.
+
+### Build it yourself
+
+You need macOS 12 or later, [Flutter](https://docs.flutter.dev/get-started/install) 3.32 or later, and Xcode with an Apple Development certificate (Xcode > Settings > Accounts > Manage Certificates).
 
 ```sh
 git clone https://github.com/codehand/cuddly-waffle.git
@@ -110,19 +139,13 @@ make build-signed
 make install BACKUP=first-install
 ```
 
-Use the last two commands for updates as well. `BACKUP` is the name of the backup and can be left out. The signature is there so that macOS keeps the app's permissions after an update; a plain `flutter build` loses them every time.
+Use the last two commands for updates as well. `BACKUP` is the name of the backup and can be left out. The signature is there so that macOS keeps the app's permissions after an update; a plain `flutter build` loses them every time. If the downloaded app is in Applications, move it to the Trash first: `make install` does not replace an app with another signature.
 
 `make install` saves the installed app and its data to `~/Documents/brainrot-backup-<date>/<name>` before it replaces anything. It does nothing while a focus session is running. After 20 seconds it checks that no record is missing.
 
-macOS will ask whether the app may control System Events. Allow it, otherwise the app can't see which app is in front. If you said no, the Day view tells you which switches to turn on. Reminders need notifications, which you turn on in Apps and rules.
-
-A package from `make package` runs only on Macs with Apple silicon, and it is not signed with a certificate, so macOS blocks a downloaded copy. Move the app to Applications, try to open it once, then choose Open Anyway in System Settings > Privacy & Security.
-
-Closing the window only hides it. To quit, use the menu bar or Cmd+Q.
-
 ### Go back to the version before
 
-Quit the app from the menu bar, then run this with the date and name of your backup:
+This needs a backup from `make install`. Quit the app from the menu bar, then run this with the date and name of your backup:
 
 ```sh
 cd ~/Documents/brainrot-backup-<date>/<name> &&
