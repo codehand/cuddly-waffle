@@ -81,12 +81,22 @@ if CommandLine.arguments.count > 1 {
     }
     // Somebody takes a moment to click, and things happen in it.
     if how.contains("slowly") { usleep(700_000) }
+    if how.contains("hesitates") { sleep(3) }
     return answers.isEmpty ? false : answers.removeFirst() == "y"
   }
   one.quit = { kill($0, SIGTERM) }
   one.focusSessions = { stored("sessions") }
   one.show = { say("shown") }
   if how.contains("impatient") { (one.patience, one.patienceForQuitting) = (0.6, 0.6) }
+  let opened = Date()
+  one.isThisApp = { pid in
+    // As macOS, which may not know yet what was opened just now.
+    if how.contains("early"), -opened.timeIntervalSinceNow < 0.8 { return false }
+    var path = [CChar](repeating: 0, count: 4096)
+    proc_pidpath(pid, &path, 4096)
+    return (String(cString: path) as NSString).lastPathComponent
+      == (CommandLine.arguments[0] as NSString).lastPathComponent
+  }
   // Asked to quit, it stores first, as the app does.
   signal(SIGTERM, SIG_IGN)
   let asked = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
@@ -472,6 +482,53 @@ test("a file about a dead one") { mac in
   let later = mac.open("2.0", answers: "n")
   check(later.ends(), "the later one ends")
   check(later.lines == ["no answer", "quits"], "it does not name the dead one: \(later.lines)")
+}
+
+/// Another app that has the number `pid` of the file.
+func leave(_ pid: pid_t, _ version: String, in mac: Mac) throws {
+  let text = "{\"pid\": \(pid), \"version\": \"\(version)\", \"build\": \"1\", \"path\": \"/\", \"started\": 0}"
+  chmod(mac.file, 0o600)
+  try Data(text.utf8).write(to: URL(fileURLWithPath: mac.file))
+  chmod(mac.file, 0o400)
+}
+
+test("the number in the file is that of another app") { mac in
+  let stranger = Process()
+  stranger.executableURL = URL(fileURLWithPath: "/bin/sleep")
+  stranger.arguments = ["60"]
+  try stranger.run()
+  defer { stranger.terminate() }
+  for version in ["1.0", "2.0"] {
+    try leave(stranger.processIdentifier, version, in: mac)
+    let first = mac.open()
+    check(first.says("runs"), "it runs")
+    let later = mac.open("2.0", answers: "yn", "impatient")
+    check(later.ends(), "the later one ends")
+    check(later.lines == ["no answer", "no answer", "quits"], "\(version): not named: \(later.lines)")
+    check(stranger.isRunning, "\(version): and the other app was not asked to quit")
+    first.kill()
+  }
+}
+
+test("the number is lost while the question is there") { mac in
+  let first = mac.open("1.9")
+  check(first.says("runs"), "it runs")
+  let later = mac.open("2.0", answers: "yn", "hesitates")
+  check(later.says("other"), "it asks")
+  first.kill()
+  // Its successor cannot write its own.
+  chmod(mac.file, 0o400)
+  check(mac.open("1.9").says("runs", within: 2.5), "the next one runs before the click")
+  check(later.says("no answer", within: 8), "nobody is waited for: \(later.lines)")
+}
+
+test("the other one is not known yet") { mac in
+  let first = mac.open()
+  check(first.says("runs"), "it runs")
+  let later = mac.open("2.0", "early")
+  check(later.ends(), "the later one ends")
+  check(later.lines == ["quits"], "without a question: \(later.lines)")
+  check(first.lines.contains("shown"), "and the first shows itself")
 }
 
 test("the running one is not meant") { mac in

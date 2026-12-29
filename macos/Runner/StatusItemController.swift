@@ -11,6 +11,12 @@ final class AppBridge {
 
   /// Tells Dart the window was brought back natively, so it can put the
   /// app back into the Dock and the app switcher.
+  ///
+  /// This has to stay. For a window that was closed to the menu bar,
+  /// showMainWindow alone brings the app to the front only sometimes (4 of 18
+  /// tries), because the app has just come back from being an accessory. It is
+  /// Dart that then shows and focuses the window once more (15 of 15); see
+  /// showFromBackground in lib/services/tray_service.dart.
   var notifyOpened: (() -> Void)?
 
   /// Brings the hidden main window back without any help from Dart.

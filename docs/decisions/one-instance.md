@@ -46,6 +46,10 @@ The lock file has the process, version and place of the copy that runs, and no
 records. Do not delete it while the app is open: the next copy would make a
 new file and lock that one.
 
+A copy that may only read the file cannot write its number there, and an old
+one stays. macOS gives numbers out again, so a number counts only when that
+process has our bundle ID.
+
 Each account has its own Library, so the accounts of a Mac do not affect each
 other.
 

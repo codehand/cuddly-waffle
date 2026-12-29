@@ -43,6 +43,9 @@ enum OneInstanceAtStart {
     one.isInFront = {
       NSRunningApplication(processIdentifier: $0)?.isActive ?? false
     }
+    one.isThisApp = {
+      NSRunningApplication(processIdentifier: $0)?.bundleIdentifier == move.newID
+    }
     instance = one
     if one.run() == .quit { exit(0) }
     // What the other one stored while it quit.

@@ -68,6 +68,8 @@ class TrayService with WindowListener {
     }
   }
 
+  /// Also when Swift has already shown the window: all three calls are needed
+  /// again, see notifyOpened in macos/Runner/StatusItemController.swift.
   Future<void> showFromBackground() async {
     try {
       await windowManager.setSkipTaskbar(false);
