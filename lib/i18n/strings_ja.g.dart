@@ -540,6 +540,7 @@ class _Translations$rules$ja implements Translations$rules$vi {
 	@override String get deleteTitle => 'すべてのデータを削除しますか？';
 	@override String get deleteWhat => '記録したものをすべて削除します：Macの使用時間、キーとクリックの回数、バックグラウンドのアプリの数値、毎日の健康スコア、集中セッションとその予定、集中の連続記録、使用パターン、リマインダーの履歴、上限の警告の履歴。この操作は取り消せません。';
 	@override String get deleteKept => '自分で決めたもの（アプリのグループ、上限、リマインダー、設定）は残ります。';
+	@override String get deleteOldVersion => '古いバージョンのbrainrotのデータがこのMacに残っています。一緒には削除されません。削除するには、Finderで次のものを削除してください：';
 	@override String get delete => '削除';
 	@override String get cancel => 'キャンセル';
 }

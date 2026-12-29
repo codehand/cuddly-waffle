@@ -7,7 +7,7 @@ import Cocoa
 ///   ./render.sh            writes PNGs into rendered/
 ///   ./render.sh --run      shows a live status item with sample data; it is
 ///                          a bare binary without a bundle identifier, so it
-///                          cannot touch com.example.brainrot preferences.
+///                          cannot touch the app's preferences.
 ///                          Its buttons only print their action: the one
 ///                          that turns the screen off leaves it on
 ///   ./render.sh --states <file> <folder>

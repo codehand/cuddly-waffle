@@ -529,6 +529,7 @@ rules:
   deleteTitle: Xoá toàn bộ dữ liệu?
   deleteWhat: "Sẽ xoá mọi thứ đã ghi: thời gian dùng máy, số phím và lần bấm chuột, số liệu app chạy ngầm, điểm sức khoẻ từng ngày, phiên tập trung và lịch đã hẹn, chuỗi tập trung, mẫu sử dụng, lịch sử nhắc nhở và cảnh báo giới hạn. Không hoàn tác được."
   deleteKept: "Giữ lại những gì bạn đã đặt: nhóm app, giới hạn, nhắc nhở, và cài đặt."
+  deleteOldVersion: "Bản brainrot cũ còn để lại dữ liệu trên máy này. Phần đó không bị xoá theo. Muốn xoá, hãy vào Finder và xoá:"
   delete: Xoá
   cancel: Huỷ
 

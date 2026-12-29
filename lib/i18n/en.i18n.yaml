@@ -492,6 +492,7 @@ rules:
   deleteTitle: Delete all data?
   deleteWhat: "This deletes everything that was recorded: your time on this Mac, key press and mouse click counts, background app figures, the health score of each day, past and planned focus sessions, focus streaks, usage patterns, and the history of reminders and limit warnings. This can't be undone."
   deleteKept: "What you've set up stays: app groups, limits, reminders, and settings."
+  deleteOldVersion: "The old version of brainrot left its data on this Mac. It isn't deleted with the rest. To delete it, delete this in the Finder:"
   delete: Delete
   cancel: Cancel
 

@@ -13,9 +13,18 @@ NAME=$(app_info PRODUCT_NAME)
 ID=$(app_info PRODUCT_BUNDLE_IDENTIFIER)
 [ -n "$NAME" ] && [ -n "$ID" ] || stop "No name or bundle ID in macos/Runner/Configs/AppInfo.xcconfig"
 
+# The bundle ID up to version 1.0.0. The app copies its data to the new one at
+# its first start; see macos/Runner/DataMove.swift.
+OLD_ID=com.example.brainrot
+
 BUILT="build/macos/Build/Products/Release/$NAME.app"
 # Set APPLICATIONS_DIR to try the scripts without touching the real app.
 INSTALLED="${APPLICATIONS_DIR:-/Applications}/$NAME.app"
+
+# The bundle ID of the installed app, nothing without one.
+installed_id() {
+    plutil -extract CFBundleIdentifier raw "$INSTALLED/Contents/Info.plist" 2>/dev/null
+}
 
 requirement() {
     codesign -d -r- "$1" 2>/dev/null
@@ -28,6 +37,9 @@ check_signature() {
     codesign --verify --deep --strict "$BUILT" || stop "The signature of the build is not valid"
     requirement "$BUILT" | grep -q "certificate leaf" \
         || stop "The build is not signed with a certificate. Run: scripts/build_signed.sh"
+    # An app with the old ID never has the same requirement, because the ID is
+    # part of it. macOS asks for the permissions of the new one in any case.
+    [ "$(installed_id)" != "$OLD_ID" ] || return 0
     [ ! -e "$INSTALLED" ] || [ "$(requirement "$BUILT")" = "$(requirement "$INSTALLED")" ] \
         || stop "The build has another signing requirement than $INSTALLED, so macOS would ask for all permissions again. If that is all right, move the installed app to the Trash first"
 }

@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 
 /// Opens pages of the System Settings of macOS.
 abstract final class SystemSettings {
-  static const String _bundleId = 'com.example.brainrot';
+  static const String _bundleId = 'io.github.codehand.brainrot';
 
   static Future<void> _openUrl(String url) async {
     await Process.run('open', [url]);

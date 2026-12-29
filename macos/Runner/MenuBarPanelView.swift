@@ -79,16 +79,22 @@ enum MenuWords {
   ]
 
   static var current: (open: String, quit: String) {
+    byLanguage[
+      language(stored: UserDefaults.standard.string(forKey: languageKey))]!
+  }
+
+  static let languageKey = "flutter.ui_language"
+
+  /// The language of the app when `stored` is under `languageKey`.
+  static func language(stored: String?) -> String {
     // As shared_preferences stores it: JSON, so the word is in quotes.
-    let stored = UserDefaults.standard.string(forKey: "flutter.ui_language")?
+    let stored = stored?
       .trimmingCharacters(in: CharacterSet(charactersIn: "\""))
     if stored == "mac" {
-      for tag in Locale.preferredLanguages {
-        if let words = byLanguage[String(tag.prefix(2))] { return words }
-      }
-      return byLanguage["en"]!
+      return Locale.preferredLanguages.lazy.map { String($0.prefix(2)) }
+        .first { byLanguage[$0] != nil } ?? "en"
     }
-    return byLanguage[stored ?? "vi"] ?? byLanguage["vi"]!
+    return stored.flatMap { byLanguage[$0] == nil ? nil : $0 } ?? "vi"
   }
 }
 

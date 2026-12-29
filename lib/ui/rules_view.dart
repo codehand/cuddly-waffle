@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import '../i18n/language.dart';
 import '../services/notification_service.dart';
+import '../services/old_version_data.dart';
 import '../services/system_settings.dart';
 import 'controls.dart';
 import 'day_controller.dart';
@@ -363,6 +364,7 @@ class _RulesViewState extends State<RulesView> {
   }
 
   Future<void> _confirmDelete() async {
+    final old = OldVersionData.places();
     final confirmed = await showUiDialog<bool>(
       context,
       builder: (context) => Dialog(
@@ -381,6 +383,15 @@ class _RulesViewState extends State<RulesView> {
                 Text(RulesStrings.deleteWhat, style: UiText.body),
                 const SizedBox(height: 6),
                 Text(RulesStrings.deleteKept, style: UiText.muted),
+                if (old.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(RulesStrings.deleteOldVersion, style: UiText.body),
+                  for (final place in old)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(place, style: UiText.small),
+                    ),
+                ],
                 const SizedBox(height: 16),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,

@@ -278,7 +278,11 @@ const List<String> untranslated = [
   'Unity', 'Library', 'Assets', 'Packages', 'ProjectSettings', 'UserSettings',
   'Build', 'Temp/UnityLockfile', '~/Library', //
   // A place outside the home folder, and what macOS 15 calls its own things
-  '/private/tmp', 'Apple Intelligence', 'Siri', 'Image Playground',
+  '/private/tmp', '~/Library/Application Support/com.example.brainrot',
+  '~/Library/Preferences/com.example.brainrot.plist',
+  'Apple Intelligence',
+  'Siri',
+  'Image Playground',
 ];
 
 /// Names in the made-up data of the tests.

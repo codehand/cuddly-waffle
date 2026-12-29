@@ -1149,6 +1149,9 @@ class Translations$rules$vi {
 	/// vi: 'Giữ lại những gì bạn đã đặt: nhóm app, giới hạn, nhắc nhở, và cài đặt.'
 	String get deleteKept => 'Giữ lại những gì bạn đã đặt: nhóm app, giới hạn, nhắc nhở, và cài đặt.';
 
+	/// vi: 'Bản brainrot cũ còn để lại dữ liệu trên máy này. Phần đó không bị xoá theo. Muốn xoá, hãy vào Finder và xoá:'
+	String get deleteOldVersion => 'Bản brainrot cũ còn để lại dữ liệu trên máy này. Phần đó không bị xoá theo. Muốn xoá, hãy vào Finder và xoá:';
+
 	/// vi: 'Xoá'
 	String get delete => 'Xoá';
 

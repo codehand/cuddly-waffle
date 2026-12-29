@@ -27,6 +27,8 @@ void main() {
     'storage_unity': 'storage, Unity project',
     'docker': 'storage, docker',
     'dialog_delete': 'rules, before deleting everything',
+    'dialog_delete_old':
+        'rules, before deleting everything, with an old version',
     'dialog_clear': 'clear go-mod?',
     'dialog_docker': 'clear Docker?',
     'dialog_unity': 'clear a Unity project?',

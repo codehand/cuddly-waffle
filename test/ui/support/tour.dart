@@ -15,6 +15,7 @@ import 'package:cuddly_waffle/services/focus_session_service.dart';
 import 'package:cuddly_waffle/services/macos_app_tracker.dart';
 import 'package:cuddly_waffle/services/mindfulness_service.dart';
 import 'package:cuddly_waffle/services/notification_service.dart';
+import 'package:cuddly_waffle/services/old_version_data.dart';
 import 'package:cuddly_waffle/services/storage_service.dart';
 import 'package:cuddly_waffle/services/volume_service.dart';
 import 'package:cuddly_waffle/ui/announcer.dart';
@@ -164,6 +165,7 @@ void _tidy() {
   AppClock.use(null);
   NotificationService.useForTesting(null);
   VolumeService.useForTesting(null);
+  OldVersionData.home = null;
   BackgroundAppsService.useForTesting(null);
   BackgroundTabs.current = BackgroundTab.running;
   Language.languagesOfMacForTesting = ['vi'];
@@ -587,13 +589,29 @@ final Map<String, TourStop> _rulesStops = {
     );
     await _pumpRules(tester, size);
   },
-  'rules, before deleting everything': (tester, size) async {
-    await _pumpRules(tester, size);
-    await tester.ensureVisible(find.text('Xoá toàn bộ dữ liệu'));
-    await tester.tap(find.text('Xoá toàn bộ dữ liệu'));
-    await settle(tester);
-  },
+  'rules, before deleting everything': _askToDelete,
+  'rules, before deleting everything, with an old version':
+      (tester, size) async {
+        final home = Directory.systemTemp.createTempSync('old_version');
+        addTearDown(() => home.deleteSync(recursive: true));
+        const id = OldVersionData.bundleId;
+        for (final place in [
+          'Application Support/$id',
+          'Preferences/$id.plist',
+        ]) {
+          Directory('${home.path}/Library/$place').createSync(recursive: true);
+        }
+        OldVersionData.home = home.path;
+        await _askToDelete(tester, size);
+      },
 };
+
+Future<void> _askToDelete(WidgetTester tester, Size size) async {
+  await _pumpRules(tester, size);
+  await tester.ensureVisible(find.text('Xoá toàn bộ dữ liệu'));
+  await tester.tap(find.text('Xoá toàn bộ dữ liệu'));
+  await settle(tester);
+}
 
 // --- Focus -------------------------------------------------------------------
 
