@@ -32,6 +32,7 @@ check_reason() {
 
 [ -d "$BUILT" ] || stop "$BUILT not found. Run: flutter build macos --release"
 codesign --verify --deep --strict "$BUILT" || stop "The signature of the build is not valid"
+check_id "$BUILT"
 check_reason "$BUILT"
 
 ARCHIVE="${NAME}_$(date +%Y%m%d_%H%M%S).tar.gz"
@@ -49,6 +50,7 @@ UNPACKED=$(mktemp -d)
 trap 'rm -rf "$UNPACKED"' EXIT
 tar -xzf "release/$ARCHIVE" -C "$UNPACKED"
 codesign --verify --deep --strict "$UNPACKED/$NAME.app" || stop "The app in the archive is damaged"
+check_id "$UNPACKED/$NAME.app"
 check_reason "$UNPACKED/$NAME.app"
 
 echo "✅ release/$ARCHIVE ($(du -h "release/$ARCHIVE" | cut -f1 | tr -d ' '))"

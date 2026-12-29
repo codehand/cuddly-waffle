@@ -82,6 +82,9 @@ final class OneInstance {
   /// Before that process is asked to show itself.
   var makeWay: (pid_t) -> Void = { _ in }
   var isInFront: (pid_t) -> Bool = { _ in true }
+  /// Whether that process runs and is this app, of whatever version. A number
+  /// that was left in the file may long belong to somebody else.
+  var isThisApp: (pid_t) -> Bool = { _ in true }
 
   /// The running one answers at once, unless it is copying the data of the
   /// old version or hangs. When it is quitting, it takes up to five seconds.
@@ -114,6 +117,7 @@ final class OneInstance {
     while true {
       guard case .taken(let running) = take() else { return .goOn }
       guard let other = running else {
+        // One that was opened at the same moment is known a little later.
         if wait(for: nil, 2) == .timeIsUp, !ask(.noAnswer) { return .quit }
         continue
       }
@@ -131,6 +135,8 @@ final class OneInstance {
       } else if other.pid == leaving || ask(.otherVersion(other)) {
         // Meanwhile it may have ended by itself, or begun a session.
         if wait(for: other, 0) == .changed || hasSession(other) { continue }
+        // And its number may belong to another app by now.
+        if !isThisApp(other.pid) { continue }
         leaving = other.pid
         quit(other.pid)
         if wait(for: other, patienceForQuitting) == .timeIsUp, !ask(.noAnswer) {
@@ -173,11 +179,12 @@ final class OneInstance {
     return .mine
   }
 
-  /// Nil also for what an earlier one left there.
+  /// Nil also for what an earlier one left there: one that may only read the
+  /// file cannot write its own number into it.
   private func running() -> Copy? {
     guard let data = FileManager.default.contents(atPath: file),
       let copy = try? JSONDecoder().decode(Copy.self, from: data),
-      kill(copy.pid, 0) == 0 || errno == EPERM
+      isThisApp(copy.pid)
     else { return nil }
     return copy
   }

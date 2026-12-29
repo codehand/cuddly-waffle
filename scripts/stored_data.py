@@ -1,8 +1,12 @@
 """Reads what the app has stored, for install.sh. Never writes anything.
 
-defaults export <bundle ID> - | python3 -I stored_data.py running <start of the app>
+Gets the preferences of the app, as a property list.
+
+python3 -I stored_data.py any
+    prints whether there are records, "yes" or "no"
+python3 -I stored_data.py running <start of the app>
     prints how many focus sessions are running
-defaults export <bundle ID> - | python3 -I stored_data.py compare <backup> <Application Support>
+python3 -I stored_data.py compare <backup> <Application Support>
     fails if anything in the backup is missing or changed
 """
 import json
@@ -23,6 +27,12 @@ def rows(data, key):
 def when(milliseconds):
     return datetime.fromtimestamp(milliseconds / 1000)
 
+
+if sys.argv[1] == "any":
+    # What macOS itself stores for the app does not count. The mark does: with
+    # it the app has moved the old data or decided not to, see DataMove.swift.
+    print("yes" if any(k.startswith("flutter.") or k == "brainrot_data_move" for k in stored) else "no")
+    sys.exit()
 
 if sys.argv[1] == "running":
     # A session that was running when the app was last quit stays "active" for

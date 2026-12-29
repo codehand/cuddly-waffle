@@ -33,8 +33,8 @@ other had stored.
   says so and offers to try again. The lock of the move stays, for when this
   one cannot be had. It is on another file and always comes second, so the
   two never wait for each other.
-- **Debug and Profile take no part.** They have the same id, but data of their
-  own in a container.
+- **Debug and Profile take no part.** They have [an id of their
+  own](bundle-id.md), and data of their own in a container.
 
 ## Good to know
 
@@ -45,6 +45,10 @@ and what 1.0.0 records then is not copied later.
 The lock file has the process, version and place of the copy that runs, and no
 records. Do not delete it while the app is open: the next copy would make a
 new file and lock that one.
+
+A copy that may only read the file cannot write its number there, and an old
+one stays. macOS gives numbers out again, so a number counts only when that
+process has our bundle ID.
 
 Each account has its own Library, so the accounts of a Mac do not affect each
 other.

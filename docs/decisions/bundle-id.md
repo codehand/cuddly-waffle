@@ -38,11 +38,20 @@ otherwise never lose them. So the id changes now, to `io.github.codehand.brainro
 - **Links are followed.** Copied as links, both versions would write into the
   same files.
 - **The old app is asked to quit, and never killed.** It may be storing.
-- **Debug and Profile do not copy.** They are sandboxed: each id has a container
-  of its own, which cannot reach the data of an installed app. They start
-  empty.
+- **Debug and Profile have an id of their own**, with `.debug` at the end. They
+  are sandboxed, and when an app gets its first container, macOS moves the
+  preferences of its id there. With the same id, the first Debug build took
+  the records away from the installed app. This was tried on macOS 15 and 26.
+- **Debug and Profile do not copy.** From their container they cannot reach the
+  data of an installed app. They start empty.
 
 ## Good to know
+
+Checkouts from before the `.debug` still take the records away, and those from
+before the new id do it to 1.0.0. README says how to bring them back. On such a
+Mac, `defaults` with an id means the container. So `scripts/install.sh` and
+README give it the file, which macOS answers with the values of the installed
+app.
 
 macOS writes a new preferences file at once, but a change to one up to ten
 seconds later. The app waits until the copy is really in the file; that is

@@ -12,7 +12,8 @@ import '../ui/support/harness.dart';
 /// Not a test, but a tool: draws the interface with somebody's real data,
 /// without starting the app and without touching that data.
 ///
-///     defaults export io.github.codehand.brainrot /tmp/brainrot.plist
+///     defaults export \
+///       ~/Library/Preferences/io.github.codehand.brainrot.plist /tmp/brainrot.plist
 ///     BRAINROT_EXPORT=/tmp/brainrot.plist BRAINROT_IMAGES=/tmp/brainrot \
 ///       flutter test test/tools/export_preview_test.dart
 ///
