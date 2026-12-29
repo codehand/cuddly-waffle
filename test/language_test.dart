@@ -24,8 +24,11 @@ void main() {
     ];
   }
 
+  // Once: StorageService keeps the store it first opened, and the test of a
+  // damaged one has to write into that very store.
+  setUpAll(() => SharedPreferences.setMockInitialValues({}));
+
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
     await clearStorage();
     macSpeaks(['en-AE', 'vi-AE']);
     language.reset();
