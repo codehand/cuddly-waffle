@@ -88,6 +88,9 @@ jobs:
     - name: Build macOS app
       run: flutter build macos --release
       
+    - name: Check the entitlements of the app
+      run: ./scripts/check_entitlements.sh
+      
     - name: Create release package
       run: ./scripts/simple_package.sh
         
