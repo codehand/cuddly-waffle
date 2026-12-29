@@ -44,6 +44,7 @@ class AppDelegate: FlutterAppDelegate {
     _ sender: NSApplication
   ) -> NSApplication.TerminateReply {
     ScreenOff.stayOnForQuitting()
+    OneInstanceAtStart.stopAnswering()
     guard !finishedFlush, let flush = AppBridge.shared.requestFlush else {
       QuitDeadline.start()
       return .terminateNow

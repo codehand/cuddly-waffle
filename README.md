@@ -127,6 +127,15 @@ Closing the window only hides it. To quit, use the menu bar or Cmd+Q.
 
 The app doesn't look for updates, because it makes no network connection. Quit it from the menu bar, then do the five steps again and replace the app in Applications. The new download needs Open Anyway as well. What it has recorded and your settings stay, because they are not stored inside the app.
 
+#### Two copies on one Mac
+
+Only one copy of the app runs at a time, because two would write over each other's records. If you open a second one from another place, such as the Downloads folder:
+
+- **The same version:** the open one comes to the front, and the second one closes by itself.
+- **Another version:** it tells you which version is open and where it is, and you choose. If you switch, the open one stores its data and quits first. While a focus session is running you can't switch, because that would break it off.
+
+Then put the one you want to keep in Applications and the other one in the Trash. Each user account on a Mac has its own app and its own data. 1.0.0 doesn't know about any of this, see below.
+
 #### From version 1.0.0
 
 After 1.0.0 the app has another internal name (its bundle ID), and macOS takes it for a new app. So the first start is different, once:
@@ -136,7 +145,7 @@ After 1.0.0 the app has another internal name (its bundle ID), and macOS takes i
 3. macOS asks for the permissions again. Allow System Events, otherwise nothing is recorded. Notifications, folders and data of other apps are asked for when you use them.
 4. If you added brainrot to your login items yourself, check in System Settings > General > Login Items that the new one is there.
 
-The old data is only copied, never changed or deleted. It stays in `~/Library/Application Support/com.example.brainrot` and `~/Library/Preferences/com.example.brainrot.plist`, also when you delete all data in the app. Keep it until you are sure that you don't want to go back, then delete both in the Finder. Don't keep both versions of the app: each would record on its own.
+The old data is only copied, never changed or deleted. It stays in `~/Library/Application Support/com.example.brainrot` and `~/Library/Preferences/com.example.brainrot.plist`, also when you delete all data in the app. Keep it until you are sure that you don't want to go back, then delete both in the Finder. Don't keep both versions of the app: 1.0.0 still opens beside the new version, and each would record into its own data.
 
 If the new version already had records of its own, it copies nothing over them and says so. To use the old data instead, quit the app and delete what the new version recorded. The next start then copies the old data:
 
@@ -147,7 +156,9 @@ rm -rf ~/Library/Application\ Support/io.github.codehand.brainrot
 
 ##### If the data can't be copied
 
-The message names the file or folder that is in the way. Quit both versions of the app and put that one item somewhere else, for example on the Desktop. Don't delete it. Then open the new version again: it copies the rest, and only that item is missing. If it is a folder, everything in it is missing.
+If the message says that the disk is full, free up some space and try again. If it says that another copy of the app is still copying, wait for that one.
+
+If something can't be read, the message names the file or folder. Quit both versions of the app and put that one item somewhere else, for example on the Desktop. Don't delete it. Then open the new version again: it copies the rest, and only that item is missing. If it is a folder, everything in it is missing.
 
 If macOS doesn't let you move it, give yourself access first, with the path from the message. That alone may be enough, so try the app again before you move anything:
 

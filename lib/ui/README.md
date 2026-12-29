@@ -101,7 +101,7 @@ showMoreApps(plural):
 
 1. `lib/i18n/xx.i18n.yaml` with every text, and its column in the glossary.
 2. A value in `UiLanguage` (`lib/i18n/language.dart`). The choice in "App và quy tắc" follows by itself.
-3. `CFBundleLocalizations` in `macos/Runner/Info.plist` and the two words of `MenuWords` in `macos/Runner/MenuBarPanelView.swift`; `test/ui/native_texts_test.dart` compares them. The dialogs of `DataMoveWords` in `macos/Runner/DataMoveAtStart.swift`, which come before Dart runs; `test/data_move_test.dart` checks that none is missing.
+3. `CFBundleLocalizations` in `macos/Runner/Info.plist` and the two words of `MenuWords` in `macos/Runner/MenuBarPanelView.swift`; `test/ui/native_texts_test.dart` compares them. The dialogs of `DataMoveWords` in `macos/Runner/DataMoveAtStart.swift`, and those of `OneInstanceWords` in `OneInstanceAtStart.swift`, which come before Dart runs; `test/data_move_test.dart` and `test/one_instance_test.dart` check that none is missing.
 4. `macos/Runner/xx.lproj/InfoPlist.strings` with the reason that macOS shows in its question about data of other apps (`volume.askingReason`), and its lines in `macos/Runner.xcodeproj/project.pbxproj`, next to those of the other languages. The same test compares them, and `scripts/simple_package.sh` looks for the file in the app.
 5. A font that has its letters, in `UiText` and in `PanelFonts` of `MenuBarPanelView.swift`, with its licence.
 6. Its plural forms in `translation_files_test.dart` and its numbers and dates in `formats_test.dart`. Look at slang's rule for it, also with 0: `language.dart` replaces two of them.

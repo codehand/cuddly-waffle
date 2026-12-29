@@ -15,17 +15,7 @@ enum DataMoveAtStart {
     // each id, cannot reach the data of an installed app, and only hold what
     // was made while working on the code. They start empty.
     if isSandboxed { return }
-    guard let newID = Bundle.main.bundleIdentifier, newID != oldID,
-      let library = FileManager.default.urls(
-        for: .libraryDirectory, in: .userDomainMask
-      ).first?.path
-    else { return }
-
-    let move = DataMove(
-      oldID: oldID, newID: newID,
-      support: "\(library)/Application Support",
-      preferences: "\(library)/Preferences",
-      quitOldApp: quitOldApp)
+    guard let move else { return }
     // When the choice cannot be read, the language of the Mac.
     let words = DataMoveWords.byLanguage[
       MenuWords.language(
@@ -57,15 +47,43 @@ enum DataMoveAtStart {
     }
   }
 
-  /// Whether the first button was clicked.
-  private static func ask(
-    _ title: String, _ text: String, _ places: String, _ buttons: [String]
+  /// Nil when this is no app with the new id.
+  static var move: DataMove? {
+    guard let newID = Bundle.main.bundleIdentifier, newID != oldID,
+      let library = FileManager.default.urls(
+        for: .libraryDirectory, in: .userDomainMask
+      ).first?.path
+    else { return nil }
+    return DataMove(
+      oldID: oldID, newID: newID,
+      support: "\(library)/Application Support",
+      preferences: "\(library)/Preferences",
+      quitOldApp: quitOldApp)
+  }
+
+  /// Whether the first button was clicked. Escape is the last one, or
+  /// `escape`. OneInstanceAtStart asks in the same way.
+  static func ask(
+    _ title: String, _ text: String, _ places: String, _ buttons: [String],
+    escape: Int? = nil
   ) -> Bool {
     let alert = NSAlert()
     alert.messageText = title
     alert.informativeText = text.replacingOccurrences(of: "{places}", with: places)
     for button in buttons { alert.addButton(withTitle: button) }
-    if buttons.count > 1 { alert.buttons.last?.keyEquivalent = "\u{1b}" }
+    let escape = escape ?? buttons.count - 1
+    var monitor: Any?
+    if escape > 0 {
+      alert.buttons[escape].keyEquivalent = "\u{1b}"
+    } else {
+      // The first one has Return already, and a button has only one key.
+      monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+        guard event.charactersIgnoringModifiers == "\u{1b}" else { return event }
+        alert.buttons[0].performClick(nil)
+        return nil
+      }
+    }
+    defer { if let monitor { NSEvent.removeMonitor(monitor) } }
     // macOS may refuse to bring an app to the front, and the window of the old
     // one may be just where this one is.
     alert.window.level = .floating
@@ -92,7 +110,7 @@ enum DataMoveAtStart {
     return true
   }
 
-  private static var isSandboxed: Bool {
+  static var isSandboxed: Bool {
     guard let task = SecTaskCreateFromSelf(nil) else { return false }
     let value = SecTaskCopyValueForEntitlement(
       task, "com.apple.security.app-sandbox" as CFString, nil)

@@ -30,7 +30,8 @@ otherwise never lose them. So the id changes now, to `io.github.codehand.brainro
   of one took back what the other had just finished. The lock is on Application
   Support itself: it leaves no file behind and ends with the process. The
   second one waits up to 90 seconds, without a window, and then says that the
-  other is still copying.
+  other is still copying. Since [only one copy runs](one-instance.md), this
+  is for the rare case that the app got no lock for that.
 - **What cannot be read stops the move**, and there is no button to go on
   without it: that would be a loss nobody notices. README says how to put the
   item aside.

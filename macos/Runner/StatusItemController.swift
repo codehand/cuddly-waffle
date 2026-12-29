@@ -105,6 +105,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         // that was about to go off stays on.
         ScreenOff.stayOnForQuitting()
         QuitDeadline.start()
+        OneInstanceAtStart.stopAnswering()
         result(nil)
       default:
         result(FlutterMethodNotImplemented)
