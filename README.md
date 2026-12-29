@@ -242,7 +242,7 @@ In an older checkout, where `macos/Runner/Configs/AppInfo.xcconfig` has no `.deb
   ~/Library/Containers/io.github.codehand.brainrot/Data/Library/Preferences/io.github.codehand.brainrot.plist
 ```
 
-An entry that both have is taken from the old records. That is most of what the installed app recorded in the meantime, which is then only in `brainrot-since.plist` on the Desktop. While that file is there, the command does nothing. Entries that only the installed app has stay, such as the key presses of later days. If it is 1.0.0 that lost its records, use `com.example.brainrot` in place of `io.github.codehand.brainrot`. A newer version that is already installed copies them only as described [above](#from-version-100).
+An entry that both have is taken from the old records. That is most of what the installed app recorded in the meantime, which is then only in `brainrot-since.plist` on the Desktop. Entries that only the installed app has stay, such as the key presses of later days. While that file is there, the command does nothing and says nothing, so move it away and run the command again if the import fails, for example because macOS does not let Terminal read the container, and also before you do the same for the other ID. If it is 1.0.0 that lost its records, use `com.example.brainrot` in place of `io.github.codehand.brainrot`. A newer version that is already installed copies them only as described [above](#from-version-100).
 
 There are more than 1,800 tests. Some compare pictures of the interface, and those only run on macOS because text looks different on other systems. After a change you wanted, update the pictures with `flutter test --update-goldens test/ui/<file>.dart`.
 

@@ -15,4 +15,4 @@ PRODUCT_BUNDLE_IDENTIFIER[config=Debug] = io.github.codehand.brainrot.debug
 PRODUCT_BUNDLE_IDENTIFIER[config=Profile] = io.github.codehand.brainrot.debug
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2025 com.example. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2025 Mofy (codehand). All rights reserved.
