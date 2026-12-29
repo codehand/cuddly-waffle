@@ -150,7 +150,7 @@ The old data is only copied, never changed or deleted. It stays in `~/Library/Ap
 If the new version already had records of its own, it copies nothing over them and says so. To use the old data instead, quit the app and delete what the new version recorded. The next start then copies the old data:
 
 ```sh
-defaults delete io.github.codehand.brainrot
+defaults delete ~/Library/Preferences/io.github.codehand.brainrot.plist
 rm -rf ~/Library/Application\ Support/io.github.codehand.brainrot
 ```
 
@@ -170,13 +170,13 @@ chmod -R u+rwX "<path from the message>"
 
 ```sh
 mv ~/Library/Preferences/com.example.brainrot.plist ~/Desktop/
-defaults read com.example.brainrot
+defaults read ~/Library/Preferences/com.example.brainrot.plist
 ```
 
 If that lists your data, open the new version. If it says that the domain does not exist, take the file from a backup: `com.example.brainrot.plist` from Time Machine, or `data.plist` from a backup of `make install`. Then open the new version:
 
 ```sh
-defaults import com.example.brainrot <file from the backup>
+defaults import ~/Library/Preferences/com.example.brainrot.plist <file from the backup>
 ```
 
 Once the new version has copied the data, it doesn't copy again by itself. If you find a backup only later, see above for how to use the old data instead.
@@ -212,7 +212,8 @@ The installed version has to go first, because unpacking over it would mix the t
 If the data is damaged too, restore it as well. You lose what was recorded after the backup.
 
 ```sh
-defaults import io.github.codehand.brainrot io.github.codehand.brainrot/data.plist
+defaults import ~/Library/Preferences/io.github.codehand.brainrot.plist \
+  io.github.codehand.brainrot/data.plist
 ditto io.github.codehand.brainrot/Application\ Support \
   ~/Library/Application\ Support/io.github.codehand.brainrot
 ```
@@ -229,6 +230,19 @@ flutter analyze
 flutter test
 ```
 
+`flutter run` starts a Debug build. It has an ID and data of its own, so it leaves the installed app alone.
+
+In an older checkout, where `macos/Runner/Configs/AppInfo.xcconfig` has no `.debug`, it still had the ID of the installed app. When it ran for the first time, macOS moved the records and settings of the installed app into its container, and the installed app started empty. To bring them back, quit both and run this once:
+
+```sh
+defaults export ~/Library/Preferences/io.github.codehand.brainrot.plist \
+  ~/Desktop/brainrot-since.plist &&
+  defaults import ~/Library/Preferences/io.github.codehand.brainrot.plist \
+  ~/Library/Containers/io.github.codehand.brainrot/Data/Library/Preferences/io.github.codehand.brainrot.plist
+```
+
+The two are not put together: what the installed app recorded in the meantime is then only in `brainrot-since.plist` on the Desktop. If it is 1.0.0 that lost its records, use `com.example.brainrot` in place of `io.github.codehand.brainrot`. A newer version that is already installed copies them only as described [above](#from-version-100).
+
 There are more than 1,800 tests. Some compare pictures of the interface, and those only run on macOS because text looks different on other systems. After a change you wanted, update the pictures with `flutter test --update-goldens test/ui/<file>.dart`.
 
 | Folder | What is in it |
@@ -242,7 +256,8 @@ There are more than 1,800 tests. Some compare pictures of the interface, and tho
 To see the interface with your own data, export the data and let a test draw it. The app does not start and your data is only read.
 
 ```sh
-defaults export io.github.codehand.brainrot /tmp/brainrot.plist
+defaults export ~/Library/Preferences/io.github.codehand.brainrot.plist \
+  /tmp/brainrot.plist
 BRAINROT_EXPORT=/tmp/brainrot.plist BRAINROT_IMAGES=/tmp/brainrot-images \
   flutter test test/tools/export_preview_test.dart
 ```

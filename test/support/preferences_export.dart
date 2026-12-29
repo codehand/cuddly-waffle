@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 /// The stored data of the app as macOS exports it: the output of
-/// `defaults export io.github.codehand.brainrot <file>`, or a copy of the .plist file.
+/// `defaults export <its .plist file> <file>`, or a copy of that file.
 class PreferencesExport {
   PreferencesExport(this.values);
 

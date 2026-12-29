@@ -26,22 +26,57 @@ data_folder() {
     echo "$HOME/Library/Application Support/$1"
 }
 
+# Not by the name: a Debug build has the same, and may stay open.
 is_running() {
-    pgrep -x "$NAME" >/dev/null
+    [ -n "$(processes_of "$OLD_ID")$(processes_of "$ID")" ] \
+        || ps -axo comm= | grep -qF "$INSTALLED/Contents/MacOS/"
 }
 
-# The process of the app with bundle ID $1, nothing when it does not run.
-process_of() {
+# The processes of the app with bundle ID $1, nothing when it does not run.
+processes_of() {
     local app
-    app=$(lsappinfo find "bundleid=$1")
-    [ -z "$app" ] || lsappinfo info -only pid "$app" | sed 's/.*=//'
+    for app in $(lsappinfo find "bundleid=$1" | grep -o 'ASN:[^ :]*'); do
+        lsappinfo info -only pid "$app" | sed 's/.*=//'
+    done
+}
+
+# Writes the preferences of the installed app with bundle ID $1 to the file $2.
+#
+# `defaults` gets the file and not the ID: once a Debug build with that ID has
+# run on this Mac, the ID means the container of that build. With the file it
+# still asks macOS, which knows what the app stored a moment ago and the file
+# does not.
+#
+# For a file that cannot be read it would give nothing and no error, and macOS
+# takes a damaged one away. So the file is looked at first.
+export_preferences() {
+    local file="$HOME/Library/Preferences/$1.plist"
+    for _ in 1 2 3 4 5 6 7 8; do
+        if [ -e "$file" ]; then
+            plutil -lint -s "$file" >&2 || return 1
+        fi
+        defaults export "$file" "$2" || return 1
+        # Deleted values are in the file for a few seconds more.
+        [ ! -e "$file" ] || has_values "$2" || ! has_values "$file" || { sleep 2; continue; }
+        return 0
+    done
+    echo "macOS does not give the values in $file" >&2
+    return 1
+}
+
+has_values() {
+    plutil -convert xml1 -o - "$1" | grep -q "<key>"
 }
 
 # stored_data.py on the records of bundle ID $1.
 stored_data() {
-    local id=$1
+    local id=$1 now result
     shift
-    defaults export "$id" - | python3 -I scripts/stored_data.py "$@"
+    now=$(mktemp) || return 1
+    export_preferences "$id" "$now" && python3 -I scripts/stored_data.py "$@" <"$now"
+    result=$?
+    rm -f "$now"
+    return $result
 }
 
 # However this ends: the old app is in its place unless the new one is, and it
@@ -66,8 +101,11 @@ check_signature
 if is_running; then
     # Either version, or both.
     for id in "$OLD_ID" "$ID"; do
-        PROCESS=$(process_of "$id")
+        PROCESS=$(processes_of "$id")
         [ -n "$PROCESS" ] || continue
+        # Otherwise it is not clear since when the installed one runs.
+        [ "$(echo "$PROCESS" | wc -l)" -eq 1 ] \
+            || stop "$NAME is open more than once, perhaps as an old Debug build. Nothing was changed. Quit all but the installed one and try again"
         SESSIONS=$(stored_data "$id" running "$(LC_ALL=C ps -o lstart= -p "$PROCESS")") \
             || stop "Cannot read the focus sessions. Nothing was changed"
         [ "$SESSIONS" = 0 ] || stop "A focus session is running. Nothing was changed"
@@ -75,7 +113,7 @@ if is_running; then
 
     echo "Closing $NAME..."
     for id in "$OLD_ID" "$ID"; do
-        [ -n "$(process_of "$id")" ] || continue
+        [ -n "$(processes_of "$id")" ] || continue
         # The time limit is for macOS asking whether the terminal may control the app.
         perl -e 'alarm 10; exec @ARGV' osascript -e "tell application id \"$id\" to quit"
     done
@@ -87,8 +125,24 @@ if is_running; then
     WAS_RUNNING=yes
 fi
 
+# The bundle IDs that have records. Stops when that cannot be told: "none"
+# would mean that nothing is saved.
+WITH_RECORDS=" "
+for id in "$OLD_ID" "$ID"; do
+    ANSWER=$(stored_data "$id" any) \
+        || stop "Cannot read ~/Library/Preferences/$id.plist. Nothing was changed. README.md says what to do about it"
+    [ "$ANSWER" = no ] || WITH_RECORDS="$WITH_RECORDS$id "
+done
+
+# Debug builds used to have the ID of the installed app. At the first start of
+# one, macOS moved the preferences of the installed app into its container.
+for id in "$OLD_ID" "$ID"; do
+    [ ! -d "$HOME/Library/Containers/$id" ] \
+        || echo "⚠️  ~/Library/Containers/$id is from a Debug build and is not saved. If the installed app has lost records, they may be there: see \"Work on the code\" in README.md"
+done
+
 has_records() {
-    defaults read "$1" >/dev/null 2>&1
+    case "$WITH_RECORDS" in *" $1 "*) return 0 ;; *) return 1 ;; esac
 }
 
 # The records and files of bundle ID $1, in a folder of that name.
@@ -100,7 +154,7 @@ back_up_data() {
             && diff -r "$data" "$BACKUP/$1/Application Support" || return 1
     fi
     if has_records "$1"; then
-        mkdir -p "$BACKUP/$1" && defaults export "$1" "$BACKUP/$1/data.plist" \
+        mkdir -p "$BACKUP/$1" && export_preferences "$1" "$BACKUP/$1/data.plist" \
             && stored_data "$1" compare "$BACKUP/$1" "$data" >/dev/null || return 1
     fi
 }
