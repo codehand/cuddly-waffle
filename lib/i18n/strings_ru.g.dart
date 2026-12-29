@@ -588,6 +588,7 @@ class _Translations$rules$ru implements Translations$rules$vi {
 	@override String get deleteTitle => 'Удалить все данные?';
 	@override String get deleteWhat => 'Будет удалено всё, что записано: время за Mac, число нажатий и кликов, данные о фоновых приложениях, индекс здоровья за каждый день, сеансы фокуса и планы, серии сеансов, закономерности использования, история напоминаний и предупреждений о лимитах. Восстановить удалённое будет нельзя.';
 	@override String get deleteKept => 'Останется то, что вы задали: группы приложений, лимиты, напоминания и настройки.';
+	@override String get deleteOldVersion => 'На этом Mac остались данные старой версии brainrot. Вместе с остальным они не удаляются. Чтобы удалить и их, удалите это в Finder:';
 	@override String get delete => 'Удалить';
 	@override String get cancel => 'Отменить';
 }

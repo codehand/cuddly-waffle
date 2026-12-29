@@ -567,6 +567,7 @@ class _Translations$rules$en implements Translations$rules$vi {
 	@override String get deleteTitle => 'Delete all data?';
 	@override String get deleteWhat => 'This deletes everything that was recorded: your time on this Mac, key press and mouse click counts, background app figures, the health score of each day, past and planned focus sessions, focus streaks, usage patterns, and the history of reminders and limit warnings. This can\'t be undone.';
 	@override String get deleteKept => 'What you\'ve set up stays: app groups, limits, reminders, and settings.';
+	@override String get deleteOldVersion => 'The old version of brainrot left its data on this Mac. It isn\'t deleted with the rest. To delete it, delete this in the Finder:';
 	@override String get delete => 'Delete';
 	@override String get cancel => 'Cancel';
 }

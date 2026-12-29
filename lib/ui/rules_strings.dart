@@ -74,6 +74,7 @@ abstract final class RulesStrings {
   static String get deleteTitle => t.rules.deleteTitle;
   static String get deleteWhat => t.rules.deleteWhat;
   static String get deleteKept => t.rules.deleteKept;
+  static String get deleteOldVersion => t.rules.deleteOldVersion;
   static String get delete => t.rules.delete;
   static String get cancel => t.rules.cancel;
 }

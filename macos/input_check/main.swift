@@ -9,7 +9,7 @@ import AppKit
 ///   ./check.sh [seconds]     default 60
 ///
 /// A bare binary without a bundle identifier: it cannot touch the preferences
-/// of com.example.brainrot, asks no process anything, and writes nothing.
+/// of the app, asks no process anything, and writes nothing.
 
 let countedTypes: [(key: String, type: CGEventType)] = [
   ("k", .keyDown),

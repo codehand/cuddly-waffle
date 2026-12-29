@@ -99,6 +99,7 @@ also the word for the volumes of Docker.
 | build | build | ビルド | сборка, собрать | |
 | phân tích ảnh của macOS | macOS photo analysis | macOSの写真解析 | анализ фото в macOS | `mediaanalysisd`, which macOS itself gives no name |
 | bản sao dở dang | unfinished copy | 未完成のコピー | незавершённая копия | What photo analysis leaves in its cache. A finished one is a model: model, モデル, модель |
+| bản cũ (của brainrot) | the old version | 古いバージョン | старая версия | Up to 1.0.0, with the old bundle id. Its dialogs are in `macos/Runner/DataMoveAtStart.swift`, because they come before Dart runs |
 | bản (của Claude Code) | version | バージョン | версия | One file per version. "bản cũ": old version, 古いバージョン, старая версия |
 | thư mục | folder | フォルダ | папка | |
 | thư mục nhà | home folder | ホームフォルダ | домашняя папка | As macOS calls it |
